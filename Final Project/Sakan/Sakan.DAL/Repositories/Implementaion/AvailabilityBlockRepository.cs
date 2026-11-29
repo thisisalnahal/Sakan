@@ -1,49 +1,87 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.AvailabilityBlock;
 using Sakan.DAL.Repositories.Abstraction;
 
-namespace Sakan.DAL.Repositories.Implementation
+namespace Sakan.DAL.Repositories.Implementaion
 {
-    public class AvailabilityBlockRepository : IAvailabilityBlockRepository
+    internal class AvailabilityBlockRepository : IAvailabilityBlockRepository
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ApplicationDbContext _db;
 
-        public AvailabilityBlockRepository(ApplicationDbContext context)
+        public AvailabilityBlockRepository(ApplicationDbContext db)
         {
-            _context = context;
+            _db = db;
         }
 
-        public async Task<IEnumerable<AvailabilityBlock>> GetAllAsync()
+        public (bool Success, string Message, AvailabilityBlock? Data) GetByDisputeResolutionId(int disputeResolutionId)
         {
-            return await _context.Set<AvailabilityBlock>().ToListAsync();
+            try
+            {
+                var block = _db.Set<AvailabilityBlock>()
+                    .AsNoTracking()
+                    .FirstOrDefault(b => b.DisputeResolutionId == disputeResolutionId);
+
+                if (block == null)
+                    return (false, "Block not found.", null);
+
+                return (true, "", block);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, null);
+            }
         }
 
-        public async Task<AvailabilityBlock?> GetByIdAsync(int id)
+        public (bool Success, string Message, List<AvailabilityBlock> Data, int TotalCount) Search(
+            int? rentalUnitId, BlockType? blockType, int page, int pageSize)
         {
-            return await _context.Set<AvailabilityBlock>().FindAsync(id);
+            try
+            {
+                var query = _db.Set<AvailabilityBlock>()
+                    .AsNoTracking()
+                    .Include(b => b.RentalUnit)
+                    .AsQueryable();
+
+                if (rentalUnitId.HasValue)
+                    query = query.Where(b => b.RentalUnitId == rentalUnitId.Value);
+
+                if (blockType.HasValue)
+                    query = query.Where(b => b.BlockType == blockType.Value);
+
+                if (page < 1) page = 1;
+                if (pageSize < 1) pageSize = 10;
+                if (pageSize > 100) pageSize = 100;
+
+                var total = query.Count();
+                var list = query
+                    .OrderByDescending(b => b.CreatedAt).ThenBy(b => b.Id)
+                    .Skip((page - 1) * pageSize).Take(pageSize)
+                    .ToList();
+
+                return (true, "", list, total);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<AvailabilityBlock>(), 0);
+            }
         }
 
-        public async Task<IEnumerable<AvailabilityBlock>> GetByRentalUnitIdAsync(int rentalUnitId)
+        public (bool Success, string Message) Add(AvailabilityBlock block)
         {
-            return await _context.Set<AvailabilityBlock>()
-                .Where(a => a.RentalUnitId == rentalUnitId)
-                .ToListAsync();
-        }
-
-        public async Task AddAsync(AvailabilityBlock block)
-        {
-            await _context.Set<AvailabilityBlock>().AddAsync(block);
-        }
-
-        public void Update(AvailabilityBlock block)
-        {
-            _context.Set<AvailabilityBlock>().Update(block);
-        }
-
-        public void Delete(AvailabilityBlock block)
-        {
-            _context.Set<AvailabilityBlock>().Remove(block);
+            try
+            {
+                _db.Set<AvailabilityBlock>().Add(block);
+                _db.SaveChanges();
+                _db.ChangeTracker.Clear();
+                return (true, "Block added.");
+            }
+            catch (Exception ex)
+            {
+                _db.ChangeTracker.Clear();
+                return (false, "Database error: " + ex.Message);
+            }
         }
     }
 }

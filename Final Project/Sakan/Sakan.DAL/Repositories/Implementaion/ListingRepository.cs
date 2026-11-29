@@ -1,42 +1,115 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Listing;
 using Sakan.DAL.Repositories.Abstraction;
 
-namespace Sakan.DAL.Repositories.Implementation
+namespace Sakan.DAL.Repositories.Implementaion
 {
-    public class ListingRepository : IListingRepository
+    internal class ListingRepository : IListingRepository
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ApplicationDbContext _db;
 
-        public ListingRepository(ApplicationDbContext context)
+        public ListingRepository(ApplicationDbContext db)
         {
-            _context = context;
+            _db = db;
         }
 
-        public async Task<IEnumerable<Listing>> GetAllAsync()
+        public (bool Success, string Message, Listing? Data) GetById(int id)
         {
-            return await _context.Set<Listing>().ToListAsync();
+            try
+            {
+                var listing = _db.Set<Listing>().AsNoTracking().FirstOrDefault(l => l.Id == id);
+                if (listing == null)
+                    return (false, "Listing not found.", null);
+
+                return (true, "", listing);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, null);
+            }
         }
 
-        public async Task<Listing?> GetByIdAsync(int id)
+        public (bool Success, string Message, Listing? Data) GetDetails(int id)
         {
-            return await _context.Set<Listing>().FindAsync(id);
+            try
+            {
+                var listing = _db.Set<Listing>()
+                    .AsNoTracking()
+                    .Include(l => l.RentalUnit)
+                    .Include(l => l.Prices)
+                    .Include(l => l.Images.OrderBy(i => i.DisplayOrder))
+                    .Include(l => l.CancellationPolicy)
+                    .FirstOrDefault(l => l.Id == id);
+
+                if (listing == null)
+                    return (false, "Listing not found.", null);
+
+                return (true, "", listing);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, null);
+            }
         }
 
-        public async Task AddAsync(Listing listing)
+        public (bool Success, string Message, List<Listing> Data, int TotalCount) Search(
+            ListingStatus? status, string? term, int page, int pageSize)
         {
-            await _context.Set<Listing>().AddAsync(listing);
+            try
+            {
+                var query = _db.Set<Listing>()
+                    .AsNoTracking()
+                    .Include(l => l.RentalUnit)
+                    .AsQueryable();
+
+                if (status.HasValue)
+                    query = query.Where(l => l.Status == status.Value);
+
+                if (!string.IsNullOrWhiteSpace(term))
+                {
+                    var t = term.Trim();
+                    query = query.Where(l => l.Title.Contains(t));
+                }
+
+                if (page < 1) page = 1;
+                if (pageSize < 1) pageSize = 10;
+                if (pageSize > 100) pageSize = 100;
+
+                var total = query.Count();
+                var list = query
+                    .OrderByDescending(l => l.CreatedAt).ThenBy(l => l.Id)
+                    .Skip((page - 1) * pageSize).Take(pageSize)
+                    .ToList();
+
+                return (true, "", list, total);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<Listing>(), 0);
+            }
         }
 
-        public void Update(Listing listing)
+        public (bool Success, string Message) UpdateStatus(int id, ListingStatus status)
         {
-            _context.Set<Listing>().Update(listing);
-        }
+            try
+            {
+                var existing = _db.Set<Listing>().Find(id);
+                if (existing == null)
+                    return (false, "Listing not found.");
 
-        public void Delete(Listing listing)
-        {
-            _context.Set<Listing>().Remove(listing);
+                existing.Status = status;
+                existing.UpdatedAt = DateTime.UtcNow;
+                _db.SaveChanges();
+                _db.ChangeTracker.Clear();
+                return (true, "Listing status updated.");
+            }
+            catch (Exception ex)
+            {
+                _db.ChangeTracker.Clear();
+                return (false, "Database error: " + ex.Message);
+            }
         }
     }
 }

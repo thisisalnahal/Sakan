@@ -1,14 +1,15 @@
 ﻿using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.AvailabilityBlock;
 
 namespace Sakan.DAL.Repositories.Abstraction
 {
-    public interface IAvailabilityBlockRepository
+    internal interface IAvailabilityBlockRepository
     {
-        Task<IEnumerable<AvailabilityBlock>> GetAllAsync();
-        Task<AvailabilityBlock?> GetByIdAsync(int id);
-        Task<IEnumerable<AvailabilityBlock>> GetByRentalUnitIdAsync(int rentalUnitId);
-        Task AddAsync(AvailabilityBlock block);
-        void Update(AvailabilityBlock block);
-        void Delete(AvailabilityBlock block);
+        (bool Success, string Message, AvailabilityBlock? Data) GetByDisputeResolutionId(int disputeResolutionId);
+
+        (bool Success, string Message, List<AvailabilityBlock> Data, int TotalCount) Search(
+            int? rentalUnitId, BlockType? blockType, int page, int pageSize);
+
+        (bool Success, string Message) Add(AvailabilityBlock block);
     }
 }
