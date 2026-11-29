@@ -42,7 +42,6 @@ namespace Sakan.DAL
 
             // ----- M3 (add your repos here) -----
             services.AddScoped<IAvailabilityBlockRepository, AvailabilityBlockRepository>();
-            services.AddScoped<IAvailabilityBlockRepository, AvailabilityBlockRepository>();
             services.AddScoped<IBookingRepository, BookingRepository>();
             services.AddScoped<IListingRepository, ListingRepository>();
 
