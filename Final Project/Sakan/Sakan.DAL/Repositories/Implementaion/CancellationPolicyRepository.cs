@@ -2,21 +2,22 @@
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Repositories.Abstraction;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
-namespace Sakan.DAL.Repositories.Implementation
+namespace Sakan.DAL.Repositories.Implementaion
 {
     public class CancellationPolicyRepository : ICancellationPolicyRepository
     {
-        private readonly ApplicationDbContext Db;
+        private readonly ApplicationDbContext _db;
 
         public CancellationPolicyRepository(ApplicationDbContext db)
         {
-            Db = db;
+            _db = db;
         }
 
         public (List<CancellationPolicy> Items, int TotalCount) GetPaged(bool? isActive, int page, int pageSize)
         {
-            var query = Db.CancellationPolicies
+            var query = _db.CancellationPolicies
                 .AsNoTracking()
                 .Include(p => p.CancellationPolicyRules)
                 .AsQueryable();
@@ -36,7 +37,7 @@ namespace Sakan.DAL.Repositories.Implementation
 
         public CancellationPolicy? GetByIdWithRules(int id)
         {
-            return Db.CancellationPolicies
+            return _db.CancellationPolicies
                 .AsNoTracking()
                 .Include(p => p.CancellationPolicyRules)
                 .FirstOrDefault(p => p.Id == id);
@@ -44,29 +45,29 @@ namespace Sakan.DAL.Repositories.Implementation
 
         public bool NameExists(string name)
         {
-            return Db.CancellationPolicies.Any(p => p.Name == name);
+            return _db.CancellationPolicies.Any(p => p.Name == name);
         }
 
         // A policy is "used" once any Listing or Booking points to it (it then becomes immutable)
         public bool IsUsed(int policyId)
         {
-            return Db.Listings.Any(l => l.CancellationPolicyId == policyId)
-                || Db.Bookings.Any(b => b.CancellationPolicyId == policyId);
+            return _db.Listings.Any(l => l.CancellationPolicyId == policyId)
+                || _db.Bookings.Any(b => b.CancellationPolicyId == policyId);
         }
 
         public int Count(bool? isActive = null)
         {
             return isActive.HasValue
-                ? Db.CancellationPolicies.Count(p => p.IsActive == isActive.Value)
-                : Db.CancellationPolicies.Count();
+                ? _db.CancellationPolicies.Count(p => p.IsActive == isActive.Value)
+                : _db.CancellationPolicies.Count();
         }
 
         public (bool HasError, string? Error) CreateWithRules(CancellationPolicy policy)
         {
             try
             {
-                Db.CancellationPolicies.Add(policy); // rules are saved with it
-                Db.SaveChanges();
+                _db.CancellationPolicies.Add(policy); // rules are saved with it
+                _db.SaveChanges();
                 return (false, null);
             }
             catch (Exception ex)
@@ -79,12 +80,12 @@ namespace Sakan.DAL.Repositories.Implementation
         {
             try
             {
-                var policy = Db.CancellationPolicies.Find(id);
+                var policy = _db.CancellationPolicies.Find(id);
                 if (policy == null)
                     return (true, "Policy not found.");
 
                 policy.IsActive = isActive;
-                Db.SaveChanges();
+                _db.SaveChanges();
                 return (false, null);
             }
             catch (Exception ex)

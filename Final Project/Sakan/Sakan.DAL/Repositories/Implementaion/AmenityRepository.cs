@@ -3,7 +3,7 @@ using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Repositories.Abstraction;
 
-namespace Sakan.DAL.Repositories.Implementation
+namespace Sakan.DAL.Repositories.Implementaion 
 {
     public class AmenityRepository : IAmenityRepository
     {

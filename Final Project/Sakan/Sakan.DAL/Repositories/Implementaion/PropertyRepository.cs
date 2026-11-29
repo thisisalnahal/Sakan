@@ -3,20 +3,20 @@ using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Repositories.Abstraction;
 
-namespace Sakan.DAL.Repositories.Implementation
+namespace Sakan.DAL.Repositories.Implementaion 
 {
     public class PropertyRepository : IPropertyRepository
     {
-        private readonly ApplicationDbContext Db;
+        private readonly ApplicationDbContext _db;
 
         public PropertyRepository(ApplicationDbContext db)
         {
-            Db = db;
+            _db = db;
         }
 
         public (List<Property> Items, int TotalCount) GetPaged(string? governorate, PropertyType? propertyType, bool? isActive, int page, int pageSize)
         {
-            var query = Db.Properties
+            var query = _db.Properties
                 .AsNoTracking()
                 .Include(p => p.Host)
                 .Include(p => p.PropertyAddress)
@@ -44,7 +44,7 @@ namespace Sakan.DAL.Repositories.Implementation
 
         public Property? GetDetails(int id)
         {
-            return Db.Properties
+            return _db.Properties
                 .AsNoTracking()
                 .AsSplitQuery()
                 .Include(p => p.Host)
@@ -57,7 +57,7 @@ namespace Sakan.DAL.Repositories.Implementation
 
         public List<string> GetGovernorates()
         {
-            return Db.Set<PropertyAddress>()
+            return _db.Set<PropertyAddress>()
                 .Where(a => a.Governorate != null)
                 .Select(a => a.Governorate!)
                 .Distinct()
@@ -68,26 +68,26 @@ namespace Sakan.DAL.Repositories.Implementation
         public int Count(bool? isActive = null)
         {
             return isActive.HasValue
-                ? Db.Properties.Count(p => p.IsActive == isActive.Value)
-                : Db.Properties.Count();
+                ? _db.Properties.Count(p => p.IsActive == isActive.Value)
+                : _db.Properties.Count();
         }
 
         public int CountUnits()
         {
-            return Db.RentalUnits.Count();
+            return _db.RentalUnits.Count();
         }
 
         public (bool HasError, string? Error) SetActive(int id, bool isActive)
         {
             try
             {
-                var property = Db.Properties.Find(id);
+                var property = _db.Properties.Find(id);
                 if (property == null)
                     return (true, "Property not found.");
 
                 property.IsActive = isActive;
                 property.UpdatedAt = DateTime.UtcNow;
-                Db.SaveChanges();
+                _db.SaveChanges();
                 return (false, null);
             }
             catch (Exception ex)
