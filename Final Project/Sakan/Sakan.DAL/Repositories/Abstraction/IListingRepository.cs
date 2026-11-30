@@ -1,13 +1,18 @@
 ﻿using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Listing;
 
 namespace Sakan.DAL.Repositories.Abstraction
 {
-    public interface IListingRepository
+    internal interface IListingRepository
     {
-        Task<IEnumerable<Listing>> GetAllAsync();
-        Task<Listing?> GetByIdAsync(int id);
-        Task AddAsync(Listing listing);
-        void Update(Listing listing);
-        void Delete(Listing listing);
+        (bool Success, string Message, Listing? Data) GetById(int id);
+
+        
+        (bool Success, string Message, Listing? Data) GetDetails(int id);
+
+        (bool Success, string Message, List<Listing> Data, int TotalCount) Search(
+            ListingStatus? status, string? term, int page, int pageSize);
+
+        (bool Success, string Message) UpdateStatus(int id, ListingStatus status);
     }
 }

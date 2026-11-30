@@ -3,8 +3,6 @@ using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.Service.Implementation;
 using Sakan.DAL.Repositories.Abstraction;
 using Sakan.DAL.Repositories.Implementaion;
-using Sakan.BLL.Services.Implementation;
-using Sakan.BLL.Services.Abstraction;
 
 
 
@@ -20,8 +18,15 @@ namespace Sakan.BLL
             services.AddScoped<IAuthService, AuthService>();
 
             // ----- M2 (add your services here) -----
+            services.AddScoped<IAmenityService, AmenityService>();
+            services.AddScoped<ICancellationPolicyService, CancellationPolicyService>();
+            services.AddScoped<IPropertyService, PropertyService>();
+            services.AddScoped<IPropertiesStatsService, PropertiesStatsService>();
 
             // ----- M3 (add your services here) -----
+            services.AddScoped<IBlockService, BlockService>();
+            services.AddScoped<IBookingService, BookingService>();
+            services.AddScoped<IListingService, ListingService>();
 
             // ----- M4 (add your services here) -----
 
