@@ -1,7 +1,7 @@
 ﻿using Sakan.BLL.ModelVM;
+using Sakan.BLL.ModelVM.Finance;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.Services.Abstraction;
-using Sakan.BLL.ViewModels.Finance;
 using Sakan.DAL.Enums.Finance;
 using Sakan.DAL.Repositories.Abstraction;
 

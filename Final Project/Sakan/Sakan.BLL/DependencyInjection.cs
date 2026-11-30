@@ -33,7 +33,6 @@ namespace Sakan.BLL
             services.AddScoped<IHostPenaltyDeductionRepository, HostPenaltyDeductionRepository>();
             services.AddScoped<IDisputeResolutionReadRepository, DisputeResolutionReadRepository>();
 
-            // ----- M4 Finance: services -----
             services.AddScoped<ILedgerService, LedgerService>();
             services.AddScoped<ILedgerBalanceService, LedgerBalanceService>();
             services.AddScoped<IPayoutService, PayoutService>();
@@ -41,6 +40,7 @@ namespace Sakan.BLL
             services.AddScoped<IDepositService, DepositService>();
             services.AddScoped<IResolutionFinanceService, ResolutionFinanceService>();
             services.AddScoped<IFinanceStatsService, FinanceStatsService>();
+
             // ----- M5 (add your services here) -----
 
             return services;

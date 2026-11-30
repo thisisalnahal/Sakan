@@ -1,6 +1,6 @@
 ﻿using Sakan.BLL.ModelVM;
 
-namespace Sakan.BLL.ViewModels.Finance;
+namespace Sakan.BLL.ModelVM.Finance;
 
 public class TransactionRowVM
 {

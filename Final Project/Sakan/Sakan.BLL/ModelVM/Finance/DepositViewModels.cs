@@ -1,7 +1,7 @@
 ﻿using Sakan.BLL.ModelVM;
 using Sakan.BLL.Services.Abstraction;
 
-namespace Sakan.BLL.ViewModels.Finance;
+namespace Sakan.BLL.ModelVM.Finance;
 
 public class DepositRowVM
 {

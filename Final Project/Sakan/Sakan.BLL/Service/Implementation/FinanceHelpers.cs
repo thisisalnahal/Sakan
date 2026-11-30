@@ -1,4 +1,4 @@
-﻿using Sakan.BLL.ViewModels.Finance;
+﻿using Sakan.BLL.ModelVM.Finance;
 using Sakan.DAL.Entities;
 
 namespace Sakan.BLL.Service.Implementation

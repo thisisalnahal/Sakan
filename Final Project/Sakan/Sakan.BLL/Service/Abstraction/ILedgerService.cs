@@ -1,4 +1,4 @@
-﻿using Sakan.BLL.ViewModels.Finance;
+﻿using Sakan.BLL.ModelVM.Finance;
 
 namespace Sakan.BLL.Service.Abstraction
 {

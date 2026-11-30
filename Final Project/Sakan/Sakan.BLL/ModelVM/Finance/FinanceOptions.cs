@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Sakan.DAL.Enums.Finance;
 
-namespace Sakan.BLL.ViewModels.Finance;
+namespace Sakan.BLL.ModelVM.Finance;
 
 // Dropdown values for the filters (so the PL never touches DAL enums)
 public static class FinanceOptions
