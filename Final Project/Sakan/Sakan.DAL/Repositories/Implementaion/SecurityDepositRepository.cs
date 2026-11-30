@@ -1,11 +1,8 @@
-﻿using Sakan.DAL.DataBase;
+﻿using Microsoft.EntityFrameworkCore;
+using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Finance;
 using Sakan.DAL.Repositories.Abstraction;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Sakan.DAL.Repositories.Implementaion
 {
@@ -26,5 +23,25 @@ namespace Sakan.DAL.Repositories.Implementaion
                 .Where(d => d.Status == SecurityDepositStatus.Authorized
                             && d.Booking.DamageWindowEndsAt <= utcNow)
                 .ToListAsync();
+
+        public Task<SecurityDeposit?> GetByIdAsync(int id) =>
+            _context.SecurityDeposits.FirstOrDefaultAsync(d => d.Id == id);
+
+        public async Task<(List<SecurityDeposit> Items, int TotalCount)> GetPagedAsync(
+            SecurityDepositStatus? status, int page, int pageSize)
+        {
+            IQueryable<SecurityDeposit> q = _context.SecurityDeposits.AsNoTracking();
+            if (status.HasValue) q = q.Where(d => d.Status == status.Value);
+
+            var total = await q.CountAsync();
+            var items = await q.OrderByDescending(d => d.AuthorizedAt).ThenByDescending(d => d.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+            return (items, total);
+        }
+
+        public Task<int> CountByStatusAsync(SecurityDepositStatus status) =>
+            _context.SecurityDeposits.CountAsync(d => d.Status == status);
+
+        public Task SaveChangesAsync() => _context.SaveChangesAsync();
     }
 }

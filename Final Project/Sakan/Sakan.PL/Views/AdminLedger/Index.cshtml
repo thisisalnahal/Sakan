@@ -1,0 +1,60 @@
+﻿@using Sakan.BLL.ModelVM.Finance
+@model LedgerIndexVM
+@{
+    ViewData["Title"] = "Ledger";
+}
+
+<h1 class="h4 mb-3">Ledger</h1>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-6 col-md-2">
+        <select name="type" class="form-select">
+            <option value="">All types</option>
+            @foreach (var t in FinanceOptions.TransactionTypes)
+            {
+                <option value="@t" selected="@(Model.Type == t)">@t</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <select name="status" class="form-select">
+            <option value="">All statuses</option>
+            @foreach (var s in FinanceOptions.TransactionStatuses)
+            {
+                <option value="@s" selected="@(Model.Status == s)">@s</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-2"><input type="number" name="bookingId" class="form-control" placeholder="Booking #" value="@Model.BookingId" /></div>
+    <div class="col-6 col-md-2"><input type="date" name="from" class="form-control" value="@Model.From?.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-6 col-md-2"><input type="date" name="to" class="form-control" value="@Model.To?.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-6 col-md-2 d-grid"><button class="btn btn-primary">Filter</button></div>
+</form>
+
+@if (!Model.Items.Any())
+{
+    <partial name="_EmptyState" model='"No transactions match these filters."' />
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>#</th><th>Booking</th><th>Type</th><th class="text-end">Amount</th><th>Status</th><th>Reason</th><th>Date (Cairo)</th></tr></thead>
+            <tbody>
+                @foreach (var t in Model.Items)
+                {
+                    <tr>
+                        <td>@t.Id</td>
+                        <td><a asp-action="Booking" asp-route-id="@t.BookingId">#@t.BookingId</a></td>
+                        <td>@t.TransactionType</td>
+                        <td class="text-end">@t.Amount.ToMoney(t.Currency)</td>
+                        <td><partial name="_StatusBadge" model="t.Status" /></td>
+                        <td>@t.Reason</td>
+                        <td>@t.CreatedAtUtc.ToCairo()</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pagination" model="Model.Paging" />
+}
