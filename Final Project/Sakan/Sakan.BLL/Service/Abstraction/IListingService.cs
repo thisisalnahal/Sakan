@@ -10,9 +10,8 @@ namespace Sakan.BLL.Service.Abstraction
 
         (bool Success, string Message, ListingDetailsVM? Data) GetDetails(int id);
 
-        
-        (bool Success, string Message) Suspend(int id, string reason);
+        (bool Success, string Message) Suspend(int id, string reason, string adminId);
 
-        (bool Success, string Message) Unsuspend(int id, string reason);
+        (bool Success, string Message) Unsuspend(int id, string reason, string adminId);
     }
 }
