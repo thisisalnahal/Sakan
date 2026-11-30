@@ -1,4 +1,5 @@
 using Sakan.DAL;
+using Sakan.BLL;
 
 namespace Sakan.PL
 {
@@ -14,7 +15,7 @@ namespace Sakan.PL
             // Add services to the container.
             builder.Services.AddControllersWithViews();
             builder.Services.AddDataAccess(builder.Configuration);   // DbContext + Identity + repositories
-            // builder.Services.AddBusinessLogic();                  // BLL services (next step)
+            builder.Services.AddBusinessLogic();                  // BLL services
 
             var app = builder.Build();
 
@@ -37,12 +38,6 @@ namespace Sakan.PL
             app.UseAuthorization();
 
             app.MapStaticAssets();
-
-            // Areas (the Admin area) must be mapped before the default route.
-            app.MapControllerRoute(
-                name: "areas",
-                pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}")
-                .WithStaticAssets();
 
             app.MapControllerRoute(
                 name: "default",

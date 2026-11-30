@@ -1,3 +1,4 @@
 ﻿@{
-    Layout = "_Layout";
+    var controllerName = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    Layout = controllerName.StartsWith("Admin") ? "_AdminLayout" : "_Layout";
 }
