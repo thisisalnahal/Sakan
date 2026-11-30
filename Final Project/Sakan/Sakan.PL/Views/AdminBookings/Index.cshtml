@@ -1,0 +1,111 @@
+﻿@using Sakan.BLL.ModelVM.Bookings
+@using Sakan.DAL.Enums.Booking
+@model List<BookingListItemVM>
+
+@{
+    ViewData["Title"] = "Bookings";
+    var selectedStatus = ViewBag.Status as BookingStatus?;
+    var guestId = ViewBag.GuestId as string ?? string.Empty;
+    var fromUtc = ViewBag.FromUtc as DateTime?;
+    var toUtc = ViewBag.ToUtc as DateTime?;
+    int currentPage = ViewBag.Page ?? 1;
+    int pageSize = ViewBag.PageSize ?? 10;
+    int totalCount = ViewBag.TotalCount ?? 0;
+    int totalPages = pageSize > 0 ? (int)Math.Ceiling(totalCount / (double)pageSize) : 0;
+}
+
+<partial name="_PageHeader" model="@("Bookings")" />
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success" role="alert">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger" role="alert">@TempData["Error"]</div>
+}
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-12 col-md-3">
+        <select name="status" asp-items="Html.GetEnumSelectList<BookingStatus>()" class="form-select">
+            <option value="">All Statuses</option>
+        </select>
+    </div>
+    <div class="col-12 col-md-3">
+        <input type="text" name="guestId" value="@guestId" class="form-control" placeholder="Guest ID..." />
+    </div>
+    <div class="col-6 col-md-2">
+        <input type="date" name="fromUtc" value="@(fromUtc?.ToString("yyyy-MM-dd"))" class="form-control" title="From (UTC)" />
+    </div>
+    <div class="col-6 col-md-2">
+        <input type="date" name="toUtc" value="@(toUtc?.ToString("yyyy-MM-dd"))" class="form-control" title="To (UTC)" />
+    </div>
+    <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100">Filter</button>
+    </div>
+</form>
+
+@if (Model == null || !Model.Any())
+{
+    <partial name="_EmptyState" model="@("No bookings found.")" />
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Listing</th>
+                    <th>Guest</th>
+                    <th>Status</th>
+                    <th>Check-in</th>
+                    <th>Check-out</th>
+                    <th>Total</th>
+                    <th>Created At</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Id</td>
+                        <td>@item.ListingTitle</td>
+                        <td>@item.GuestName</td>
+                        <td>
+                            <partial name="_StatusBadge" model="@item.Status.ToString()" />
+                        </td>
+                        <td>@item.CheckIn.ToString("yyyy-MM-dd")</td>
+                        <td>@item.CheckOut.ToString("yyyy-MM-dd")</td>
+                        <td>@item.TotalAmount.ToString("N2") @item.Currency</td>
+                        <td>@item.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Details</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (totalPages > 1)
+    {
+        <nav aria-label="Bookings pagination" class="mt-3">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-pageSize="@pageSize" asp-route-status="@selectedStatus" asp-route-guestId="@guestId" asp-route-fromUtc="@(fromUtc?.ToString("yyyy-MM-dd"))" asp-route-toUtc="@(toUtc?.ToString("yyyy-MM-dd"))">Previous</a>
+                </li>
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == currentPage ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-pageSize="@pageSize" asp-route-status="@selectedStatus" asp-route-guestId="@guestId" asp-route-fromUtc="@(fromUtc?.ToString("yyyy-MM-dd"))" asp-route-toUtc="@(toUtc?.ToString("yyyy-MM-dd"))">@i</a>
+                    </li>
+                }
+                <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-pageSize="@pageSize" asp-route-status="@selectedStatus" asp-route-guestId="@guestId" asp-route-fromUtc="@(fromUtc?.ToString("yyyy-MM-dd"))" asp-route-toUtc="@(toUtc?.ToString("yyyy-MM-dd"))">Next</a>
+                </li>
+            </ul>
+        </nav>
+    }
+}
