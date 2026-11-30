@@ -17,6 +17,9 @@ namespace Sakan.BLL
             // ----- M2 (add your services here) -----
 
             // ----- M3 (add your services here) -----
+            services.AddScoped<IBlockService, BlockService>();
+            services.AddScoped<IBookingService, BookingService>();
+            services.AddScoped<IListingService, ListingService>();
 
             // ----- M4 (add your services here) -----
 

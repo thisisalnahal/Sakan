@@ -1,56 +1,136 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Booking;
 using Sakan.DAL.Repositories.Abstraction;
 
-namespace Sakan.DAL.Repositories.Implementation
+namespace Sakan.DAL.Repositories.Implementaion
 {
-    public class BookingRepository : IBookingRepository
+    internal class BookingRepository : IBookingRepository
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ApplicationDbContext _db;
 
-        public BookingRepository(ApplicationDbContext context)
+        public BookingRepository(ApplicationDbContext db)
         {
-            _context = context;
+            _db = db;
         }
 
-        public async Task<IEnumerable<Booking>> GetAllAsync()
+        public (bool Success, string Message, Booking? Data) GetById(int id)
         {
-            return await _context.Set<Booking>().ToListAsync();
+            try
+            {
+                var booking = _db.Set<Booking>().AsNoTracking().FirstOrDefault(b => b.Id == id);
+                if (booking == null)
+                    return (false, "Booking not found.", null);
+
+                return (true, "", booking);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, null);
+            }
         }
 
-        public async Task<Booking?> GetByIdAsync(int id)
+        public (bool Success, string Message, Booking? Data) GetDetails(int id)
         {
-            return await _context.Set<Booking>().FindAsync(id);
+            try
+            {
+                var booking = _db.Set<Booking>()
+                    .AsNoTracking()
+                    .Include(b => b.Listing)
+                    .Include(b => b.Guest)
+                    .Include(b => b.StatusHistory.OrderBy(h => h.ChangedAt))
+                    .FirstOrDefault(b => b.Id == id);
+
+                if (booking == null)
+                    return (false, "Booking not found.", null);
+
+                return (true, "", booking);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, null);
+            }
         }
 
-        public async Task<IEnumerable<Booking>> GetByGuestIdAsync(string guestId)
+        public (bool Success, string Message, List<Booking> Data, int TotalCount) Search(
+            BookingStatus? status, string? guestId, DateTime? fromUtc, DateTime? toUtc, int page, int pageSize)
         {
-            return await _context.Set<Booking>()
-                .Where(b => b.GuestId == guestId)
-                .ToListAsync();
+            try
+            {
+                var query = _db.Set<Booking>()
+                    .AsNoTracking()
+                    .Include(b => b.Listing)
+                    .Include(b => b.Guest)
+                    .AsQueryable();
+
+                if (status.HasValue)
+                    query = query.Where(b => b.Status == status.Value);
+
+                if (!string.IsNullOrWhiteSpace(guestId))
+                    query = query.Where(b => b.GuestId == guestId);
+
+                if (fromUtc.HasValue)
+                    query = query.Where(b => b.CheckIn >= fromUtc.Value);
+
+                if (toUtc.HasValue)
+                    query = query.Where(b => b.CheckIn <= toUtc.Value);
+
+                if (page < 1) page = 1;
+                if (pageSize < 1) pageSize = 10;
+                if (pageSize > 100) pageSize = 100;
+
+                var total = query.Count();
+                var list = query
+                    .OrderByDescending(b => b.CreatedAt).ThenBy(b => b.Id)
+                    .Skip((page - 1) * pageSize).Take(pageSize)
+                    .ToList();
+
+                return (true, "", list, total);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<Booking>(), 0);
+            }
         }
 
-        public async Task<IEnumerable<Booking>> GetByListingIdAsync(int listingId)
+        public (bool Success, string Message, bool Data) HasConflict(int rentalUnitId, DateTime startUtc, DateTime endUtc)
         {
-            return await _context.Set<Booking>()
-                .Where(b => b.ListingId == listingId)
-                .ToListAsync();
+            try
+            {
+                var now = DateTime.UtcNow;
+
+                var conflict = _db.Set<Booking>()
+                    .AsNoTracking()
+                    .Any(b => b.Listing.RentalUnitId == rentalUnitId
+                              && (b.Status == BookingStatus.Confirmed
+                                  || b.Status == BookingStatus.CheckedIn
+                                  || (b.Status == BookingStatus.Pending && b.ExpiresAt > now))
+                              && b.CheckIn < endUtc
+                              && b.CheckOut > startUtc);
+
+                return (true, "", conflict);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, false);
+            }
         }
 
-        public async Task AddAsync(Booking booking)
+        public (bool Success, string Message) Add(Booking booking)
         {
-            await _context.Set<Booking>().AddAsync(booking);
-        }
-
-        public void Update(Booking booking)
-        {
-            _context.Set<Booking>().Update(booking);
-        }
-
-        public void Delete(Booking booking)
-        {
-            _context.Set<Booking>().Remove(booking);
+            try
+            {
+                _db.Set<Booking>().Add(booking);
+                _db.SaveChanges();
+                _db.ChangeTracker.Clear();
+                return (true, "Booking added.");
+            }
+            catch (Exception ex)
+            {
+                _db.ChangeTracker.Clear();
+                return (false, "Database error: " + ex.Message);
+            }
         }
     }
 }
