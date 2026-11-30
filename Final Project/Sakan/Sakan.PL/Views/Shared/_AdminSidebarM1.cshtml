@@ -1,0 +1,9 @@
+﻿@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+}
+
+<div class="nav-section">Accounts</div>
+<a class="nav-link @(current == "AdminDashboard" ? "active" : "")" asp-controller="AdminDashboard" asp-action="Index">Dashboard</a>
+<a class="nav-link @(current == "AdminUsers" ? "active" : "")" asp-controller="AdminUsers" asp-action="Index">Users</a>
+<a class="nav-link @(current == "AdminVerifications" ? "active" : "")" asp-controller="AdminVerifications" asp-action="Index">Verifications</a>
+<a class="nav-link @(current == "AdminAuditLog" ? "active" : "")" asp-controller="AdminAuditLog" asp-action="Index">Audit log</a>

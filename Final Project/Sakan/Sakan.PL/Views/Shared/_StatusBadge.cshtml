@@ -1,0 +1,16 @@
+@model string
+
+@{
+    var status = Model ?? "";
+    var color = status switch
+    {
+        "Confirmed" or "Completed" or "Paid" or "Approved" or "Published" or "Resolved"
+            or "Settled" or "Captured" or "Authorized" or "Active" => "success",
+        "Pending" or "Open" or "UnderReview" or "Draft" or "OnHold" or "PartiallyCaptured" => "warning",
+        "Rejected" or "Cancelled" or "Expired" or "Failed" or "Suspended" or "Inactive" => "danger",
+        "CheckedIn" => "info",
+        _ => "secondary"
+    };
+}
+
+<span class="badge rounded-pill text-bg-@color">@status</span>
