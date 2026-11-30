@@ -1,0 +1,30 @@
+@using Sakan.DAL.Constants
+
+<ul class="navbar-nav">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <li class="nav-item">
+            <span class="nav-link text-dark">Hello, @User.Identity.Name</span>
+        </li>
+        @if (User.IsInRole(Roles.Admin))
+        {
+            <li class="nav-item">
+                <a class="nav-link text-dark" asp-controller="AdminDashboard" asp-action="Index">Admin</a>
+            </li>
+        }
+        <li class="nav-item">
+            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                <button type="submit" class="nav-link btn btn-link text-dark">Log out</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Log in</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-controller="Account" asp-action="Register">Sign up</a>
+        </li>
+    }
+</ul>

@@ -12,6 +12,7 @@ namespace Sakan.BLL
             // ----- M1 -----
             services.AddScoped<IAuditService, AuditService>();
             services.AddScoped<IFileStorageService, FileStorageService>();
+            services.AddScoped<IAuthService, AuthService>();
 
             // ----- M2 (add your services here) -----
 
