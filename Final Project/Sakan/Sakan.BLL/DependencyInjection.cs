@@ -1,6 +1,8 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.Service.Implementation;
+using Sakan.BLL.Services.Abstraction;
+using Sakan.BLL.Services.Implementation;
 using Sakan.DAL.Repositories.Abstraction;
 using Sakan.DAL.Repositories.Implementaion;
 
