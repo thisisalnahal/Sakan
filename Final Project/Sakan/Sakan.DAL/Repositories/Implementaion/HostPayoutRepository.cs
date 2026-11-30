@@ -1,11 +1,8 @@
-﻿using Sakan.DAL.DataBase;
+﻿using Microsoft.EntityFrameworkCore;
+using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Finance;
 using Sakan.DAL.Repositories.Abstraction;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Sakan.DAL.Repositories.Implementaion
 {
@@ -33,5 +30,39 @@ namespace Sakan.DAL.Repositories.Implementaion
                             && p.Status == PayoutStatus.Pending
                             && p.ScheduledAt <= utcNow)
                 .ToListAsync();
+
+        public Task<HostPayout?> GetByIdAsync(int id) =>
+            _context.HostPayouts.FirstOrDefaultAsync(p => p.Id == id);
+
+        public Task<HostPayout?> GetDetailsAsync(int id) =>
+            _context.HostPayouts
+                .AsNoTracking()
+                .Include(p => p.Host)
+                .Include(p => p.Transactions)
+                .Include(p => p.PenaltyDeductions)
+                .FirstOrDefaultAsync(p => p.Id == id);
+
+        public async Task<(List<HostPayout> Items, int TotalCount)> GetPagedAsync(
+            PayoutStatus? status, PayoutType? type, string? hostQuery, int page, int pageSize)
+        {
+            IQueryable<HostPayout> q = _context.HostPayouts.AsNoTracking().Include(p => p.Host);
+            if (status.HasValue) q = q.Where(p => p.Status == status.Value);
+            if (type.HasValue) q = q.Where(p => p.PayoutType == type.Value);
+            if (!string.IsNullOrWhiteSpace(hostQuery))
+            {
+                var s = hostQuery.Trim();
+                q = q.Where(p => p.Host.FullName.Contains(s) || p.Host.Email.Contains(s));
+            }
+
+            var total = await q.CountAsync();
+            var items = await q.OrderByDescending(p => p.ScheduledAt).ThenByDescending(p => p.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+            return (items, total);
+        }
+
+        public Task<int> CountByStatusAsync(PayoutStatus status) =>
+            _context.HostPayouts.CountAsync(p => p.Status == status);
+
+        public Task SaveChangesAsync() => _context.SaveChangesAsync();
     }
 }

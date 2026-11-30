@@ -1,6 +1,11 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.Service.Implementation;
+using Sakan.DAL.Repositories.Abstraction;
+using Sakan.DAL.Repositories.Implementaion;
+using Sakan.BLL.Services.Implementation;
+using Sakan.BLL.Services.Abstraction;
+
 
 
 namespace Sakan.BLL
@@ -20,6 +25,22 @@ namespace Sakan.BLL
 
             // ----- M4 (add your services here) -----
 
+            services.AddScoped<IFinancialTransactionRepository, FinancialTransactionRepository>();
+            services.AddScoped<IPaymentAuthorizationRepository, PaymentAuthorizationRepository>();
+            services.AddScoped<ISecurityDepositRepository, SecurityDepositRepository>();
+            services.AddScoped<IHostPayoutRepository, HostPayoutRepository>();
+            services.AddScoped<IHostPenaltyRepository, HostPenaltyRepository>();
+            services.AddScoped<IHostPenaltyDeductionRepository, HostPenaltyDeductionRepository>();
+            services.AddScoped<IDisputeResolutionReadRepository, DisputeResolutionReadRepository>();
+
+            // ----- M4 Finance: services -----
+            services.AddScoped<ILedgerService, LedgerService>();
+            services.AddScoped<ILedgerBalanceService, LedgerBalanceService>();
+            services.AddScoped<IPayoutService, PayoutService>();
+            services.AddScoped<IPenaltyService, PenaltyService>();
+            services.AddScoped<IDepositService, DepositService>();
+            services.AddScoped<IResolutionFinanceService, ResolutionFinanceService>();
+            services.AddScoped<IFinanceStatsService, FinanceStatsService>();
             // ----- M5 (add your services here) -----
 
             return services;

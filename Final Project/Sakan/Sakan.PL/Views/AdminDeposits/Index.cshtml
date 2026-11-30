@@ -1,0 +1,62 @@
+﻿@using Sakan.BLL.ViewModels.Finance
+@model DepositIndexVM
+@{
+    ViewData["Title"] = "Security deposits";
+}
+
+<h1 class="h4 mb-3">Security deposits</h1>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-12 col-md-4">
+        <select name="status" class="form-select">
+            <option value="">All statuses</option>
+            @foreach (var s in FinanceOptions.DepositStatuses)
+            {
+                <option value="@s" selected="@(Model.Status == s)">@s</option>
+            }
+        </select>
+    </div>
+    <div class="col-12 col-md-2 d-grid"><button class="btn btn-primary">Filter</button></div>
+</form>
+
+@if (!Model.Items.Any())
+{
+    <partial name="_EmptyState" model='"No deposits match this filter."' />
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>#</th><th>Booking</th><th class="text-end">Amount</th><th class="text-end">Captured</th><th>Status</th><th>Authorized (Cairo)</th><th>Released (Cairo)</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Items)
+                {
+                    <tr>
+                        <td>@d.Id</td>
+                        <td><a asp-controller="AdminLedger" asp-action="Booking" asp-route-id="@d.BookingId">#@d.BookingId</a></td>
+                        <td class="text-end">@d.Amount.ToMoney()</td>
+                        <td class="text-end">@d.CapturedAmount.ToMoney()</td>
+                        <td><partial name="_StatusBadge" model="d.Status" /></td>
+                        <td>@d.AuthorizedAtUtc.ToCairo()</td>
+                        <td>@(d.ReleasedAtUtc.HasValue ? d.ReleasedAtUtc.Value.ToCairo() : "-")</td>
+                        <td>
+                            @if (d.CanRelease)
+                            {
+                                <form asp-action="Release" method="post" onsubmit="return confirm('Release this deposit to the guest?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@d.Id" />
+                                    <button type="submit" class="btn btn-sm btn-success">Release</button>
+                                </form>
+                            }
+                            else if (!string.IsNullOrEmpty(d.BlockedReason))
+                            {
+                                <span class="small text-muted">@d.BlockedReason</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pagination" model="Model.Paging" />
+}

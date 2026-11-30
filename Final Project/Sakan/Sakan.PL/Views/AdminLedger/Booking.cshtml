@@ -1,0 +1,140 @@
+﻿@using Sakan.BLL.ViewModels.Finance
+@model LedgerBookingVM
+@{
+    ViewData["Title"] = $"Ledger - Booking #{Model.BookingId}"; var b = Model.Balance;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Booking #@Model.BookingId <partial name="_StatusBadge" model="Model.BookingStatus" /></h1>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to ledger</a>
+</div>
+
+@if (b.IsBalanced)
+{
+    <div class="alert alert-success">Balanced</div>
+}
+else
+{
+    <div class="alert alert-danger">
+        Mismatch
+        @if (b.Difference != 0)
+        {
+            <span>: difference @b.Difference.ToMoney(b.Currency)</span>
+        }
+        @if (!b.DepositBalanced)
+        {
+            <span> | deposit capture in ledger @b.DepositCapturedLedger.ToMoney(b.Currency) vs deposit record @b.DepositCapturedCached.ToMoney(b.Currency)</span>
+        }
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h6">Booking amounts</h2>
+                <dl class="row mb-0">
+                    <dt class="col-6">Rental</dt>
+                    <dd class="col-6">@Model.RentalAmount.ToMoney(Model.Currency)</dd>
+                    <dt class="col-6">Deposit</dt>
+                    <dd class="col-6">@Model.SecurityDepositAmount.ToMoney(Model.Currency)</dd>
+                    <dt class="col-6">Total</dt>
+                    <dd class="col-6">@Model.TotalAmount.ToMoney(Model.Currency)</dd>
+                    <dt class="col-6">Commission rate</dt>
+                    <dd class="col-6">@((Model.CommissionRate * 100).ToString("0.##"))%</dd>
+                    <dt class="col-6">Authorization</dt>
+                    <dd class="col-6">@if (Model.AuthorizationStatus is not null) {
+                        <partial name="_StatusBadge" model="Model.AuthorizationStatus" />
+                    } else
+                    {
+
+                        <span>-</span>
+                    }
+                </dd>
+                <dt class="col-6">Deposit status</dt>
+                <dd class="col-6">@if (Model.DepositStatus is not null) {
+                    <partial name="_StatusBadge" model="Model.DepositStatus" />
+                } else
+                {
+
+                    <span>-</span>
+                }
+            </dd>
+        </dl>
+    </div>
+</div>
+</div>
+<div class="col-12 col-md-6">
+    <div class="card">
+        <div class="card-body">
+            <h2 class="h6">Balance</h2>
+            <dl class="row mb-0">
+                <dt class="col-7">Captured</dt>
+                <dd class="col-5 text-end">@b.Captured.ToMoney(b.Currency)</dd>
+                <dt class="col-7">Refunded</dt>
+                <dd class="col-5 text-end">@b.Refunded.ToMoney(b.Currency)</dd>
+                <dt class="col-7">Released to host</dt>
+                <dd class="col-5 text-end">@b.ReleasedToHost.ToMoney(b.Currency)</dd>
+                <dt class="col-7">Held by platform</dt>
+                <dd class="col-5 text-end">@b.HeldByPlatform.ToMoney(b.Currency)</dd>
+                <dt class="col-7">Difference</dt>
+                <dd class="col-5 text-end">@b.Difference.ToMoney(b.Currency)</dd>
+            </dl>
+        </div>
+    </div>
+</div>
+</div>
+
+<h2 class="h6">Transactions</h2>
+@if (!Model.Transactions.Any())
+{
+    <partial name="_EmptyState" model='"No transactions for this booking yet."' />
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>#</th><th>Type</th><th class="text-end">Amount</th><th>Status</th><th>Reason</th><th>Date (Cairo)</th></tr></thead>
+            <tbody>
+                @foreach (var t in Model.Transactions)
+                {
+                    <tr>
+                        <td>@t.Id</td>
+                        <td>@t.TransactionType</td>
+                        <td class="text-end">@t.Amount.ToMoney(t.Currency)</td>
+                        <td><partial name="_StatusBadge" model="t.Status" /></td>
+                        <td>@t.Reason</td>
+                        <td>@t.CreatedAtUtc.ToCairo()</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h6">Payouts</h2>
+@if (!Model.Payouts.Any())
+{
+    <partial name="_EmptyState" model='"No payouts for this booking."' />
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>#</th><th>Type</th><th>Status</th><th class="text-end">Gross</th><th class="text-end">Net</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Payouts)
+                {
+                    <tr>
+                        <td>@p.Id</td>
+                        <td>@p.PayoutType</td>
+                        <td><partial name="_StatusBadge" model="p.Status" /></td>
+                        <td class="text-end">@p.GrossAmount.ToMoney(p.Currency)</td>
+                        <td class="text-end">@p.NetAmount.ToMoney(p.Currency)</td>
+                        <td><a asp-controller="AdminPayouts" asp-action="Details" asp-route-id="@p.Id">Details</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

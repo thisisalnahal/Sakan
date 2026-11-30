@@ -1,7 +1,5 @@
 ﻿using Sakan.DAL.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Sakan.DAL.Enums.Finance;
 
 namespace Sakan.DAL.Repositories.Abstraction
 {
@@ -9,10 +7,12 @@ namespace Sakan.DAL.Repositories.Abstraction
     {
         Task<HostPenalty?> GetByIdAsync(int id);
         Task<HostPenalty?> GetByCancelledBookingIdAsync(int cancelledBookingId);
-
-        // Open penalties of a host, oldest first (used when deducting from a payout)
         Task<List<HostPenalty>> GetOpenByHostIdAsync(string hostId);
-
         Task AddAsync(HostPenalty penalty);
+
+        Task<(List<HostPenalty> Items, int TotalCount)> GetPagedAsync(
+            HostPenaltyStatus? status, string? hostQuery, int page, int pageSize);
+        Task<(int Count, decimal RemainingTotal)> GetOpenSummaryAsync();
+        Task SaveChangesAsync();
     }
 }

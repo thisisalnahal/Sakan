@@ -1,0 +1,94 @@
+﻿@using Sakan.BLL.ViewModels.Finance
+@model PayoutDetailsVM
+@{
+    ViewData["Title"] = $"Payout #{Model.Payout.Id}"; var p = Model.Payout;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Payout #@p.Id <partial name="_StatusBadge" model="p.Status" /></h1>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to payouts</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-6 col-md-3">Host</dt>
+            <dd class="col-6 col-md-9">@p.HostName (@p.HostEmail)</dd>
+            <dt class="col-6 col-md-3">Booking</dt>
+            <dd class="col-6 col-md-9"><a asp-controller="AdminLedger" asp-action="Booking" asp-route-id="@p.BookingId">#@p.BookingId</a></dd>
+            <dt class="col-6 col-md-3">Type</dt>
+            <dd class="col-6 col-md-9">@p.PayoutType</dd>
+            <dt class="col-6 col-md-3">Gross</dt>
+            <dd class="col-6 col-md-9">@p.GrossAmount.ToMoney(p.Currency)</dd>
+            <dt class="col-6 col-md-3">Commission</dt>
+            <dd class="col-6 col-md-9">@p.CommissionAmount.ToMoney(p.Currency)</dd>
+            <dt class="col-6 col-md-3">Penalty deduction</dt>
+            <dd class="col-6 col-md-9">@p.PenaltyDeductionAmount.ToMoney(p.Currency)</dd>
+            <dt class="col-6 col-md-3">Net</dt>
+            <dd class="col-6 col-md-9">@p.NetAmount.ToMoney(p.Currency)</dd>
+            <dt class="col-6 col-md-3">Scheduled (Cairo)</dt>
+            <dd class="col-6 col-md-9">@(p.ScheduledAtUtc.HasValue ? p.ScheduledAtUtc.Value.ToCairo() : "-")</dd>
+            <dt class="col-6 col-md-3">Paid (Cairo)</dt>
+            <dd class="col-6 col-md-9">@(p.PaidAtUtc.HasValue ? p.PaidAtUtc.Value.ToCairo() : "-")</dd>
+        </dl>
+    </div>
+</div>
+
+@if (Model.CanRelease)
+{
+    <form asp-action="Release" asp-route-id="@p.Id" method="post" class="mb-4"
+          onsubmit="return confirm('Release this payout now? Open host penalties will be deducted.');">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-success">Release payout</button>
+    </form>
+}
+else if (!string.IsNullOrEmpty(Model.ReleaseBlockedReason) && p.Status != "Paid")
+{
+    <div class="alert alert-warning">@Model.ReleaseBlockedReason</div>
+}
+
+<h2 class="h6">Transactions</h2>
+@if (!Model.Transactions.Any())
+{
+    <partial name="_EmptyState" model='"No transactions posted for this payout yet."' />
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>#</th><th>Type</th><th class="text-end">Amount</th><th>Status</th><th>Date (Cairo)</th></tr></thead>
+            <tbody>
+                @foreach (var t in Model.Transactions)
+                {
+                    <tr>
+                        <td>@t.Id</td>
+                        <td>@t.TransactionType</td>
+                        <td class="text-end">@t.Amount.ToMoney(t.Currency)</td>
+                        <td><partial name="_StatusBadge" model="t.Status" /></td>
+                        <td>@t.CreatedAtUtc.ToCairo()</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h6">Penalty deductions</h2>
+@if (!Model.Deductions.Any())
+{
+    <partial name="_EmptyState" model='"No penalties were deducted from this payout."' />
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm">
+            <thead><tr><th>Penalty</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Deductions)
+                {
+                    <tr><td>#@d.PenaltyId</td><td class="text-end">@d.Amount.ToMoney(p.Currency)</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
