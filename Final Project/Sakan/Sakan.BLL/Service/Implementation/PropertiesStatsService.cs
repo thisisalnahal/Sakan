@@ -1,4 +1,5 @@
-﻿using Sakan.BLL.Services.Abstraction;
+﻿using Sakan.BLL.ModelVM;
+using Sakan.BLL.Services.Abstraction;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Services.Implementation
