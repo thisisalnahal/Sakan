@@ -1,4 +1,16 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+﻿// Confirm before dangerous actions: add data-sk-confirm="Are you sure?" to a form or to a submit button.
+document.addEventListener('submit', function (e) {
+    var message = e.target.getAttribute('data-sk-confirm')
+        || (e.submitter && e.submitter.getAttribute('data-sk-confirm'));
 
-// Write your JavaScript code.
+    if (message && !window.confirm(message)) {
+        e.preventDefault();
+    }
+});
+
+// Success and error messages close by themselves after 6 seconds.
+setTimeout(function () {
+    document.querySelectorAll('.alert-dismissible').forEach(function (alert) {
+        bootstrap.Alert.getOrCreateInstance(alert).close();
+    });
+}, 6000);

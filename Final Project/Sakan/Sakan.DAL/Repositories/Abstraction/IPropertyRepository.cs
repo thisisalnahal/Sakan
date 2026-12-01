@@ -1,18 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-using Sakan.DAL.Entities;
+﻿using Sakan.DAL.Entities;
 
 namespace Sakan.DAL.Repositories.Abstraction
 {
     public interface IPropertyRepository
     {
-        (bool, string?) Create(Property property);
-        (bool, string?) Edit(Property newProperty, int oldPropertyId);
-        (bool, string?, List<Property>?) GetAll();
-        (bool, string?, Property?) GetById(int propertyId);
-        (bool, string?) Delete(int propertyId);
+        (List<Property> Items, int TotalCount) GetPaged(string? governorate, PropertyType? propertyType, bool? isActive, int page, int pageSize);
+        Property? GetDetails(int id);
+        List<string> GetGovernorates();
+        int Count(bool? isActive = null);
+        int CountUnits();
+
+        (bool HasError, string? Error) SetActive(int id, bool isActive);
     }
-} 
+}
+
 

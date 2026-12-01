@@ -1,7 +1,5 @@
 ﻿using Sakan.DAL.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Sakan.DAL.Enums.Finance;
 
 namespace Sakan.DAL.Repositories.Abstraction
 {
@@ -9,8 +7,12 @@ namespace Sakan.DAL.Repositories.Abstraction
     {
         Task<SecurityDeposit?> GetByBookingIdAsync(int bookingId);
         Task AddAsync(SecurityDeposit deposit);
-
-        // For the maintenance job: Authorized deposits whose damage window has ended
         Task<List<SecurityDeposit>> GetReleasableAsync(DateTime utcNow);
+
+        Task<SecurityDeposit?> GetByIdAsync(int id);   // tracked (for release)
+        Task<(List<SecurityDeposit> Items, int TotalCount)> GetPagedAsync(
+            SecurityDepositStatus? status, int page, int pageSize);
+        Task<int> CountByStatusAsync(SecurityDepositStatus status);
+        Task SaveChangesAsync();
     }
 }

@@ -1,0 +1,9 @@
+@model string
+
+<div class="mb-4">
+    <h1 class="sk-page-title">@Model</h1>
+    @if (ViewData["Subtitle"] is string subtitle && subtitle != "")
+    {
+        <p class="sk-muted mb-0 mt-1">@subtitle</p>
+    }
+</div>

@@ -1,15 +1,21 @@
 ﻿using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Booking;
 
 namespace Sakan.DAL.Repositories.Abstraction
 {
-    public interface IBookingRepository
+    internal interface IBookingRepository
     {
-        Task<IEnumerable<Booking>> GetAllAsync();
-        Task<Booking?> GetByIdAsync(int id);
-        Task<IEnumerable<Booking>> GetByGuestIdAsync(string guestId);
-        Task<IEnumerable<Booking>> GetByListingIdAsync(int listingId);
-        Task AddAsync(Booking booking);
-        void Update(Booking booking);
-        void Delete(Booking booking);
+        (bool Success, string Message, Booking? Data) GetById(int id);
+
+        // Booking with Listing, Guest and StatusHistory (ordered by date)
+        (bool Success, string Message, Booking? Data) GetDetails(int id);
+
+        (bool Success, string Message, List<Booking> Data, int TotalCount) Search(
+            BookingStatus? status, string? guestId, DateTime? fromUtc, DateTime? toUtc, int page, int pageSize);
+
+        // True if an active booking overlaps [startUtc, endUtc) on this unit
+        (bool Success, string Message, bool Data) HasConflict(int rentalUnitId, DateTime startUtc, DateTime endUtc);
+
+        (bool Success, string Message) Add(Booking booking);
     }
 }
