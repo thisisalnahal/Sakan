@@ -1,0 +1,90 @@
+﻿Sakan.PL/Views/AdminPolicies/Create.cshtml
+@using Sakan.BLL.ViewModels.Properties
+@model PolicyFormViewModel
+@{
+    ViewData["Title"] = "New cancellation policy";
+}
+<partial name="_PageHeader" model="@("New cancellation policy")" />
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label">Name</label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Description</label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+            <div class="form-check">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Active</label>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Refund rules</span>
+            <button type="button" id="add-rule" class="btn btn-sm btn-outline-primary">Add rule</button>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-3">
+                The rule with the largest threshold that is not above the remaining hours applies.
+                You need at least one rule, one rule must have 0 hours, hours cannot repeat,
+                and the refund is between 0 and 100.
+            </p>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr><th>Hours before check-in (at least)</th><th>Refund of the rental amount</th><th></th></tr>
+                    </thead>
+                    <tbody id="rules-body">
+                        @for (var i = 0; i < Model.Rules.Count; i++) 
+                        {
+                            <tr class="rule-row">
+                                <td><input asp-for="Rules[i].MinHoursBeforeCheckIn" type="number" min="0" class="form-control" /></td>
+                                <td><input asp-for="Rules[i].RefundPercentage" type="number" min="0" max="100" step="0.01" class="form-control" /></td>
+                                <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger remove-rule">Remove</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table> 
+            </div>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save policy</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+    </div>
+</form>
+<script>
+    (function() {
+        var body = document.getElementById('rules-body');
+        function reindex() {
+            body.querySelectorAll('.rule-row').forEach(function(row, i) {
+                row.querySelectorAll('input').forEach(function(input) {
+                    input.name = input.name.replace(/Rules\[\d+\]/, 'Rules[' + i + ']');
+                    input.id = input.id.replace(/Rules_\d+/, 'Rules_' + i);
+                });
+            });
+        }
+        document.getElementById('add-rule').addEventListener('click', function() {
+            var rows = body.querySelectorAll('.rule-row');
+            var clone = rows[rows.length - 1].cloneNode(true);
+            clone.querySelectorAll('input').forEach(function(input) { input.value = ''; });
+            body.appendChild(clone);
+            reindex();
+        });
+        body.addEventListener('click', function(e) {
+            if (!e.target.classList.contains('remove-rule')) return;
+            if (body.querySelectorAll('.rule-row').length > 1) {
+                e.target.closest('.rule-row').remove();
+                reindex();
+            }
+        });
+    })();
+</script>
+
