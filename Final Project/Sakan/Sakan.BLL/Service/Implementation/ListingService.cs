@@ -8,10 +8,12 @@ namespace Sakan.BLL.Service.Implementation
     internal class ListingService : IListingService
     {
         private readonly IListingRepository _listingRepo;
+        private readonly IAuditService _auditService;
 
-        public ListingService(IListingRepository listingRepo)
+        public ListingService(IListingRepository listingRepo, IAuditService auditService)
         {
             _listingRepo = listingRepo;
+            _auditService = auditService;
         }
 
         public (bool Success, string Message, List<ListingListItemVM> Data, int TotalCount) Search(
@@ -72,7 +74,7 @@ namespace Sakan.BLL.Service.Implementation
             return (true, "", vm);
         }
 
-        public (bool Success, string Message) Suspend(int id, string reason)
+        public (bool Success, string Message) Suspend(int id, string reason, string adminId)
         {
             if (string.IsNullOrWhiteSpace(reason))
                 return (false, "Reason is required.");
@@ -84,10 +86,14 @@ namespace Sakan.BLL.Service.Implementation
             if (result.Data.Status != ListingStatus.Published)
                 return (false, "Only published listings can be suspended.");
 
-            return _listingRepo.UpdateStatus(id, ListingStatus.Suspended);
+            var update = _listingRepo.UpdateStatus(id, ListingStatus.Suspended);
+            if (!update.Success)
+                return update;
+
+            return WriteAudit(adminId, "ListingSuspended", id, reason, "Listing suspended.");
         }
 
-        public (bool Success, string Message) Unsuspend(int id, string reason)
+        public (bool Success, string Message) Unsuspend(int id, string reason, string adminId)
         {
             if (string.IsNullOrWhiteSpace(reason))
                 return (false, "Reason is required.");
@@ -99,7 +105,20 @@ namespace Sakan.BLL.Service.Implementation
             if (result.Data.Status != ListingStatus.Suspended)
                 return (false, "Only suspended listings can be unsuspended.");
 
-            return _listingRepo.UpdateStatus(id, ListingStatus.Unpublished);
+            var update = _listingRepo.UpdateStatus(id, ListingStatus.Unpublished);
+            if (!update.Success)
+                return update;
+
+            return WriteAudit(adminId, "ListingUnsuspended", id, reason, "Listing unsuspended.");
+        }
+
+        private (bool Success, string Message) WriteAudit(string adminId, string action, int listingId, string reason, string okMessage)
+        {
+            var audit = _auditService.Log(adminId, action, "Listing", listingId.ToString(), reason);
+            if (!audit.Success)
+                return (true, okMessage + " (audit log failed: " + audit.Message + ")");
+
+            return (true, okMessage);
         }
     }
 }

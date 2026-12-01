@@ -1,0 +1,142 @@
+﻿@using Sakan.BLL.ModelVM.Bookings
+@using Sakan.DAL.Enums.AvailabilityBlock
+@model List<BlockListItemVM>
+
+@{
+    ViewData["Title"] = "Availability Blocks";
+    var selectedUnitId = ViewBag.RentalUnitId as int?;
+    var selectedBlockType = ViewBag.BlockType as BlockType?;
+    int currentPage = ViewBag.Page ?? 1;
+    int pageSize = ViewBag.PageSize ?? 10;
+    int totalCount = ViewBag.TotalCount ?? 0;
+    int totalPages = pageSize > 0 ? (int)Math.Ceiling(totalCount / (double)pageSize) : 0;
+}
+
+<partial name="_PageHeader" model="@("Availability Blocks")" />
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success" role="alert">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger" role="alert">@TempData["Error"]</div>
+}
+
+<div class="card mb-3">
+    <div class="card-header">Add Manual Block</div>
+    <div class="card-body">
+        <form asp-action="Add" method="post" class="row g-2">
+            @Html.AntiForgeryToken()
+            <div class="col-12 col-md-2">
+                <label for="addUnitId" class="form-label small">Unit ID</label>
+                <input id="addUnitId" type="number" name="rentalUnitId" value="@selectedUnitId" class="form-control" required />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="addStartUtc" class="form-label small">Start (UTC)</label>
+                <input id="addStartUtc" type="datetime-local" name="startUtc" class="form-control" required />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="addEndUtc" class="form-label small">End (UTC)</label>
+                <input id="addEndUtc" type="datetime-local" name="endUtc" class="form-control" required />
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="addReason" class="form-label small">Reason</label>
+                <input id="addReason" type="text" name="reason" class="form-control" required />
+            </div>
+            <div class="col-12 col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">Add Block</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-3">
+    <div class="col-12 col-md-4">
+        <input type="number" name="rentalUnitId" value="@selectedUnitId" class="form-control" placeholder="Filter by Unit ID..." />
+    </div>
+    <div class="col-12 col-md-4">
+        <select name="blockType" asp-items="Html.GetEnumSelectList<BlockType>()" class="form-select">
+            <option value="">All Block Types</option>
+        </select>
+    </div>
+    <div class="col-12 col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+    </div>
+</form>
+
+@if (Model == null || !Model.Any())
+{
+    <partial name="_EmptyState" model="@("No blocks found.")" />
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Unit</th>
+                    <th>Type</th>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th>Reason</th>
+                    <th>Created At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Id</td>
+                        <td>@item.UnitName (#@item.RentalUnitId)</td>
+                        <td>
+                            <partial name="_StatusBadge" model="@item.BlockType.ToString()" />
+                        </td>
+                        <td>@item.StartDate.ToString("yyyy-MM-dd HH:mm") UTC</td>
+                        <td>@item.EndDate.ToString("yyyy-MM-dd HH:mm") UTC</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.Reason) ? "-" : item.Reason)</td>
+                        <td>@item.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</td>
+                        <td>
+                            @if (item.BlockType == BlockType.AdminBlock)
+                            {
+                                <form asp-action="Remove" method="post" onsubmit="return confirm('Are you sure you want to remove this block?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="rentalUnitId" value="@selectedUnitId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">-</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (totalPages > 1)
+    {
+        <nav aria-label="Blocks pagination" class="mt-3">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-pageSize="@pageSize" asp-route-rentalUnitId="@selectedUnitId" asp-route-blockType="@selectedBlockType">Previous</a>
+                </li>
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == currentPage ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-pageSize="@pageSize" asp-route-rentalUnitId="@selectedUnitId" asp-route-blockType="@selectedBlockType">@i</a>
+                    </li>
+                }
+                <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-pageSize="@pageSize" asp-route-rentalUnitId="@selectedUnitId" asp-route-blockType="@selectedBlockType">Next</a>
+                </li>
+            </ul>
+        </nav>
+    }
+}
