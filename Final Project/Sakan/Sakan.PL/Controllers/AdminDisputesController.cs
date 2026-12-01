@@ -94,6 +94,19 @@ namespace Sakan.PL.Controllers
             return ShowResolveForm(model, message);
         }
 
+        [HttpGet]
+        public IActionResult Evidence(int id, int disputeId)
+        {
+            var (success, message, data, contentType, fileName) = _disputeService.OpenEvidence(id);
+            if (!success || data == null)
+            {
+                TempData["Error"] = message;
+                return RedirectToAction(nameof(Details), new { id = disputeId });
+            }
+
+            return File(data, string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType, fileName);
+        }
+
         private IActionResult ShowResolveForm(ResolveViewModel posted, string? error)
         {
             var (success, message, form) = _resolutionService.GetResolveForm(posted.DisputeId);

@@ -54,6 +54,7 @@ namespace Sakan.BLL
             services.AddScoped<IDisputeResolutionRepository, DisputeResolutionRepository>();
             services.AddScoped<IUserReviewRepository, UserReviewRepository>();
             services.AddScoped<IListingReviewRepository, ListingReviewRepository>();
+            services.AddScoped<IDisputeEvidenceRepository, DisputeEvidenceRepository>();
 
             services.AddScoped<IDisputeService, DisputeService>();
             services.AddScoped<IResolutionService, ResolutionService>();

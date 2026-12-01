@@ -80,7 +80,7 @@
                         @foreach (var e in Model.Evidences)
                         {
                             <tr>
-                                <td>@e.FileName</td>
+                                <td><a asp-action="Evidence" asp-route-id="@e.Id" asp-route-disputeId="@Model.Id">@e.FileName</a></td>
                                 <td>@e.ContentType</td>
                                 <td>@((e.FileSizeBytes / 1024.0).ToString("N0")) KB</td>
                                 <td>@e.UploadedAt.ToString("yyyy-MM-dd HH:mm")</td>

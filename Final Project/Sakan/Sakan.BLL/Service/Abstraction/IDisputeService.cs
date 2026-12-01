@@ -11,5 +11,7 @@ namespace Sakan.BLL.Service.Abstraction
         (bool Success, string Message, DisputeDetailsViewModel? Item) GetById(int id);
 
         (bool Success, string Message) TakeForReview(int id, string adminId);
+
+        (bool Success, string Message, Stream? Data, string ContentType, string FileName) OpenEvidence(int evidenceId);
     }
 }

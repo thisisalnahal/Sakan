@@ -3,11 +3,11 @@ using Sakan.BLL.Service.Abstraction;
 
 namespace Sakan.PL.Controllers
 {
-    public class ReviewsController : Controller
+    public class AdminReviewsController : AdminBaseController
     {
         private readonly IReviewService _reviewService;
 
-        public ReviewsController(IReviewService reviewService)
+        public AdminReviewsController(IReviewService reviewService)
         {
             _reviewService = reviewService;
         }

@@ -9,10 +9,20 @@ namespace Sakan.BLL.Service.Implementation
     internal class DisputeService : IDisputeService
     {
         private readonly IDisputeRepository _disputeRepo;
+        private readonly IAuditService _auditService;
+        private readonly IDisputeEvidenceRepository _evidenceRepo;
+        private readonly IFileStorageService _fileStorage;
 
-        public DisputeService(IDisputeRepository disputeRepo)
+        public DisputeService(
+            IDisputeRepository disputeRepo,
+            IAuditService auditService,
+            IDisputeEvidenceRepository evidenceRepo,
+            IFileStorageService fileStorage)
         {
             _disputeRepo = disputeRepo;
+            _auditService = auditService;
+            _evidenceRepo = evidenceRepo;
+            _fileStorage = fileStorage;
         }
 
         public (bool Success, string Message, List<DisputeListItemViewModel> Items, int TotalCount) GetPaged(
@@ -140,9 +150,23 @@ namespace Sakan.BLL.Service.Implementation
             if (editError)
                 return (false, editMessage ?? "Could not update the dispute");
 
-
+            _auditService.Log(adminId, "TakeForReview", "Dispute", id.ToString(), "Dispute moved to UnderReview");
 
             return (true, "Dispute is now under review");
+        }
+
+        public (bool Success, string Message, Stream? Data, string ContentType, string FileName) OpenEvidence(int evidenceId)
+        {
+            var (hasError, message, evidence) = _evidenceRepo.GetById(evidenceId);
+
+            if (hasError || evidence == null)
+                return (false, message ?? "Evidence not found", null, string.Empty, string.Empty);
+
+            var (opened, openMessage, data) = _fileStorage.Open(evidence.StorageKey);
+            if (!opened || data == null)
+                return (false, openMessage, null, string.Empty, string.Empty);
+
+            return (true, "OK", data, evidence.ContentType, evidence.FileName);
         }
 
         private static string NameOf(ApplicationUser? user)
