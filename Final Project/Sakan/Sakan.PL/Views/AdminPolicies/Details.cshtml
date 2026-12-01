@@ -1,0 +1,56 @@
+﻿
+@using Sakan.BLL.ViewModels.Properties
+@model PolicyDetailsViewModel
+@{
+    ViewData["Title"] = "Policy details";
+    ViewData["Subtitle"] = "Everything about this cancellation policy";
+}
+<partial name="_PageHeader" model="@("Policy details")" />
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="sk-kv">
+            <dt>Name</dt>
+            <dd>@Model.Name</dd>
+            <dt>Description</dt>
+            <dd>@Model.Description</dd>
+            <dt>Status</dt>
+            <dd><partial name="_StatusBadge" model="@(Model.IsActive ? "Active" : "Inactive")" /></dd>
+            <dt>In use</dt>
+            <dd>@(Model.IsUsed ? "Yes" : "No")</dd>
+        </dl>
+    </div>
+</div>
+@if (Model.IsUsed)
+{
+    <div class="alert alert-info">
+        This policy is already used by listings or bookings, so its rules cannot change.
+        To change the terms, create a new policy.
+    </div>
+}
+<div class="card">
+    <div class="card-header fw-semibold">Refund rules</div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr><th>Hours before check-in (at least)</th><th>Refund of the rental amount</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var rule in Model.Rules)
+                {
+                    <tr>
+                        <td>@rule.MinHoursBeforeCheckIn hours</td>
+                        <td>@rule.RefundPercentage.ToString("0.##")%</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="d-flex gap-2 mt-4">
+    <a class="btn btn-outline-secondary" asp-action="Index">Back</a>
+    <form asp-action="Toggle" asp-route-id="@Model.Id" method="post"
+          data-sk-confirm="@(Model.IsActive ? "Deactivate this policy?" : "Activate this policy?")">
+        <button type="submit" class="btn btn-outline-danger">@(Model.IsActive ? "Deactivate" : "Activate")</button>
+    </form>
+</div>
+ 

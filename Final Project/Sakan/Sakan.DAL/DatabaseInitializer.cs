@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,6 +6,7 @@ using Sakan.DAL.Constants;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.ApplicationUser;
+using Sakan.DAL.Seeders;
 using Sakan.DAL.Enums.Listing;
 using Sakan.DAL.Enums.ListingPrice;
 using Sakan.DAL.Enums.Booking;
@@ -16,23 +17,33 @@ namespace Sakan.DAL
 {
     public static class DatabaseInitializer
     {
+        // Called from Program.cs in Development only.
         public static void InitializeDatabase(this IServiceProvider services)
         {
             using var scope = services.CreateScope();
             var sp = scope.ServiceProvider;
 
-            // 1) Apply migrations. If EF says "pending model changes", someone changed an entity without a migration.
             sp.GetRequiredService<ApplicationDbContext>().Database.Migrate();
 
-            // 2) Roles
+            SeedRoles(sp);
+            SeedAdmin(sp);
+            DemoDataSeeder.Run(sp);
+        }
+
+        private static void SeedRoles(IServiceProvider sp)
+        {
             var roleManager = sp.GetRequiredService<RoleManager<IdentityRole>>();
+
             foreach (var role in new[] { Roles.Admin, Roles.Host, Roles.Guest })
             {
                 if (!roleManager.RoleExistsAsync(role).GetAwaiter().GetResult())
                     roleManager.CreateAsync(new IdentityRole(role)).GetAwaiter().GetResult();
             }
+        }
 
-            // 3) First admin (from appsettings: Seed:AdminEmail / Seed:AdminPassword)
+        // First admin comes from appsettings: Seed:AdminEmail and Seed:AdminPassword.
+        private static void SeedAdmin(IServiceProvider sp)
+        {
             var config = sp.GetRequiredService<IConfiguration>();
             var email = config["Seed:AdminEmail"];
             var password = config["Seed:AdminPassword"];

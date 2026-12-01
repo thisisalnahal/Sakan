@@ -1,6 +1,8 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.Service.Implementation;
+using Sakan.BLL.Services.Abstraction;
+using Sakan.BLL.Services.Implementation;
 using Sakan.DAL.Repositories.Abstraction;
 using Sakan.DAL.Repositories.Implementaion;
 
@@ -16,6 +18,10 @@ namespace Sakan.BLL
             services.AddScoped<IAuditService, AuditService>();
             services.AddScoped<IFileStorageService, FileStorageService>();
             services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IUserAdminService, UserAdminService>();
+            services.AddScoped<IVerificationAdminService, VerificationAdminService>();
+            services.AddScoped<IAuditLogAdminService, AuditLogAdminService>();
+            services.AddScoped<IDashboardService, DashboardService>();
 
             // ----- M2 (add your services here) -----
             services.AddScoped<IAmenityService, AmenityService>();

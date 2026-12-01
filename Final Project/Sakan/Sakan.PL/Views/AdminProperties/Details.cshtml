@@ -1,0 +1,165 @@
+﻿
+@using Sakan.BLL.ViewModels.Properties
+@model PropertyDetailsViewModel
+@{
+    ViewData["Title"] = "Property details";
+    ViewData["Subtitle"] = "Everything about this property";
+}
+<partial name="_PageHeader" model="@("Property details")" />
+<div class="card mb-4">
+    <div class="card-header fw-semibold">Overview</div>
+    <div class="card-body">
+        <dl class="sk-kv">
+            <dt>Title</dt>
+            <dd>@Model.Title</dd>
+            <dt>Description</dt>
+            <dd>@Model.Description</dd>
+            <dt>Type</dt>
+            <dd>@Model.PropertyType</dd>
+            <dt>Rental mode</dt>
+            <dd>@Model.RentalMode</dd>
+            <dt>Gender preference</dt>
+            <dd>@(Model.GenderPreference ?? "No preference")</dd>
+            <dt>Status</dt>
+            <dd><partial name="_StatusBadge" model="@(Model.IsActive ? "Active" : "Inactive")" /></dd>
+            <dt>Host</dt>
+            <dd>@Model.HostName@(string.IsNullOrWhiteSpace(Model.HostEmail) ? "" : $" ({Model.HostEmail})")</dd>
+            @* TODO: show these two in Cairo time with the shared helper from M1 *@
+            <dt>Created (UTC)</dt>
+            <dd>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+            <dt>Updated (UTC)</dt>
+            <dd>@Model.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+        </dl>
+    </div>
+</div>
+<div class="card mb-4">
+    <div class="card-header fw-semibold">Exact address</div>
+    <div class="card-body">
+        @if (Model.Address is null)
+        {
+            <p class="text-muted mb-0">No address saved for this property.</p>
+        }
+        else
+        {
+            <dl class="sk-kv">
+                <dt>Country</dt>
+                <dd>@Model.Address.Country</dd>
+                <dt>City</dt>
+                <dd>@Model.Address.City</dd>
+                <dt>Governorate</dt>
+                <dd>@(Model.Address.Governorate ?? "-")</dd>
+                <dt>District</dt>
+                <dd>@(Model.Address.District ?? "-")</dd>
+                <dt>Street</dt>
+                <dd>@(Model.Address.Street ?? "-")</dd>
+                <dt>Building</dt>
+                <dd>@(Model.Address.BuildingNumber ?? "-")</dd>
+                <dt>Apartment</dt>
+                <dd>@(Model.Address.ApartmentNumber ?? "-")</dd>
+                <dt>Floor</dt>
+                <dd>@(Model.Address.FloorNumber?.ToString() ?? "-")</dd>
+                <dt>Postal code</dt>
+                <dd>@(Model.Address.PostalCode ?? "-")</dd>
+                <dt>Coordinates</dt>
+                <dd>@Model.Address.Latitude, @Model.Address.Longitude</dd>
+                <dt>Notes</dt>
+                <dd>@(Model.Address.AdditionalDetails ?? "-")</dd>
+            </dl>
+        }
+    </div>
+</div>
+<div class="card mb-4">
+    <div class="card-header fw-semibold">Rental units (@Model.Units.Count)</div>
+    @if (!Model.Units.Any())
+    {
+        <div class="card-body"><partial name="_EmptyState" model="@("No rental units.")" /></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr><th>Name</th><th>Type</th><th>Guests</th><th>Bedrooms</th><th>Bathrooms</th><th>Area (m²)</th><th>Furnishing</th><th>Status</th><th>Amenities</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model.Units)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@u.Name</td>
+                            <td>@u.UnitType</td>
+                            <td>@u.MaxGuests</td>
+                            <td>@(u.Bedrooms?.ToString() ?? "-")</td>
+                            <td>@(u.Bathrooms?.ToString() ?? "-")</td>
+                            <td>@(u.AreaSqm?.ToString("0.##") ?? "-")</td>
+                            <td>@u.FurnishingStatus</td>
+                            <td><partial name="_StatusBadge" model="@(u.IsActive ? "Active" : "Inactive")" /></td>
+                            <td>@(u.Amenities.Any() ? string.Join(", ", u.Amenities) : "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Shared spaces</div>
+            <div class="card-body">
+                @if (!Model.SharedSpaces.Any())
+                {
+                    <p class="text-muted mb-0">No shared spaces.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var s in Model.SharedSpaces)
+                        {
+                            <li class="mb-2">
+                                <span class="fw-semibold">@s.Name</span>
+                                <span class="text-muted small">@s.SpaceType</span>
+                                @if (!string.IsNullOrWhiteSpace(s.Description))
+                                {
+                                    <div class="small">@s.Description</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Property amenities</div>
+            <div class="card-body">
+                @if (!Model.Amenities.Any())
+                {
+                    <p class="text-muted mb-0">No amenities.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var a in Model.Amenities)
+                        {
+                            <span class="badge text-bg-light border">
+                                @if (!string.IsNullOrWhiteSpace(a.Icon))
+                                {
+                                    <i class="bi @a.Icon me-1"></i>
+                                }
+                                @a.Name
+                            </span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<div class="d-flex gap-2 mt-4">
+    <a class="btn btn-outline-secondary" asp-action="Index">Back</a>
+    <form asp-action="Toggle" asp-route-id="@Model.Id" method="post"
+          data-sk-confirm="@(Model.IsActive ? "Deactivate this property?" : "Activate this property?")">
+        <button type="submit" class="btn btn-outline-danger">@(Model.IsActive ? "Deactivate" : "Activate")</button>
+    </form>
+</div> 
