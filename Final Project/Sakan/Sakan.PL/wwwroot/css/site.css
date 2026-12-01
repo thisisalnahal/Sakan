@@ -424,3 +424,5 @@ textarea.form-control {
     color: var(--sk-muted);
     border-top: 1px solid rgba(28, 29, 27, .06);
 }
+
+.sk-truncate { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

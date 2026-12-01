@@ -20,6 +20,16 @@
         public static DateTime ToCairo(this DateTime utc)
             => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
 
+        // Used by the date filters: the admin picks a Cairo date, the database stores UTC.
+        public static DateTime ToUtc(DateTime cairoLocal)
+        {
+            var local = DateTime.SpecifyKind(cairoLocal, DateTimeKind.Unspecified);
+            if (Zone.IsInvalidTime(local))
+                local = local.AddHours(1);
+
+            return TimeZoneInfo.ConvertTimeToUtc(local, Zone);
+        }
+
         public static string Format(DateTime? utc)
             => utc.HasValue ? ToCairo(utc.Value).ToString("dd MMM yyyy, HH:mm") : "-";
     }
