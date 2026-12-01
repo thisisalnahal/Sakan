@@ -2,27 +2,72 @@
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Repositories.Abstraction;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace Sakan.DAL.Repositories.Implementaion
 {
     public class CancellationPolicyRepository : ICancellationPolicyRepository
     {
-        private readonly ApplicationDbContext Db;
+        private readonly ApplicationDbContext _db;
 
-        internal CancellationPolicyRepository(ApplicationDbContext db)     
+        public CancellationPolicyRepository(ApplicationDbContext db)
         {
-            Db = db;
+            _db = db;
         }
 
-        public (bool, string?) Create(CancellationPolicy policy)
+        public (List<CancellationPolicy> Items, int TotalCount) GetPaged(bool? isActive, int page, int pageSize)
+        {
+            var query = _db.CancellationPolicies
+                .AsNoTracking()
+                .Include(p => p.CancellationPolicyRules)
+                .AsQueryable();
+
+            if (isActive.HasValue)
+                query = query.Where(p => p.IsActive == isActive.Value);
+
+            var total = query.Count();
+            var items = query
+                .OrderBy(p => p.Name)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            return (items, total);
+        }
+
+        public CancellationPolicy? GetByIdWithRules(int id)
+        {
+            return _db.CancellationPolicies
+                .AsNoTracking()
+                .Include(p => p.CancellationPolicyRules)
+                .FirstOrDefault(p => p.Id == id);
+        }
+
+        public bool NameExists(string name)
+        {
+            return _db.CancellationPolicies.Any(p => p.Name == name);
+        }
+
+        // A policy is "used" once any Listing or Booking points to it (it then becomes immutable)
+        public bool IsUsed(int policyId)
+        {
+            return _db.Listings.Any(l => l.CancellationPolicyId == policyId)
+                || _db.Bookings.Any(b => b.CancellationPolicyId == policyId);
+        }
+
+        public int Count(bool? isActive = null)
+        {
+            return isActive.HasValue
+                ? _db.CancellationPolicies.Count(p => p.IsActive == isActive.Value)
+                : _db.CancellationPolicies.Count();
+        }
+
+        public (bool HasError, string? Error) CreateWithRules(CancellationPolicy policy)
         {
             try
             {
-                Db.CancellationPolicies.Add(policy);
-                Db.SaveChanges();
+                _db.CancellationPolicies.Add(policy); // rules are saved with it
+                _db.SaveChanges();
                 return (false, null);
             }
             catch (Exception ex)
@@ -31,87 +76,16 @@ namespace Sakan.DAL.Repositories.Implementaion
             }
         }
 
-        public (bool, string?) Edit(CancellationPolicy newPolicy, int oldPolicyId)
+        public (bool HasError, string? Error) SetActive(int id, bool isActive)
         {
             try
             {
-                var oldPolicy = Db.CancellationPolicies
-                    .Include(p => p.CancellationPolicyRules)
-                    .FirstOrDefault(p => p.Id == oldPolicyId);
-
-                if (oldPolicy == null)
-                    return (true, "CancellationPolicy not found");
-
-                bool isInUse = Db.Listings.Any(l => l.CancellationPolicyId == oldPolicyId) ||
-                               Db.Bookings.Any(b => b.CancellationPolicyId == oldPolicyId);
-
-                if (isInUse)
-                    return (true, "Cannot edit an immutable CancellationPolicy that is already in use; create a new policy instead");
-
-                oldPolicy.Name = newPolicy.Name;
-                oldPolicy.Description = newPolicy.Description;
-                oldPolicy.IsActive = newPolicy.IsActive;
-
-                Db.SaveChanges();
-                return (false, null);
-            }
-            catch (Exception ex)
-            {
-                return (true, ex.Message);
-            }
-        }
-
-        public (bool, string?, List<CancellationPolicy>?) GetAll()
-        {
-            try
-            {
-                var policies = Db.CancellationPolicies
-                    .Include(p => p.CancellationPolicyRules)
-                    .ToList();
-
-                return (false, null, policies);
-            }
-            catch (Exception ex)
-            {
-                return (true, ex.Message, null);
-            }
-        }
-
-        public (bool, string?, CancellationPolicy?) GetById(int policyId)
-        {
-            try
-            {
-                var policy = Db.CancellationPolicies
-                    .Include(p => p.CancellationPolicyRules)
-                    .FirstOrDefault(p => p.Id == policyId);
-
+                var policy = _db.CancellationPolicies.Find(id);
                 if (policy == null)
-                    return (true, "CancellationPolicy not found", null);
+                    return (true, "Policy not found.");
 
-                return (false, null, policy);
-            }
-            catch (Exception ex)
-            {
-                return (true, ex.Message, null);
-            }
-        }
-
-        public (bool, string?) Delete(int policyId)
-        {
-            try
-            {
-                var policy = Db.CancellationPolicies.FirstOrDefault(p => p.Id == policyId);
-                if (policy == null)
-                    return (true, "CancellationPolicy not found");
-
-                bool isInUse = Db.Listings.Any(l => l.CancellationPolicyId == policyId) ||
-                               Db.Bookings.Any(b => b.CancellationPolicyId == policyId);
-
-                if (isInUse)
-                    return (true, "Cannot delete a CancellationPolicy that is already referenced");
-
-                Db.CancellationPolicies.Remove(policy);
-                Db.SaveChanges();
+                policy.IsActive = isActive;
+                _db.SaveChanges();
                 return (false, null);
             }
             catch (Exception ex)

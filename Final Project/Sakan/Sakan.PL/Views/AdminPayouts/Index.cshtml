@@ -1,0 +1,60 @@
+﻿@using Sakan.BLL.ModelVM.Finance
+@model PayoutIndexVM
+@{
+    ViewData["Title"] = "Payouts";
+}
+
+<h1 class="h4 mb-3">Payouts</h1>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-6 col-md-3">
+        <select name="status" class="form-select">
+            <option value="">All statuses</option>
+            @foreach (var s in FinanceOptions.PayoutStatuses)
+            {
+                <option value="@s" selected="@(Model.Status == s)">@s</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-3">
+        <select name="type" class="form-select">
+            <option value="">All types</option>
+            @foreach (var t in FinanceOptions.PayoutTypes)
+            {
+                <option value="@t" selected="@(Model.Type == t)">@t</option>
+            }
+        </select>
+    </div>
+    <div class="col-12 col-md-4"><input type="text" name="host" class="form-control" placeholder="Host name or email" value="@Model.HostQuery" /></div>
+    <div class="col-12 col-md-2 d-grid"><button class="btn btn-primary">Filter</button></div>
+</form>
+
+@if (!Model.Items.Any())
+{
+    <partial name="_EmptyState" model='"No payouts match these filters."' />
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>#</th><th>Host</th><th>Booking</th><th>Type</th><th>Status</th><th class="text-end">Gross</th><th class="text-end">Net</th><th>Scheduled (Cairo)</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Items)
+                {
+                    <tr>
+                        <td>@p.Id</td>
+                        <td>@p.HostName<div class="small text-muted">@p.HostEmail</div></td>
+                        <td><a asp-controller="AdminLedger" asp-action="Booking" asp-route-id="@p.BookingId">#@p.BookingId</a></td>
+                        <td>@p.PayoutType</td>
+                        <td><partial name="_StatusBadge" model="p.Status" /></td>
+                        <td class="text-end">@p.GrossAmount.ToMoney(p.Currency)</td>
+                        <td class="text-end">@p.NetAmount.ToMoney(p.Currency)</td>
+                        <td>@(p.ScheduledAtUtc.HasValue ? p.ScheduledAtUtc.Value.ToCairo() : "-")</td>
+                        <td><a asp-action="Details" asp-route-id="@p.Id">Details</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pagination" model="Model.Paging" />
+}

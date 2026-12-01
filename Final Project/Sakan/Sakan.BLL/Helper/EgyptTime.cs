@@ -17,7 +17,7 @@
         }
 
         // The database stores UTC. Use these only when displaying a date.
-        public static DateTime ToCairo(DateTime utc)
+        public static DateTime ToCairo(this DateTime utc)
             => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
 
         public static string Format(DateTime? utc)

@@ -1,11 +1,8 @@
-﻿using Sakan.DAL.DataBase;
+﻿using Microsoft.EntityFrameworkCore;
+using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Finance;
 using Sakan.DAL.Repositories.Abstraction;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Sakan.DAL.Repositories.Implementaion
 {
@@ -28,5 +25,33 @@ namespace Sakan.DAL.Repositories.Implementaion
 
         public async Task AddAsync(HostPenalty penalty) =>
             await _context.HostPenalties.AddAsync(penalty);
+
+        public async Task<(List<HostPenalty> Items, int TotalCount)> GetPagedAsync(
+            HostPenaltyStatus? status, string? hostQuery, int page, int pageSize)
+        {
+            IQueryable<HostPenalty> q = _context.HostPenalties.AsNoTracking()
+                .Include(p => p.Host).Include(p => p.Deductions);
+            if (status.HasValue) q = q.Where(p => p.Status == status.Value);
+            if (!string.IsNullOrWhiteSpace(hostQuery))
+            {
+                var s = hostQuery.Trim();
+                q = q.Where(p => p.Host.FullName.Contains(s) || p.Host.Email.Contains(s));
+            }
+
+            var total = await q.CountAsync();
+            var items = await q.OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+            return (items, total);
+        }
+
+        public async Task<(int Count, decimal RemainingTotal)> GetOpenSummaryAsync()
+        {
+            var open = _context.HostPenalties.AsNoTracking().Where(p => p.Status == HostPenaltyStatus.Open);
+            var count = await open.CountAsync();
+            var sum = await open.SumAsync(p => p.RemainingAmount);
+            return (count, sum);
+        }
+
+        public Task SaveChangesAsync() => _context.SaveChangesAsync();
     }
 }
