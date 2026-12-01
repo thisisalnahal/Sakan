@@ -9,5 +9,6 @@ namespace Sakan.DAL.Repositories.Abstraction
         (bool, string?, List<DisputeResolution>?) GetAll();
         (bool, string?, DisputeResolution?) GetById(int DisputeResolutionId);
         (bool, string?) Delete(int DisputeResolutionId);
+        (bool, string?, DisputeResolution?) GetByDisputeId(int disputeId);
     }
 }

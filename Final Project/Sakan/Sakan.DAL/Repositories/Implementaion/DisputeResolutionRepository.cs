@@ -78,8 +78,25 @@ namespace Sakan.DAL.Repositories.Implementaion
             catch (Exception ex)
             {
                 return (true, ex.Message, null);
+            } 
+       }
+
+            public (bool, string?, DisputeResolution?) GetByDisputeId(int disputeId)
+        {
+            try
+            {
+                var result = Db.DisputeResolutions.FirstOrDefault(a => a.DisputeId == disputeId);
+                if (result != null)
+                    return (false, null, result);
+                return (true, "There is no Data :(", null);
+            }
+            catch (Exception ex)
+            {
+                return (true, ex.Message, null);
             }
         }
+
+
 
         public (bool, string?) Delete(int DisputeResolutionId)
         {

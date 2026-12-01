@@ -52,6 +52,14 @@ namespace Sakan.DAL
 
             // ----- M5 (add your repos here) -----
 
+            services.AddScoped<IDisputeRepository, DisputeRepository>();
+            services.AddScoped<IDisputeEvidenceRepository, DisputeEvidenceRepository>();
+            services.AddScoped<IDisputeResolutionRepository, DisputeResolutionRepository>();
+            services.AddScoped<IConversationRepository, ConversationRepository>();
+            services.AddScoped<IMessageRepository, MessageRepository>();
+            services.AddScoped<IUserReviewRepository, UserReviewRepository>();
+            services.AddScoped<IListingReviewRepository, ListingReviewRepository>();
+
             return services;
         }
     }

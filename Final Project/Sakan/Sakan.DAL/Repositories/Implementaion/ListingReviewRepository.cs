@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Repositories.Abstraction;
@@ -92,6 +93,39 @@ namespace Sakan.DAL.Repositories.Implementaion
             catch (Exception ex)
             {
                 return (true, ex.Message);
+            }
+        }
+
+        public (bool, string?, List<ListingReview>?, int) GetPaged(int? rating, DateTime? fromUtc, DateTime? toUtcExclusive, int page, int pageSize)
+        {
+            try
+            {
+                if (page < 1) page = 1;
+                if (pageSize < 1) pageSize = 10;
+
+                IQueryable<ListingReview> query = Db.ListingReviews
+                    .AsNoTracking()
+                    .Include(r => r.Booking).ThenInclude(b => b.Listing);
+
+                if (rating.HasValue)
+                    query = query.Where(r => r.Rating == rating.Value);
+                if (fromUtc.HasValue)
+                    query = query.Where(r => r.CreatedAt >= fromUtc.Value);
+                if (toUtcExclusive.HasValue)
+                    query = query.Where(r => r.CreatedAt < toUtcExclusive.Value);
+
+                var total = query.Count();
+                var items = query
+                    .OrderByDescending(r => r.CreatedAt)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToList();
+
+                return (false, null, items, total);
+            }
+            catch (Exception ex)
+            {
+                return (true, ex.Message, null, 0);
             }
         }
     }
