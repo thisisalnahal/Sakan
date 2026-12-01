@@ -10,5 +10,7 @@ namespace Sakan.BLL.Service.Abstraction
 
         (bool Success, string Message) AddManualBlock(int rentalUnitId, DateTime startUtc, DateTime endUtc,
             string reason, string adminId);
+
+        (bool Success, string Message) RemoveManualBlock(int blockId, string adminId);
     }
 }

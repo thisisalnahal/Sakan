@@ -83,6 +83,7 @@ else
                     <th>End</th>
                     <th>Reason</th>
                     <th>Created At</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -98,6 +99,21 @@ else
                         <td>@item.EndDate.ToString("yyyy-MM-dd HH:mm") UTC</td>
                         <td>@(string.IsNullOrWhiteSpace(item.Reason) ? "-" : item.Reason)</td>
                         <td>@item.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</td>
+                        <td>
+                            @if (item.BlockType == BlockType.AdminBlock)
+                            {
+                                <form asp-action="Remove" method="post" onsubmit="return confirm('Are you sure you want to remove this block?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="rentalUnitId" value="@selectedUnitId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">-</span>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>

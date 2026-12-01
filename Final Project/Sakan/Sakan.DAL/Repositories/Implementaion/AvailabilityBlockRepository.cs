@@ -34,6 +34,25 @@ namespace Sakan.DAL.Repositories.Implementaion
             }
         }
 
+        public (bool Success, string Message, AvailabilityBlock? Data) GetById(int id)
+        {
+            try
+            {
+                var block = _db.Set<AvailabilityBlock>()
+                    .AsNoTracking()
+                    .FirstOrDefault(b => b.Id == id);
+
+                if (block == null)
+                    return (false, "Block not found.", null);
+
+                return (true, "", block);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, null);
+            }
+        }
+
         public (bool Success, string Message, List<AvailabilityBlock> Data, int TotalCount) Search(
             int? rentalUnitId, BlockType? blockType, int page, int pageSize)
         {
@@ -76,6 +95,22 @@ namespace Sakan.DAL.Repositories.Implementaion
                 _db.SaveChanges();
                 _db.ChangeTracker.Clear();
                 return (true, "Block added.");
+            }
+            catch (Exception ex)
+            {
+                _db.ChangeTracker.Clear();
+                return (false, "Database error: " + ex.Message);
+            }
+        }
+
+        public (bool Success, string Message) Remove(AvailabilityBlock block)
+        {
+            try
+            {
+                _db.Set<AvailabilityBlock>().Remove(block);
+                _db.SaveChanges();
+                _db.ChangeTracker.Clear();
+                return (true, "Block removed.");
             }
             catch (Exception ex)
             {

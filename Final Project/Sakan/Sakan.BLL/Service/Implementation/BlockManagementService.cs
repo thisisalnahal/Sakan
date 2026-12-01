@@ -79,5 +79,29 @@ namespace Sakan.BLL.Service.Implementation
 
             return (true, "Block added.");
         }
+
+        public (bool Success, string Message) RemoveManualBlock(int blockId, string adminId)
+        {
+            var get = _blockRepo.GetById(blockId);
+            if (!get.Success || get.Data == null)
+                return (false, string.IsNullOrWhiteSpace(get.Message) ? "Block not found." : get.Message);
+
+            var block = get.Data;
+
+         
+          
+            if (block.BlockType != BlockType.AdminBlock)
+                return (false, "Only manual blocks can be removed.");
+
+            var remove = _blockRepo.Remove(block);
+            if (!remove.Success)
+                return remove;
+
+            var audit = _auditService.Log(adminId, "AdminBlockRemoved", "AvailabilityBlock", blockId.ToString(), block.Reason ?? string.Empty);
+            if (!audit.Success)
+                return (true, "Block removed. (audit log failed: " + audit.Message + ")");
+
+            return (true, "Block removed.");
+        }
     }
 }

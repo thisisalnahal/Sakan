@@ -43,7 +43,22 @@ namespace Sakan.PL.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Add(int rentalUnitId, DateTime startUtc, DateTime endUtc, string reason)
         {
-            var result = _blockManagementService.AddManualBlock(rentalUnitId, startUtc, endUtc, reason, AdminId);
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                TempData["Error"] = "Reason is required.";
+                return RedirectToAction(nameof(Index), new { rentalUnitId });
+            }
+
+            startUtc = DateTime.SpecifyKind(startUtc, DateTimeKind.Utc);
+            endUtc = DateTime.SpecifyKind(endUtc, DateTimeKind.Utc);
+
+            if (endUtc <= startUtc)
+            {
+                TempData["Error"] = "End date must be after start date.";
+                return RedirectToAction(nameof(Index), new { rentalUnitId });
+            }
+
+            var result = _blockManagementService.AddManualBlock(rentalUnitId, startUtc, endUtc, reason.Trim(), AdminId);
             if (result.Success)
             {
                 TempData["Success"] = string.IsNullOrWhiteSpace(result.Message) ? "Block added successfully." : result.Message;
@@ -51,6 +66,23 @@ namespace Sakan.PL.Controllers
             else
             {
                 TempData["Error"] = string.IsNullOrWhiteSpace(result.Message) ? "Failed to add block." : result.Message;
+            }
+
+            return RedirectToAction(nameof(Index), new { rentalUnitId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Remove(int id, int? rentalUnitId)
+        {
+            var result = _blockManagementService.RemoveManualBlock(id, AdminId);
+            if (result.Success)
+            {
+                TempData["Success"] = string.IsNullOrWhiteSpace(result.Message) ? "Block removed successfully." : result.Message;
+            }
+            else
+            {
+                TempData["Error"] = string.IsNullOrWhiteSpace(result.Message) ? "Failed to remove block." : result.Message;
             }
 
             return RedirectToAction(nameof(Index), new { rentalUnitId });
