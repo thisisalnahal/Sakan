@@ -1,0 +1,57 @@
+﻿Sakan.PL/Views/AdminPolicies/Index.cshtml
+@using Sakan.BLL.ViewModels.Properties
+@model PolicyListViewModel
+@{
+    ViewData["Title"] = "Cancellation policies";
+}
+<partial name="_PageHeader" model="@("Cancellation policies")" />
+<div class="d-flex justify-content-end mb-3">
+    <a class="btn btn-primary" asp-action="Create">New policy</a>
+</div>
+<form method="get" class="sk-filter-bar">
+    <div>
+        <label class="form-label" for="isActive">Status</label>
+        <select id="isActive" name="isActive" class="form-select">
+            <option value="">All</option>
+            <option value="true" selected="@(Model.IsActive == true)">Active</option>
+            <option value="false" selected="@(Model.IsActive == false)">Inactive</option>
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a class="btn btn-outline-secondary" asp-action="Index">Reset</a>
+</form>
+@if (!Model.Items.Any())
+{
+    <partial name="_EmptyState" model="@("No cancellation policies found.")" />
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr><th>Name</th><th>Description</th><th>Rules</th><th>In use</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.Name</td>
+                            <td>@item.Description</td>
+                            <td>@item.RulesCount</td>
+                            <td>@(item.IsUsed ? "Yes" : "No")</td>
+                            <td><partial name="_StatusBadge" model="@(item.IsActive ? "Active" : "Inactive")" /></td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@item.Id">View</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+<div class="mt-4">
+    <partial name="_Pagination" model="Model.Paging" />
+</div>
+

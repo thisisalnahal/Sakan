@@ -21,7 +21,7 @@ namespace Sakan.BLL.ViewModels.Properties
         public bool? IsActive { get; set; }
     }
 
-    public class PolicyRuleViewModel
+    public class PolicyRuleViewModel 
     {
         [Range(0, int.MaxValue)]
         public int MinHoursBeforeCheckIn { get; set; }
