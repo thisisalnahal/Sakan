@@ -50,6 +50,16 @@ namespace Sakan.BLL
 
             // ----- M5 (add your services here) -----
 
+            services.AddScoped<IDisputeRepository, DisputeRepository>();
+            services.AddScoped<IDisputeResolutionRepository, DisputeResolutionRepository>();
+            services.AddScoped<IUserReviewRepository, UserReviewRepository>();
+            services.AddScoped<IListingReviewRepository, ListingReviewRepository>();
+
+            services.AddScoped<IDisputeService, DisputeService>();
+            services.AddScoped<IResolutionService, ResolutionService>();
+            services.AddScoped<IReviewService, ReviewService>();
+            services.AddScoped<ITrustStatsService, TrustStatsService>();
+
             return services;
         }
     }
