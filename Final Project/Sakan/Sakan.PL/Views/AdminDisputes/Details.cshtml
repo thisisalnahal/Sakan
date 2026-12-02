@@ -1,0 +1,126 @@
+@model Sakan.BLL.ModelVM.Trust.DisputeDetailsViewModel
+@using Sakan.DAL.Enums.Dispute
+
+@{
+    ViewData["Title"] = "Dispute details";
+    ViewData["Subtitle"] = "Everything about this dispute";
+}
+
+<partial name="_PageHeader" model="@("Dispute details")" />
+
+@if (Model.ResolutionPending)
+{
+    <div class="alert alert-warning">
+        The decision is saved, but the execution is not complete yet. Press Retry to finish it.
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">Dispute</div>
+    <div class="card-body">
+        <dl class="sk-kv">
+            <dt>Status</dt><dd><partial name="_StatusBadge" model="@Model.Status.ToString()" /></dd>
+            <dt>Type</dt><dd>@Model.DisputeType</dd>
+            <dt>Category</dt><dd>@Model.Category</dd>
+            <dt>Reported by</dt><dd>@Model.ReportedByName (@Model.ReportedByRole)</dd>
+            <dt>Description</dt><dd>@Model.Description</dd>
+            <dt>Claimed amount</dt><dd>@(Model.ClaimedAmount.HasValue ? Model.ClaimedAmount.Value.ToString("N2") + " " + Model.Currency : "-")</dd>
+            <dt>Created</dt><dd>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</dd>
+            <dt>Review due</dt><dd>@(Model.ReviewDueAt.HasValue ? Model.ReviewDueAt.Value.ToString("yyyy-MM-dd HH:mm") + " UTC" : "-")</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">Booking</div>
+    <div class="card-body">
+        <dl class="sk-kv">
+            <dt>Booking</dt><dd>#@Model.BookingId</dd>
+            <dt>Listing</dt><dd>@Model.ListingTitle</dd>
+            <dt>Guest</dt><dd>@Model.GuestName</dd>
+            <dt>Host</dt><dd>@Model.HostName</dd>
+            <dt>Check-in</dt><dd>@Model.CheckIn.ToString("yyyy-MM-dd")</dd>
+            <dt>Check-out</dt><dd>@Model.CheckOut.ToString("yyyy-MM-dd")</dd>
+            <dt>Rental amount</dt><dd>@Model.RentalAmount.ToString("N2") @Model.Currency</dd>
+            <dt>Deposit</dt><dd>@Model.DepositAmount.ToString("N2") @Model.Currency (remaining @Model.DepositRemaining.ToString("N2"))</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">Counterparty response</div>
+    <div class="card-body">
+        @if (string.IsNullOrWhiteSpace(Model.CounterpartyResponse))
+        {
+            <partial name="_EmptyState" model="@("No response yet.")" />
+        }
+        else
+        {
+            <p>@Model.CounterpartyResponse</p>
+            <p class="sk-muted mb-0">Responded @(Model.RespondedAt.HasValue ? Model.RespondedAt.Value.ToString("yyyy-MM-dd HH:mm") + " UTC" : "")</p>
+        }
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">Evidence</div>
+    <div class="card-body">
+        @if (!Model.Evidences.Any())
+        {
+            <partial name="_EmptyState" model="@("No evidence uploaded.")" />
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr><th>File</th><th>Type</th><th>Size</th><th>Uploaded</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in Model.Evidences)
+                        {
+                            <tr>
+                                <td><a asp-action="Evidence" asp-route-id="@e.Id" asp-route-disputeId="@Model.Id">@e.FileName</a></td>
+                                <td>@e.ContentType</td>
+                                <td>@((e.FileSizeBytes / 1024.0).ToString("N0")) KB</td>
+                                <td>@e.UploadedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model.Resolution != null)
+{
+    <div class="card mb-4">
+        <div class="card-header">Resolution</div>
+        <div class="card-body">
+            <dl class="sk-kv">
+                <dt>Decision</dt><dd>@Model.Resolution.Decision</dd>
+                <dt>Guest refund</dt><dd>@Model.Resolution.GuestRefundAmount.ToString("N2") @Model.Currency</dd>
+                <dt>Host release</dt><dd>@Model.Resolution.HostReleaseAmount.ToString("N2") @Model.Currency</dd>
+                <dt>Deposit captured</dt><dd>@Model.Resolution.DepositCapturedAmount.ToString("N2") @Model.Currency</dd>
+                <dt>Admin notes</dt><dd>@Model.Resolution.AdminNotes</dd>
+                <dt>Resolved at</dt><dd>@Model.Resolution.ResolvedAt.ToString("yyyy-MM-dd HH:mm") UTC</dd>
+            </dl>
+        </div>
+    </div>
+}
+
+<div class="d-flex gap-2 mt-4">
+    <a class="btn btn-outline-secondary" asp-action="Index">Back</a>
+
+    @if (Model.Status == DisputeStatus.Open)
+    {
+        <form asp-action="TakeForReview" asp-route-id="@Model.Id" method="post" data-sk-confirm="Take this dispute for review?">
+            <button type="submit" class="btn btn-primary">Take for review</button>
+        </form>
+    }
+    else if (Model.Status == DisputeStatus.UnderReview)
+    {
+        <a class="btn btn-primary" asp-action="Resolve" asp-route-id="@Model.Id">@(Model.ResolutionPending ? "Retry" : "Resolve")</a>
+    }
+</div>

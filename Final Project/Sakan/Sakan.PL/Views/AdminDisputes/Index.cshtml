@@ -1,0 +1,76 @@
+@model Sakan.BLL.ModelVM.Trust.DisputeIndexViewModel
+@using Sakan.DAL.Enums.Dispute
+
+@{
+    ViewData["Title"] = "Disputes";
+}
+
+<partial name="_PageHeader" model="@("Disputes")" />
+
+<form method="get" class="sk-filter-bar">
+    <div>
+        <label class="form-label" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">All</option>
+            @foreach (var s in Enum.GetValues<DisputeStatus>())
+            {
+                <option value="@s" selected="@(Model.Status == s)">@s</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="type">Type</label>
+        <select id="type" name="type" class="form-select">
+            <option value="">All</option>
+            @foreach (var t in Enum.GetValues<DisputeType>())
+            {
+                <option value="@t" selected="@(Model.Type == t)">@t</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a class="btn btn-outline-secondary" asp-action="Index">Reset</a>
+</form>
+
+@if (!Model.Items.Any())
+{
+    <partial name="_EmptyState" model="@("No disputes found.")" />
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>#</th><th>Booking</th><th>Type</th><th>Category</th><th>Reported by</th>
+                        <th>Claimed</th><th>Status</th><th>Created</th><th>Review due</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>@item.Id</td>
+                            <td>#@item.BookingId</td>
+                            <td>@item.DisputeType</td>
+                            <td>@item.Category</td>
+                            <td>@item.ReportedByName</td>
+                            <td>@(item.ClaimedAmount.HasValue ? item.ClaimedAmount.Value.ToString("N2") : "-")</td>
+                            <td><partial name="_StatusBadge" model="@item.Status.ToString()" /></td>
+                            <td>@item.CreatedAt.ToString("yyyy-MM-dd")</td>
+                            <td>@(item.ReviewDueAt.HasValue ? item.ReviewDueAt.Value.ToString("yyyy-MM-dd") : "-")</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@item.Id">View</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <partial name="_Pagination" model="Model.Paging" />
+    </div>
+}

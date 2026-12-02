@@ -1,0 +1,119 @@
+@model Sakan.BLL.ModelVM.Trust.ResolveViewModel
+@using Sakan.DAL.Enums.Dispute
+@using Sakan.BLL.ModelVM.Trust
+
+@{
+    ViewData["Title"] = "Resolve dispute";
+    ViewData["Subtitle"] = "Dispute #" + Model.DisputeId + " - booking #" + Model.BookingId + " - " + Model.ListingTitle;
+    var isCheckIn = Model.DisputeType == DisputeType.CheckInIssue;
+}
+
+<partial name="_PageHeader" model="@("Resolve dispute")" />
+
+@if (Model.ResolutionPending)
+{
+    <div class="alert alert-warning">
+        The decision is already saved, but the execution is not complete. Press Retry to finish it.
+    </div>
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="card mb-4">
+    <div class="card-header">Amounts for this dispute</div>
+    <div class="card-body">
+        <dl class="sk-kv">
+            <dt>Type</dt><dd>@Model.DisputeType</dd>
+            <dt>Rental amount</dt><dd>@Model.RentalAmount.ToString("N2") @Model.Currency</dd>
+            <dt>Deposit remaining</dt><dd>@Model.DepositRemaining.ToString("N2") @Model.Currency</dd>
+        </dl>
+        @if (isCheckIn)
+        {
+            <p class="sk-muted mb-0">Guest refund + host release must equal the rental amount. Deposit captured must be 0.</p>
+        }
+        else
+        {
+            <p class="sk-muted mb-0">Guest refund and host release must be 0. Deposit captured cannot be more than the deposit remaining.</p>
+        }
+    </div>
+</div>
+
+<form asp-action="Resolve" method="post"
+      data-sk-confirm="@(Model.ResolutionPending ? "Retry finishing this resolution?" : "Save this decision and apply it? This moves money.")">
+    <input type="hidden" asp-for="DisputeId" />
+
+    <div class="card mb-4">
+        <div class="card-header">Decision</div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label" asp-for="Decision">Decision</label>
+                <select asp-for="Decision" class="form-select">
+                    <option value="">Choose...</option>
+                    <option value="@ResolutionDecision.Upheld">Upheld</option>
+                    <option value="@ResolutionDecision.PartiallyUpheld">Partially upheld</option>
+                    <option value="@ResolutionDecision.Rejected">Rejected</option>
+                </select>
+                <span asp-validation-for="Decision" class="text-danger"></span>
+            </div>
+
+            @if (isCheckIn)
+            {
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" asp-for="GuestRefundAmount">Guest refund (@Model.Currency)</label>
+                        <input asp-for="GuestRefundAmount" type="number" step="0.01" min="0" class="form-control" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" asp-for="HostReleaseAmount">Host release (@Model.Currency)</label>
+                        <input asp-for="HostReleaseAmount" type="number" step="0.01" min="0" class="form-control" />
+                    </div>
+                </div>
+                <input type="hidden" asp-for="DepositCapturedAmount" value="0" />
+            }
+            else
+            {
+                <div class="mb-3">
+                    <label class="form-label" asp-for="DepositCapturedAmount">Deposit captured (@Model.Currency)</label>
+                    <input asp-for="DepositCapturedAmount" type="number" step="0.01" min="0" max="@Model.DepositRemaining" class="form-control" />
+                </div>
+                <input type="hidden" asp-for="GuestRefundAmount" value="0" />
+                <input type="hidden" asp-for="HostReleaseAmount" value="0" />
+            }
+
+            <div class="mb-0">
+                <label class="form-label" asp-for="AdminNotes">Admin notes</label>
+                <textarea asp-for="AdminNotes" rows="4" class="form-control"></textarea>
+                <span asp-validation-for="AdminNotes" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+
+    @if (isCheckIn)
+    {
+        <div class="card mb-4">
+            <div class="card-header">Block dates (optional)</div>
+            <div class="card-body">
+                <p class="sk-muted">For serious check-in issues only. Enter both dates, or leave both empty.</p>
+                <div class="row">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                        <label class="form-label" asp-for="BlockStartDate">Block from</label>
+                        <input asp-for="BlockStartDate" type="date" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" asp-for="BlockEndDate">Block until</label>
+                        <input asp-for="BlockEndDate" type="date" class="form-control" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.DisputeId">Back</a>
+        <button type="submit" class="btn btn-primary">@(Model.ResolutionPending ? "Retry" : "Resolve")</button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
