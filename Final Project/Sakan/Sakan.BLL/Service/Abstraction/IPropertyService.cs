@@ -1,6 +1,6 @@
 ﻿using Sakan.BLL.ViewModels.Properties;
 
-namespace Sakan.BLL.Services.Abstraction
+namespace Sakan.BLL.Service.Abstraction
 {
     public interface IPropertyService
     {

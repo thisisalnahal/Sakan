@@ -1,13 +1,16 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Property;
+using Sakan.DAL.Enums.RentalUnit;
+using Sakan.DAL.Enums.SharedSpace;
 
-namespace Sakan.DAL.DataBase.Seeders
+namespace Sakan.DAL.Seeders
 {
     
     internal static class PropertiesSeeder
     {
-        internal static void Seed(ApplicationDbContext db)
+        internal static void Run(ApplicationDbContext db)
         {
             SeedPolicies(db);
             SeedAmenities(db);

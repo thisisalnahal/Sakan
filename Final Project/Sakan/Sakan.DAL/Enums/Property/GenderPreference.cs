@@ -1,4 +1,4 @@
-﻿namespace Sakan.DAL.Entities;
+﻿namespace Sakan.DAL.Enums.Property;
 
 public enum GenderPreference
 {

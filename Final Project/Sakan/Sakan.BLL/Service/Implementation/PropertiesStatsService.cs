@@ -1,8 +1,8 @@
 ﻿using Sakan.BLL.ModelVM;
-using Sakan.BLL.Services.Abstraction;
+using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Repositories.Abstraction;
 
-namespace Sakan.BLL.Services.Implementation
+namespace Sakan.BLL.Service.Implementation
 {
     public class PropertiesStatsService : IPropertiesStatsService
     {

@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Sakan.BLL.Service.Abstraction;
-using Sakan.BLL.Services.Abstraction;
+using Sakan.BLL.Service.Abstraction;
 
 namespace Sakan.PL.Controllers
 {

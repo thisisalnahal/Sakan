@@ -49,6 +49,13 @@ namespace Sakan.DAL
             services.AddScoped<IListingRepository, ListingRepository>();
 
             // ----- M4 (add your repos here) -----
+            services.AddScoped<IFinancialTransactionRepository, FinancialTransactionRepository>();
+            services.AddScoped<IPaymentAuthorizationRepository, PaymentAuthorizationRepository>();
+            services.AddScoped<ISecurityDepositRepository, SecurityDepositRepository>();
+            services.AddScoped<IHostPayoutRepository, HostPayoutRepository>();
+            services.AddScoped<IHostPenaltyRepository, HostPenaltyRepository>();
+            services.AddScoped<IHostPenaltyDeductionRepository, HostPenaltyDeductionRepository>();
+            services.AddScoped<IDisputeResolutionReadRepository, DisputeResolutionReadRepository>();
 
             // ----- M5 (add your repos here) -----
 

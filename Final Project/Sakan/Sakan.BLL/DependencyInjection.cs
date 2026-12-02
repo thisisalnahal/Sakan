@@ -1,10 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.Service.Implementation;
-using Sakan.BLL.Services.Abstraction;
-using Sakan.BLL.Services.Implementation;
-using Sakan.DAL.Repositories.Abstraction;
-using Sakan.DAL.Repositories.Implementaion;
 
 
 
@@ -35,15 +31,7 @@ namespace Sakan.BLL
             services.AddScoped<IListingService, ListingService>();
             services.AddScoped<IBookingsStatsService, BookingsStatsService>();
             services.AddScoped<IBlockManagementService, BlockManagementService>();
-            // ----- M4 (add your services here) -----
-
-            services.AddScoped<IFinancialTransactionRepository, FinancialTransactionRepository>();
-            services.AddScoped<IPaymentAuthorizationRepository, PaymentAuthorizationRepository>();
-            services.AddScoped<ISecurityDepositRepository, SecurityDepositRepository>();
-            services.AddScoped<IHostPayoutRepository, HostPayoutRepository>();
-            services.AddScoped<IHostPenaltyRepository, HostPenaltyRepository>();
-            services.AddScoped<IHostPenaltyDeductionRepository, HostPenaltyDeductionRepository>();
-            services.AddScoped<IDisputeResolutionReadRepository, DisputeResolutionReadRepository>();
+            // ----- M4 (add your services here) 
 
             services.AddScoped<ILedgerService, LedgerService>();
             services.AddScoped<ILedgerBalanceService, LedgerBalanceService>();
@@ -54,13 +42,6 @@ namespace Sakan.BLL
             services.AddScoped<IFinanceStatsService, FinanceStatsService>();
 
             // ----- M5 (add your services here) -----
-
-            services.AddScoped<IDisputeRepository, DisputeRepository>();
-            services.AddScoped<IDisputeResolutionRepository, DisputeResolutionRepository>();
-            services.AddScoped<IUserReviewRepository, UserReviewRepository>();
-            services.AddScoped<IListingReviewRepository, ListingReviewRepository>();
-            services.AddScoped<IDisputeEvidenceRepository, DisputeEvidenceRepository>();
-
             services.AddScoped<IDisputeService, DisputeService>();
             services.AddScoped<IResolutionService, ResolutionService>();
             services.AddScoped<IReviewService, ReviewService>();

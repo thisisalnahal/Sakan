@@ -14,13 +14,13 @@ namespace Sakan.DAL.Seeders
             var db = sp.GetRequiredService<ApplicationDbContext>();
 
             // ----- M2 -----
-            // PropertiesSeeder.Run(db);
+            PropertiesSeeder.Run(db);
 
             // ----- M3 -----
-            // BookingsSeeder.Run(db);
+            BookingsSeeder.Run(db);
 
             // ----- M4 -----
-            // FinanceSeeder.Run(db);
+             FinanceSeeder.Run(db);
 
             // ----- M5 -----
             // TrustSeeder.Run(db);

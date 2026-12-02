@@ -79,7 +79,7 @@
                 {
                     <div class="col-6 col-md-3">
                         <div class="border rounded p-2 text-center">
-                            <img src="@(img.StorageKey.StartsWith("seed/") || img.StorageKey.StartsWith("/") ? (img.StorageKey.StartsWith("/") ? img.StorageKey : "/" + img.StorageKey) : Url.Content("~/img/" + img.StorageKey))"
+                            <img src="@(img.StorageKey.StartsWith("/") ? img.StorageKey : Url.Content("~/img/" + img.StorageKey))"
                                  alt="@Model.Title"
                                  class="img-fluid rounded mb-1"
                                  style="max-height: 140px; object-fit: cover;" />

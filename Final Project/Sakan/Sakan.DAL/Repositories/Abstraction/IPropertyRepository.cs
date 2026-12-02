@@ -1,4 +1,5 @@
 ﻿using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Property;
 
 namespace Sakan.DAL.Repositories.Abstraction
 {

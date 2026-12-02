@@ -1,9 +1,11 @@
 ﻿using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.ApplicationUser;
 using Sakan.DAL.Enums.AvailabilityBlock;
 using Sakan.DAL.Enums.Booking;
 using Sakan.DAL.Enums.Listing;
 using Sakan.DAL.Enums.ListingPrice;
+using Sakan.DAL.Enums.Property;
 using System.Text.Json;
 
 namespace Sakan.DAL.Seeders
@@ -34,10 +36,36 @@ namespace Sakan.DAL.Seeders
             if (hostUser == null || !guests.Any())
                 return;
 
+            // Who owns each unit and which gender rule applies, to keep the demo data realistic.
+            var unitInfo = context.RentalUnits
+                .Join(context.Properties, u => u.PropertyId, p => p.Id,
+                    (u, p) => new { UnitId = u.Id, p.HostId, p.GenderPreference })
+                .ToDictionary(x => x.UnitId, x => (HostId: x.HostId, Preference: x.GenderPreference));
+
             var now = DateTime.UtcNow;
             var today = now.Date;
 
             DateTime At(int dayOffset, int hour) => today.AddDays(dayOffset).AddHours(hour);
+
+            string HostOf(Listing listing) =>
+                unitInfo.TryGetValue(listing.RentalUnitId, out var info) ? info.HostId : hostUser.Id;
+
+            ApplicationUser GuestFor(Listing listing, int guestIndex)
+            {
+                var preference = unitInfo.TryGetValue(listing.RentalUnitId, out var info) ? info.Preference : null;
+
+                // A gendered unit needs a verified guest of the matching gender (Mariam is the verified one).
+                var allowed = guests.Where(g =>
+                    preference == null
+                    || (g.IdentityVerifiedAt != null
+                        && ((preference == GenderPreference.FemaleOnly && g.Gender == Gender.Female)
+                            || (preference == GenderPreference.MaleOnly && g.Gender == Gender.Male)))).ToList();
+
+                if (!allowed.Any())
+                    allowed = guests;
+
+                return allowed[guestIndex % allowed.Count];
+            }
 
             // ----- Listings (one per unit; last = Suspended, one before it = Draft) -----
             var listings = new List<Listing>();
@@ -80,12 +108,14 @@ namespace Sakan.DAL.Seeders
             }
 
             var published = listings.Where(l => l.Status == ListingStatus.Published).ToList();
+            if (!published.Any())
+                return;
 
             // ----- Helpers -----
             Booking NewBooking(Listing listing, int guestIndex, BookingStatus status,
                 DateTime checkIn, DateTime checkOut, bool hostApproval, DateTime createdAt)
             {
-                var guest = guests[guestIndex % guests.Count];
+                var guest = GuestFor(listing, guestIndex);
                 var nights = Math.Max(1, (int)Math.Ceiling((checkOut - checkIn).TotalDays));
                 var dailyPrice = listing.Prices.First(p => p.PricingPeriod == PricingPeriod.Daily).Price;
                 var rental = dailyPrice * nights;
@@ -148,7 +178,7 @@ namespace Sakan.DAL.Seeders
             b2.ConfirmedAt = b2.CreatedAt.AddHours(5);
             SetWindows(b2);
             AddHistory(b2, null, BookingStatus.Pending, b2.CreatedAt, b2.GuestId, "Booking requested");
-            AddHistory(b2, BookingStatus.Pending, BookingStatus.Confirmed, b2.ConfirmedAt.Value, hostUser.Id, "Host approved");
+            AddHistory(b2, BookingStatus.Pending, BookingStatus.Confirmed, b2.ConfirmedAt.Value, HostOf(b2.Listing), "Host approved");
             bookings.Add(b2);
 
             // 3) Confirmed (auto accepted)
@@ -196,24 +226,24 @@ namespace Sakan.DAL.Seeders
             b7.CancelledById = b7.GuestId;
             b7.CancelledAt = now.AddDays(-2);
             AddHistory(b7, null, BookingStatus.Pending, b7.CreatedAt, b7.GuestId, "Booking requested");
-            AddHistory(b7, BookingStatus.Pending, BookingStatus.Confirmed, b7.ConfirmedAt.Value, hostUser.Id, "Host approved");
+            AddHistory(b7, BookingStatus.Pending, BookingStatus.Confirmed, b7.ConfirmedAt.Value, HostOf(b7.Listing), "Host approved");
             AddHistory(b7, BookingStatus.Confirmed, BookingStatus.Cancelled, b7.CancelledAt.Value, b7.GuestId, "Cancelled by guest");
             bookings.Add(b7);
 
             // 8) Cancelled by the host (also gets a HostCancellation block below)
             var b8 = NewBooking(Pick(2), 1, BookingStatus.Cancelled, At(5, 14), At(8, 12), true, now.AddDays(-6));
             b8.ConfirmedAt = b8.CreatedAt.AddHours(3);
-            b8.CancelledById = hostUser.Id;
+            b8.CancelledById = HostOf(b8.Listing);
             b8.CancelledAt = now.AddDays(-1);
             AddHistory(b8, null, BookingStatus.Pending, b8.CreatedAt, b8.GuestId, "Booking requested");
-            AddHistory(b8, BookingStatus.Pending, BookingStatus.Confirmed, b8.ConfirmedAt.Value, hostUser.Id, "Host approved");
-            AddHistory(b8, BookingStatus.Confirmed, BookingStatus.Cancelled, b8.CancelledAt.Value, hostUser.Id, "Cancelled by host");
+            AddHistory(b8, BookingStatus.Pending, BookingStatus.Confirmed, b8.ConfirmedAt.Value, HostOf(b8.Listing), "Host approved");
+            AddHistory(b8, BookingStatus.Confirmed, BookingStatus.Cancelled, b8.CancelledAt.Value, HostOf(b8.Listing), "Cancelled by host");
             bookings.Add(b8);
 
             // 9) Rejected by the host
             var b9 = NewBooking(Pick(0), 2, BookingStatus.Rejected, At(12, 14), At(14, 12), true, now.AddDays(-2));
             AddHistory(b9, null, BookingStatus.Pending, b9.CreatedAt, b9.GuestId, "Booking requested");
-            AddHistory(b9, BookingStatus.Pending, BookingStatus.Rejected, b9.CreatedAt.AddHours(4), hostUser.Id, "Host rejected the request");
+            AddHistory(b9, BookingStatus.Pending, BookingStatus.Rejected, b9.CreatedAt.AddHours(4), HostOf(b9.Listing), "Host rejected the request");
             bookings.Add(b9);
 
             // 10) Expired (no host response within 24 hours)

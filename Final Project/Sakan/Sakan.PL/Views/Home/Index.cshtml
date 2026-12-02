@@ -1,8 +1,53 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@using Sakan.DAL.Constants
+
+@{
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="sk-hero">
+    <span class="sk-pill">Short stays and long stays</span>
+    <h1 class="sk-hero-title">Find a place that feels like home</h1>
+    <p class="sk-hero-text">
+        Rent an apartment for a few days, or a private room for a whole academic year.
+        Verified people, protected payments and clear rules, all in one place.
+    </p>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            if (User.IsInRole(Roles.Admin))
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="AdminDashboard" asp-action="Index">Open admin dashboard</a>
+            }
+        }
+        else
+        {
+            <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">Create an account</a>
+            <a class="btn btn-outline-secondary btn-lg" asp-controller="Account" asp-action="Login">Log in</a>
+        }
+    </div>
+</section>
+
+<section class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="card sk-feature">
+            <i class="bi bi-calendar-check"></i>
+            <h2 class="h5">Any length of stay</h2>
+            <p class="sk-muted mb-0">Book by the day, the week or the month. The price follows the dates you choose.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card sk-feature">
+            <i class="bi bi-door-open"></i>
+            <h2 class="h5">Shared homes, clearly</h2>
+            <p class="sk-muted mb-0">Rent a private room and see who lives in the same apartment before you decide.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card sk-feature">
+            <i class="bi bi-shield-check"></i>
+            <h2 class="h5">Protected payments</h2>
+            <p class="sk-muted mb-0">Your payment is held safely and your security deposit is returned if nothing goes wrong.</p>
+        </div>
+    </div>
+</section>

@@ -6,7 +6,7 @@ using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Finance;
 using Sakan.DAL.Repositories.Abstraction;
 
-namespace Sakan.BLL.Services.Implementation
+namespace Sakan.BLL.Service.Implementation
 {
     internal class DepositService : IDepositService
     {

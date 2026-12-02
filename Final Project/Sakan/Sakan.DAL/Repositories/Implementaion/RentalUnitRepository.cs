@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Property;
+using Sakan.DAL.Enums.RentalUnit;
 using Sakan.DAL.Repositories.Abstraction;
 using System;
 using System.Collections.Generic;

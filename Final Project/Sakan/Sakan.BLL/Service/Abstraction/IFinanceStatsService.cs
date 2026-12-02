@@ -1,6 +1,6 @@
 ﻿using Sakan.BLL.ModelVM;
 
-namespace Sakan.BLL.Services.Abstraction
+namespace Sakan.BLL.Service.Abstraction
 {
     public interface IFinanceStatsService
     {

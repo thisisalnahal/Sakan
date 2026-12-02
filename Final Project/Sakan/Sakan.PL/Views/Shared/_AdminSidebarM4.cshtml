@@ -1,23 +1,8 @@
 ﻿@{
-    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    var current = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
 }
-<li class="nav-item">
-    <a class="nav-link @(current == "AdminLedger" ? "active" : "")" asp-controller="AdminLedger" asp-action="Index">
-        <i class="bi bi-journal-text me-2"></i>Ledger
-    </a>
-</li>
-<li class="nav-item">
-    <a class="nav-link @(current == "AdminPayouts" ? "active" : "")" asp-controller="AdminPayouts" asp-action="Index">
-        <i class="bi bi-cash-coin me-2"></i>Payouts
-    </a>
-</li>
-<li class="nav-item">
-    <a class="nav-link @(current == "AdminPenalties" ? "active" : "")" asp-controller="AdminPenalties" asp-action="Index">
-        <i class="bi bi-exclamation-triangle me-2"></i>Penalties
-    </a>
-</li>
-<li class="nav-item">
-    <a class="nav-link @(current == "AdminDeposits" ? "active" : "")" asp-controller="AdminDeposits" asp-action="Index">
-        <i class="bi bi-shield-lock me-2"></i>Deposits
-    </a>
-</li>
+<div class="nav-section">Finance</div>
+<a class="nav-link @(current == "AdminLedger" ? "active" : "")" asp-controller="AdminLedger" asp-action="Index"><i class="bi bi-journal-text"></i> Ledger</a>
+<a class="nav-link @(current == "AdminPayouts" ? "active" : "")" asp-controller="AdminPayouts" asp-action="Index"><i class="bi bi-cash-coin"></i> Payouts</a>
+<a class="nav-link @(current == "AdminPenalties" ? "active" : "")" asp-controller="AdminPenalties" asp-action="Index"><i class="bi bi-exclamation-triangle"></i> Penalties</a>
+<a class="nav-link @(current == "AdminDeposits" ? "active" : "")" asp-controller="AdminDeposits" asp-action="Index"><i class="bi bi-shield-lock"></i> Deposits</a>

@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Property;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.DAL.Repositories.Implementaion 

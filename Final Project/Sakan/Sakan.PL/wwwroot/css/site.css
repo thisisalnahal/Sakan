@@ -426,3 +426,52 @@ textarea.form-control {
 }
 
 .sk-truncate { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sk-hero {
+    max-width: 46rem;
+    padding: 4rem 0 3rem;
+}
+
+.sk-pill {
+    display: inline-block;
+    margin-bottom: 1rem;
+    padding: .35rem .9rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    background: var(--sk-accent);
+    color: var(--sk-primary);
+}
+
+.sk-hero-title {
+    margin-bottom: 1rem;
+    font-size: clamp(2.2rem, 5vw, 3.25rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.03em;
+}
+
+.sk-hero-text {
+    margin-bottom: 1.75rem;
+    font-size: 1.1rem;
+    color: var(--sk-muted);
+}
+
+.sk-feature {
+    height: 100%;
+    padding: 1.5rem;
+}
+
+    .sk-feature i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        margin-bottom: 1rem;
+        border-radius: 50%;
+        font-size: 1.25rem;
+        background: var(--sk-accent);
+        color: var(--sk-primary);
+    }

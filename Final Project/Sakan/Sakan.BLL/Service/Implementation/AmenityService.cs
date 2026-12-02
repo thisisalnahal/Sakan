@@ -1,11 +1,11 @@
 ﻿using Sakan.BLL.ModelVM;
 using Sakan.BLL.Service.Abstraction;
-using Sakan.BLL.Services.Abstraction;
+using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.ViewModels.Properties;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Repositories.Abstraction;
 
-namespace Sakan.BLL.Services.Implementation
+namespace Sakan.BLL.Service.Implementation
 {
     public class AmenityService : IAmenityService
     {

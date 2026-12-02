@@ -54,6 +54,28 @@
     flex-direction: column;
     min-height: 0;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .28) transparent;
+}
+
+.admin-sidebar-body::-webkit-scrollbar {
+    width: .45rem;
+}
+
+.admin-sidebar-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.admin-sidebar-body::-webkit-scrollbar-thumb {
+    border: .1rem solid transparent;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .28);
+    background-clip: padding-box;
+}
+
+.admin-sidebar-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(216, 243, 67, .7);
+    background-clip: padding-box;
 }
 
 .admin-sidebar .nav-section {

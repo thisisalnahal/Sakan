@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Sakan.BLL.Services.Abstraction;
+using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.ViewModels.Properties;
 
 namespace Sakan.PL.Controllers

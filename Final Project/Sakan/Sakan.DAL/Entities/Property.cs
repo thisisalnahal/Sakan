@@ -1,6 +1,7 @@
 ﻿namespace Sakan.DAL.Entities;
 
 using Sakan.DAL.Enums.ApplicationUser;
+using Sakan.DAL.Enums.Property;
 
 public class Property
 {
