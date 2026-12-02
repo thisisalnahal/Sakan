@@ -42,7 +42,7 @@
     width: 2.5rem;
     height: 2.5rem;
     border: 0;
-    border-radius: 999px;
+    border-radius: .65rem;
     font-size: 1.4rem;
     line-height: 1;
     color: #fff;
@@ -55,7 +55,7 @@
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, .28) transparent;
+    scrollbar-color: rgba(183, 216, 200, .55) transparent;
 }
 
 .admin-sidebar-body::-webkit-scrollbar {
@@ -69,12 +69,12 @@
 .admin-sidebar-body::-webkit-scrollbar-thumb {
     border: .1rem solid transparent;
     border-radius: 999px;
-    background: rgba(255, 255, 255, .28);
+    background: rgba(183, 216, 200, .55);
     background-clip: padding-box;
 }
 
 .admin-sidebar-body::-webkit-scrollbar-thumb:hover {
-    background: rgba(216, 243, 67, .7);
+    background: var(--sk-accent);
     background-clip: padding-box;
 }
 
@@ -92,14 +92,14 @@
     align-items: center;
     gap: .65rem;
     padding: .55rem 1rem;
-    border-radius: 999px;
+    border-radius: .65rem;
     font-weight: 500;
     color: rgba(255, 255, 255, .78);
     transition: background-color .12s ease, color .12s ease;
 }
 
     .admin-sidebar .nav-link:hover {
-        background: rgba(255, 255, 255, .08);
+        background: rgba(183, 216, 200, .14);
         color: #fff;
     }
 
@@ -127,7 +127,7 @@
     justify-content: center;
     width: 2.25rem;
     height: 2.25rem;
-    border-radius: 50%;
+    border-radius: .65rem;
     font-weight: 700;
     color: var(--sk-primary);
     background: var(--sk-accent);
