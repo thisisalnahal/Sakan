@@ -20,10 +20,10 @@ namespace Sakan.DAL.Seeders
             BookingsSeeder.Run(db);
 
             // ----- M4 -----
-             FinanceSeeder.Run(db);
+            FinanceSeeder.Run(db);
 
             // ----- M5 -----
-            // TrustSeeder.Run(db);
+            TrustSeeder.Run(db);
         }
     }
 }
