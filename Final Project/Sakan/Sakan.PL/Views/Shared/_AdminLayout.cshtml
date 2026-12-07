@@ -1,9 +1,12 @@
-﻿<!DOCTYPE html>
+@using Sakan.DAL.Constants
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Sakan Admin</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -15,8 +18,9 @@
 </head>
 <body>
     @{
-        var adminName = User.Identity?.Name ?? "";
-        var initial = adminName.Length > 0 ? adminName.Substring(0, 1).ToUpper() : "A";
+        var email = User.Identity?.Name ?? "";
+        var displayName = User.FindFirst(SakanClaims.DisplayName)?.Value;
+        var shownName = string.IsNullOrWhiteSpace(displayName) ? email : displayName;
     }
 
     <div class="admin-shell">
@@ -35,11 +39,14 @@
                 </nav>
 
                 <div class="admin-user">
-                    <div class="admin-user-info">
-                        <span class="admin-avatar">@initial</span>
-                        <span class="admin-user-email">@adminName</span>
+                    <div class="admin-user-info" title="@email">
+                        <span class="admin-avatar">@DisplayHelper.Initials(shownName)</span>
+                        <div class="admin-user-text">
+                            <div class="admin-user-name">@shownName</div>
+                            <div class="admin-user-role">Administrator</div>
+                        </div>
                     </div>
-                    <form asp-controller="Account" asp-action="Logout" method="post">
+                    <form asp-controller="Account" asp-action="Logout" method="post" data-sk-no-loading>
                         <button type="submit" class="btn btn-sm btn-outline-light w-100">Log out</button>
                     </form>
                 </div>

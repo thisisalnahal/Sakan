@@ -2,15 +2,19 @@
 
 @{
     var status = Model ?? "";
-    var color = status switch
+    var tone = status switch
     {
         "Confirmed" or "Completed" or "Paid" or "Approved" or "Published" or "Resolved"
-            or "Settled" or "Captured" or "Authorized" or "Active" => "success",
-        "Pending" or "Open" or "UnderReview" or "Draft" or "OnHold" or "PartiallyCaptured" => "warning",
-        "Rejected" or "Cancelled" or "Expired" or "Failed" or "Suspended" or "Inactive" => "danger",
-        "CheckedIn" => "info",
-        _ => "secondary"
+            or "Settled" or "Captured" or "Active" or "Verified" or "Balanced" => "positive",
+
+        "Pending" or "Open" or "UnderReview" or "Draft" or "OnHold" or "PartiallyCaptured" => "attention",
+
+        "Rejected" or "Failed" or "Suspended" or "Mismatch" => "negative",
+
+        "CheckedIn" or "Authorized" => "progress",
+
+        _ => "neutral"
     };
 }
 
-<span class="badge rounded-pill text-bg-@color">@status</span>
+<span class="sk-status sk-status--@tone">@DisplayHelper.HumanizeStatus(status)</span>

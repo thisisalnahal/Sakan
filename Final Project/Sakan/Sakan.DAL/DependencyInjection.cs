@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Identity;
 using Sakan.DAL.Repositories.Abstraction;
 using Sakan.DAL.Repositories.Implementaion;
 
@@ -24,6 +25,7 @@ namespace Sakan.DAL
                 options.Password.RequiredLength = 8;
             })
                 .AddEntityFrameworkStores<ApplicationDbContext>()
+                .AddClaimsPrincipalFactory<ApplicationUserClaimsPrincipalFactory>()
                 .AddDefaultTokenProviders();
 
             services.ConfigureApplicationCookie(options =>

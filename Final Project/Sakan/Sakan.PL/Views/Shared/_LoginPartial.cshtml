@@ -1,21 +1,49 @@
 @using Sakan.DAL.Constants
 
-<ul class="navbar-nav align-items-lg-center gap-lg-1">
+@{
+    var email = User.Identity?.Name ?? "";
+    var displayName = User.FindFirst(SakanClaims.DisplayName)?.Value;
+    var shownName = string.IsNullOrWhiteSpace(displayName) ? email : displayName;
+    var initials = DisplayHelper.Initials(shownName);
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var roleLabel = isAdmin ? "Administrator" : User.IsInRole(Roles.Host) ? "Host" : "Guest";
+}
+
+<ul class="navbar-nav align-items-lg-center gap-lg-2">
     @if (User.Identity?.IsAuthenticated == true)
     {
-        @if (User.IsInRole(Roles.Admin))
-        {
-            <li class="nav-item">
-                <a class="nav-link" asp-controller="AdminDashboard" asp-action="Index">Admin</a>
-            </li>
-        }
-        <li class="nav-item">
-            <span class="nav-link sk-muted">@User.Identity.Name</span>
-        </li>
-        <li class="nav-item">
-            <form asp-controller="Account" asp-action="Logout" method="post">
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Log out</button>
-            </form>
+        <li class="nav-item dropdown">
+            <button class="sk-user-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+                <span class="sk-avatar">@initials</span>
+                <span class="sk-user-name d-none d-lg-inline">@shownName</span>
+                <i class="bi bi-chevron-down sk-user-caret"></i>
+            </button>
+
+            <div class="dropdown-menu dropdown-menu-end sk-user-menu">
+                <div class="sk-user-menu-head">
+                    <span class="sk-avatar sk-avatar-lg">@initials</span>
+                    <div class="sk-user-menu-text">
+                        <div class="fw-semibold text-truncate">@shownName</div>
+                        <div class="small sk-muted text-truncate">@email</div>
+                        <span class="sk-role">@roleLabel</span>
+                    </div>
+                </div>
+
+                <div class="dropdown-divider"></div>
+
+                @if (isAdmin)
+                {
+                    <a class="dropdown-item" asp-controller="AdminDashboard" asp-action="Index">
+                        <i class="bi bi-grid"></i> Admin dashboard
+                    </a>
+                }
+
+                <form asp-controller="Account" asp-action="Logout" method="post" data-sk-no-loading>
+                    <button type="submit" class="dropdown-item">
+                        <i class="bi bi-box-arrow-right"></i> Log out
+                    </button>
+                </form>
+            </div>
         </li>
     }
     else
