@@ -2,7 +2,6 @@ using Sakan.BLL.Helper;
 using Sakan.BLL.ModelVM;
 using Sakan.BLL.ModelVM.Accounts;
 using Sakan.BLL.Service.Abstraction;
-using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Repositories.Abstraction;
 using VStatus = Sakan.DAL.Enums.IdentityVerification.Status;
 
@@ -13,27 +12,18 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IApplicationUserRepo _users;
         private readonly IIdentityVerificationRepo _verifications;
         private readonly IAuditLogRepo _logs;
-        private readonly IPropertiesStatsService _properties;
-        private readonly IBookingsStatsService _bookings;
-        private readonly IFinanceStatsService _finance;
-        private readonly ITrustStatsService _trust;
+
+        // When the other modules deliver their GetStats() services, inject them here
+        // (IPropertiesStatsService, IBookingsStatsService, IFinanceStatsService, ITrustStatsService).
 
         public DashboardService(
             IApplicationUserRepo users,
             IIdentityVerificationRepo verifications,
-            IAuditLogRepo logs,
-            IPropertiesStatsService properties,
-            IBookingsStatsService bookings,
-            IFinanceStatsService finance,
-            ITrustStatsService trust)
+            IAuditLogRepo logs)
         {
             _users = users;
             _verifications = verifications;
             _logs = logs;
-            _properties = properties;
-            _bookings = bookings;
-            _finance = finance;
-            _trust = trust;
         }
 
         public (bool Success, string Message, DashboardVM Data) Get()
@@ -50,10 +40,8 @@ namespace Sakan.BLL.Service.Implementation
             vm.Cards.Add(new StatItem { Label = "Pending verifications", Value = pendingOk ? pending.ToString() : "-", Url = "/AdminVerifications?status=Pending" });
             vm.Cards.Add(new StatItem { Label = "Audit entries", Value = logsOk ? totalLogs.ToString() : "-", Url = "/AdminAuditLog" });
 
-            AddStats(vm, "Properties", _properties.GetStats);
-            AddStats(vm, "Bookings", _bookings.GetStats);
-            AddStats(vm, "Finance", _finance.GetStats);
-            AddStats(vm, "Trust", _trust.GetStats);
+            // Add the cards of the other modules here, one line each, for example:
+            // vm.Cards.AddRange(_properties.GetStats());
 
             if (logsOk)
             {
@@ -73,18 +61,6 @@ namespace Sakan.BLL.Service.Implementation
             }
 
             return (true, "", vm);
-        }
-
-        private static void AddStats(DashboardVM vm, string module, Func<List<StatItem>> getStats)
-        {
-            try
-            {
-                vm.Cards.AddRange(getStats());
-            }
-            catch (Exception)
-            {
-                vm.Cards.Add(new StatItem { Label = module, Value = "Unavailable" });
-            }
         }
     }
 }

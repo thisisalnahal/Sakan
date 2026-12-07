@@ -8,11 +8,30 @@
 <partial name="_PageHeader" model="@("Audit log")" />
 
 <form method="get" class="sk-filter-bar">
-    <div><label class="form-label" for="actorId">Admin</label><select id="actorId" name="actorId" class="form-select"><option value="">All admins</option>@foreach (var actor in Model.Actors) { <option value="@actor.Id" selected="@(Model.ActorId == actor.Id)">@actor.Name</option> }</select></div>
-    <div><label class="form-label" for="entityType">Entity type</label><input id="entityType" name="entityType" value="@Model.EntityType" class="form-control" placeholder="e.g. Listing" /></div>
-    <div><label class="form-label" for="fromDate">From</label><input id="fromDate" name="fromDate" type="date" value="@Model.FromDate" class="form-control" /></div>
-    <div><label class="form-label" for="toDate">To</label><input id="toDate" name="toDate" type="date" value="@Model.ToDate" class="form-control" /></div>
-    <button type="submit" class="btn btn-primary">Filter</button><a class="btn btn-outline-secondary" asp-action="Index">Reset</a>
+    <div>
+        <label class="form-label" for="actorId">Admin</label>
+        <select id="actorId" name="actorId" class="form-select">
+            <option value="">All admins</option>
+            @foreach (var actor in Model.Actors)
+            {
+                <option value="@actor.Id" selected="@(Model.ActorId == actor.Id)">@actor.Name</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="entityType">Entity type</label>
+        <input id="entityType" name="entityType" value="@Model.EntityType" class="form-control" placeholder="e.g. Listing" />
+    </div>
+    <div>
+        <label class="form-label" for="fromDate">From</label>
+        <input id="fromDate" name="fromDate" type="date" value="@Model.FromDate" class="form-control" />
+    </div>
+    <div>
+        <label class="form-label" for="toDate">To</label>
+        <input id="toDate" name="toDate" type="date" value="@Model.ToDate" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a class="btn btn-outline-secondary" asp-action="Index">Reset</a>
 </form>
 
 @if (!Model.Items.Any())
@@ -21,10 +40,38 @@
 }
 else
 {
-    <div class="card"><div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Time (Cairo)</th><th>Admin</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>
-    @foreach (var item in Model.Items)
-    {
-        <tr><td class="text-nowrap">@item.At</td><td>@item.Actor</td><td class="fw-semibold">@item.Action</td><td>@item.EntityType <span class="sk-muted">#@item.EntityId</span></td><td class="sk-truncate" title="@item.Details">@item.Details</td></tr>
-    }
-    </tbody></table></div></div><div class="mt-4"><partial name="_Pagination" model="Model.Paging" /></div>
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Time (Cairo)</th>
+                        <th>Admin</th>
+                        <th>Action</th>
+                        <th>Entity</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@item.At</td>
+                            <td>@item.Actor</td>
+                            <td class="fw-semibold">@item.Action</td>
+                            <td>
+                                @item.EntityType
+                                <span class="sk-muted">#@item.EntityId</span>
+                            </td>
+                            <td class="sk-truncate" title="@item.Details">@item.Details</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <partial name="_Pagination" model="Model.Paging" />
+    </div>
 }

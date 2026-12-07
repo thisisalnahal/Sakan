@@ -1,6 +1,58 @@
-﻿@{
+﻿@model DashboardVM
+@using Sakan.BLL.ModelVM.Accounts
+
+@{
     ViewData["Title"] = "Dashboard";
+    ViewData["Subtitle"] = "A quick look at the platform";
 }
 
 <partial name="_PageHeader" model="@("Dashboard")" />
-<partial name="_EmptyState" model="@("Dashboard cards will appear here.")" />
+
+<div class="row g-3 mb-4">
+    @foreach (var card in Model.Cards)
+    {
+        <div class="col-6 col-lg-3">
+            <div class="card sk-stat h-100">
+                <div class="sk-stat-label">@card.Label</div>
+                <div class="sk-stat-value">@card.Value</div>
+                @if (!string.IsNullOrEmpty(card.Url))
+                {
+                    <a class="small" href="@card.Url">View details</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Recent admin activity</span>
+        <a class="btn btn-sm btn-outline-secondary" asp-controller="AdminAuditLog" asp-action="Index">View all</a>
+    </div>
+
+    @if (!Model.RecentActivity.Any())
+    {
+        <partial name="_EmptyState" model="@("No activity yet.")" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr><th>Time (Cairo)</th><th>Admin</th><th>Action</th><th>Entity</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.RecentActivity)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@item.At</td>
+                            <td>@item.Actor</td>
+                            <td class="fw-semibold">@item.Action</td>
+                            <td>@item.EntityType <span class="sk-muted">#@item.EntityId</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

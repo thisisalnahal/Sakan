@@ -55,7 +55,7 @@ else if (!string.IsNullOrEmpty(Model.ReleaseBlockedReason) && p.Status != "Paid"
 else
 {
     <div class="table-responsive mb-4">
-        <table class="table table-sm align-middle">
+        <table class="table align-middle">
             <thead><tr><th>#</th><th>Type</th><th class="text-end">Amount</th><th>Status</th><th>Date (Cairo)</th></tr></thead>
             <tbody>
                 @foreach (var t in Model.Transactions)
@@ -81,7 +81,7 @@ else
 else
 {
     <div class="table-responsive">
-        <table class="table table-sm">
+        <table class="table">
             <thead><tr><th>Penalty</th><th class="text-end">Amount</th></tr></thead>
             <tbody>
                 @foreach (var d in Model.Deductions)
