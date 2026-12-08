@@ -25,7 +25,7 @@ namespace Sakan.BLL.Service.Implementation
         {
             var vm = new GetAllVerificationsVM { Status = status };
             VStatus? filter = null;
-            if (!string.IsNullOrWhiteSpace(status))
+            if (!string.IsNullOrWhiteSpace(status) && !status.Equals("all", StringComparison.OrdinalIgnoreCase))
             {
                 if (!Enum.TryParse<VStatus>(status, true, out var parsed)) return (false, "Unknown status.", vm);
                 filter = parsed;
