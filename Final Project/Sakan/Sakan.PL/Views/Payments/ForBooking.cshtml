@@ -1,0 +1,46 @@
+﻿@using Sakan.BLL.ModelVM.Finance
+@model BookingPaymentsVM
+@{
+    ViewData["Title"] = $"Payments - Booking #{Model.BookingId}";
+}
+
+<h1 class="h4 mb-3">Payments for booking #@Model.BookingId</h1>
+
+@if (!Model.Rows.Any())
+{
+    <partial name="_EmptyState" model='"No payments recorded for this booking yet."' />
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Date (Cairo)</th>
+                    <th>Description</th>
+                    @if (Model.IsAdmin)
+                    {
+                        <th>Type</th>
+                    }
+                    <th>Status</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td>@EgyptTime.Format(r.CreatedAtUtc)</td>
+                        <td>@r.Label</td>
+                        @if (Model.IsAdmin)
+                        {
+                            <td>@r.TransactionType</td>
+                        }
+                        <td><partial name="_StatusBadge" model="r.Status" /></td>
+                        <td class="text-end">@r.Amount.ToMoney(r.Currency)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

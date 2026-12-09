@@ -1,0 +1,89 @@
+﻿@using Sakan.BLL.ModelVM.Finance
+@model HostEarningsVM
+@{
+    ViewData["Title"] = "Earnings";
+}
+
+<h1 class="h4 mb-3">Earnings</h1>
+
+@if (Model.OpenPenaltiesTotal > 0)
+{
+    <div class="alert alert-warning">
+        You have open penalties of @Model.OpenPenaltiesTotal.ToMoney(Model.Currency).
+        They will be deducted from your upcoming payouts.
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="small text-muted">Upcoming</div>
+                <div class="h5 mb-0">@Model.UpcomingNet.ToMoney(Model.Currency)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="small text-muted">Paid out</div>
+                <div class="h5 mb-0">@Model.PaidTotal.ToMoney(Model.Currency)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="small text-muted">Open penalties</div>
+                <div class="h5 mb-0">@Model.OpenPenaltiesTotal.ToMoney(Model.Currency)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="small text-muted">This month</div>
+                <div class="h5 mb-0">@Model.ThisMonthPaid.ToMoney(Model.Currency)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!Model.Payouts.Any())
+{
+    <partial name="_EmptyState" model='"No payouts yet."' />
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Booking</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th class="text-end">Gross</th>
+                    <th class="text-end">Commission</th>
+                    <th class="text-end">Penalties</th>
+                    <th class="text-end">Net</th>
+                    <th>Scheduled</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Payouts)
+                {
+                    <tr>
+                        <td><a href="/Payments/ForBooking/@p.BookingId">#@p.BookingId</a></td>
+                        <td>@p.PayoutType</td>
+                        <td><partial name="_StatusBadge" model="p.Status" /></td>
+                        <td class="text-end">@p.GrossAmount.ToMoney(p.Currency)</td>
+                        <td class="text-end">@p.CommissionAmount.ToMoney(p.Currency)</td>
+                        <td class="text-end">@p.PenaltyDeductionAmount.ToMoney(p.Currency)</td>
+                        <td class="text-end">@p.NetAmount.ToMoney(p.Currency)</td>
+                        <td>@EgyptTime.Format(p.ScheduledAtUtc)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

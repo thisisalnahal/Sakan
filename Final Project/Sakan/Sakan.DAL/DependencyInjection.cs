@@ -50,6 +50,8 @@ namespace Sakan.DAL
 
             // ----- M4 (add your repos here) -----
 
+            services.AddScoped<IFinanceBookingRepository, FinanceBookingRepository>();
+
             // ----- M5 (add your repos here) -----
 
             return services;

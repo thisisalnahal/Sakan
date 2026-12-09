@@ -55,7 +55,7 @@ namespace Sakan.BLL.Services.Implementation
             return new DepositIndexVM { Items = rows, Paging = paging, Status = status };
         }
 
-        public async Task<(bool Success, string Message)> ReleaseAsync(int id, string adminId)
+        public async Task<(bool Success, string Message)> ReleaseAsync(int id, string? adminId)
         {
             try
             {
@@ -80,7 +80,7 @@ namespace Sakan.BLL.Services.Implementation
                         Currency = auth.Currency,
                         Status = TransactionStatus.Completed,
                         IdempotencyKey = $"deposit:release:{deposit.Id}",
-                        Reason = "Manual deposit release",
+                        Reason = adminId is null ? "Automatic deposit release" : "Manual deposit release",
                         CreatedAt = now,
                         CompletedAt = now,
                         BookingId = deposit.BookingId,
@@ -92,8 +92,10 @@ namespace Sakan.BLL.Services.Implementation
                 deposit.ReleasedAt = now;
                 await _deposits.SaveChangesAsync();
 
-                _audit.Log(adminId, "ReleaseDeposit", nameof(SecurityDeposit), deposit.Id.ToString(),
-                    $"Booking {deposit.BookingId}, amount {deposit.Amount:0.00}");
+                if (adminId is not null)
+                    _audit.Log(adminId, "ReleaseDeposit", nameof(SecurityDeposit), deposit.Id.ToString(),
+                        $"Booking {deposit.BookingId}, amount {deposit.Amount:0.00}");
+
                 return (true, "Deposit released.");
             }
             catch (Exception ex)
