@@ -39,6 +39,7 @@ namespace Sakan.DAL
             services.AddScoped<IIdentityVerificationRepo, IdentityVerificationRepo>();
             services.AddScoped<IPaymentMethodRepo, PaymentMethodRepo>();
             services.AddScoped<IAuditLogRepo, AuditLogRepo>();
+            services.AddScoped<ITransactionManager, TransactionManager>();
 
             // ----- M2 -----
             services.AddScoped<IPropertyRepository, PropertyRepository>();

@@ -43,6 +43,16 @@ namespace Sakan.BLL.Service.Implementation
                 if (!created.Succeeded)
                     return (false, string.Join(" ", created.Errors.Select(e => e.Description)));
 
+                if (vm.Role == Roles.Host)
+                {
+                    var guestRoleAdded = await _userManager.AddToRoleAsync(user, Roles.Guest);
+                    if (!guestRoleAdded.Succeeded)
+                    {
+                        await _userManager.DeleteAsync(user);
+                        return (false, "Could not set up the Guest role. Please try again.");
+                    }
+                }
+
                 var roleAdded = await _userManager.AddToRoleAsync(user, vm.Role);
                 if (!roleAdded.Succeeded)
                 {
@@ -83,6 +93,30 @@ namespace Sakan.BLL.Service.Implementation
             {
                 return (false, "Unexpected error: " + ex.Message, false);
             }
+        }
+
+        public async Task<(bool Success, string Message)> BecomeHost(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null)
+                return (false, "User account not found.");
+
+            if (!await _userManager.IsInRoleAsync(user, Roles.Guest))
+            {
+                var guestRole = await _userManager.AddToRoleAsync(user, Roles.Guest);
+                if (!guestRole.Succeeded)
+                    return (false, "Could not add the Guest role.");
+            }
+
+            if (!await _userManager.IsInRoleAsync(user, Roles.Host))
+            {
+                var hostRole = await _userManager.AddToRoleAsync(user, Roles.Host);
+                if (!hostRole.Succeeded)
+                    return (false, "Could not add the Host role.");
+            }
+
+            await _signInManager.SignOutAsync();
+            return (true, "Host role added. Please log out and log in again to refresh your permissions.");
         }
 
         public async Task Logout()

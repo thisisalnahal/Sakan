@@ -25,8 +25,23 @@
                 <div class="collapse navbar-collapse" id="mainNav">
                     <ul class="navbar-nav me-auto">
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">Explore</a>
                         </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item"><a class="nav-link" href="#">My trips</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#">Messages</a></li>
+                            @if (User.IsInRole(Sakan.DAL.Constants.Roles.Host))
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Hosting</a>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#">My listings</a></li>
+                                        <li><a class="dropdown-item" href="#">Manage bookings</a></li>
+                                    </ul>
+                                </li>
+                            }
+                        }
                     </ul>
                     <partial name="_LoginPartial" />
                 </div>
@@ -35,6 +50,14 @@
     </header>
 
     <main role="main" class="container flex-grow-1 py-4">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success" role="alert">@TempData["Success"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger" role="alert">@TempData["Error"]</div>
+        }
         @RenderBody()
     </main>
 

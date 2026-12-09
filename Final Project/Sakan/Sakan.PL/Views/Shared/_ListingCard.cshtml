@@ -1,0 +1,19 @@
+@using Sakan.BLL.Helper
+@using Sakan.BLL.ModelVM
+@model Sakan.BLL.ModelVM.Listings.ListingCardVM
+
+<article class="sk-listing-card">
+    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+    {
+        <img src="@Model.ImageUrl" alt="@Model.Title" class="sk-listing-card__image" />
+    }
+    <div class="sk-listing-card__body">
+        <h2 class="h6 mb-1">@Model.Title</h2>
+        @if (!string.IsNullOrWhiteSpace(Model.Location))
+        {
+            <p class="sk-muted small mb-2"><i class="bi bi-geo-alt"></i> @Model.Location</p>
+        }
+        <partial name="_Price" model="@Model.Price" />
+        <partial name="_StarRating" model="@Model.Rating" />
+    </div>
+</article>

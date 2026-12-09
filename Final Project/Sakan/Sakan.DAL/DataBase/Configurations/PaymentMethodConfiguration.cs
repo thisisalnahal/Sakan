@@ -10,6 +10,8 @@ namespace Sakan.DAL.DataBase.Configurations
         {
             builder.Property(p => p.MethodType).HasConversion<string>().HasMaxLength(20).IsRequired();
             builder.Property(p => p.Balance).HasPrecision(18, 2);
+            builder.Property(p => p.Last4).HasMaxLength(4).IsRequired();
+            builder.Property(p => p.Brand).HasMaxLength(20).IsRequired();
 
             builder.HasOne(p => p.User)
                 .WithMany()

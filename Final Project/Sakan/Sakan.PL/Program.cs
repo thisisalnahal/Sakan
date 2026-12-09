@@ -1,5 +1,7 @@
 using Sakan.DAL;
 using Sakan.BLL;
+using Sakan.BLL.Options;
+using Sakan.PL.Services;
 
 namespace Sakan.PL
 {
@@ -16,6 +18,8 @@ namespace Sakan.PL
             builder.Services.AddControllersWithViews();
             builder.Services.AddDataAccess(builder.Configuration);   // DbContext + Identity + repositories
             builder.Services.AddBusinessLogic();                  // BLL services
+            builder.Services.Configure<PlatformOptions>(builder.Configuration.GetSection(PlatformOptions.SectionName));
+            builder.Services.AddHostedService<MaintenanceHostedService>();
 
             var app = builder.Build();
 

@@ -39,8 +39,19 @@ namespace Sakan.DAL.Seeders
 
             foreach (var d in demo)
             {
-                if (userManager.FindByEmailAsync(d.Email).GetAwaiter().GetResult() != null)
+                var existing = userManager.FindByEmailAsync(d.Email).GetAwaiter().GetResult();
+                if (existing != null)
+                {
+                    if (d.Role == Roles.Host)
+                    {
+                        if (!userManager.IsInRoleAsync(existing, Roles.Guest).GetAwaiter().GetResult())
+                            userManager.AddToRoleAsync(existing, Roles.Guest).GetAwaiter().GetResult();
+
+                        if (!userManager.IsInRoleAsync(existing, Roles.Host).GetAwaiter().GetResult())
+                            userManager.AddToRoleAsync(existing, Roles.Host).GetAwaiter().GetResult();
+                    }
                     continue;
+                }
 
                 var user = new ApplicationUser
                 {
@@ -57,7 +68,12 @@ namespace Sakan.DAL.Seeders
 
                 var created = userManager.CreateAsync(user, DemoPassword).GetAwaiter().GetResult();
                 if (created.Succeeded)
+                {
+                    if (d.Role == Roles.Host)
+                        userManager.AddToRoleAsync(user, Roles.Guest).GetAwaiter().GetResult();
+
                     userManager.AddToRoleAsync(user, d.Role).GetAwaiter().GetResult();
+                }
             }
         }
 
@@ -155,6 +171,7 @@ namespace Sakan.DAL.Seeders
                 if (user == null)
                     continue;
 
+                var isGuest1 = email == "guest1@sakan.local";
                 db.PaymentMethods.Add(new PaymentMethod
                 {
                     UserId = user.Id,
@@ -163,7 +180,9 @@ namespace Sakan.DAL.Seeders
                     ExpiryYear = DateTime.UtcNow.Year + 3,
                     IsDefault = true,
                     IsActive = true,
-                    Balance = 50000m
+                    Balance = isGuest1 ? 100m : 50000m,
+                    Last4 = isGuest1 ? "1111" : email == "guest2@sakan.local" ? "2222" : "3333",
+                    Brand = isGuest1 ? "Visa" : email == "guest2@sakan.local" ? "Mastercard" : "Meeza"
                 });
 
                 if (email == "guest1@sakan.local")
@@ -174,7 +193,9 @@ namespace Sakan.DAL.Seeders
                         MethodType = MethodType.Wallet,
                         IsDefault = false,
                         IsActive = true,
-                        Balance = 5000m
+                        Balance = 5000m,
+                        Last4 = "0000",
+                        Brand = "Wallet"
                     });
                 }
             }

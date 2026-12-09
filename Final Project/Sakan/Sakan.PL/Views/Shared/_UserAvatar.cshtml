@@ -1,0 +1,8 @@
+@model string
+
+@{
+    var name = Model ?? string.Empty;
+    var initials = DisplayHelper.Initials(name);
+}
+
+<span class="sk-avatar" aria-label="@name">@initials</span>

@@ -1,0 +1,8 @@
+@using Sakan.BLL.ModelVM
+@model RatingVM
+
+<div class="sk-rating" aria-label="@Model.Count ratings">
+    <i class="bi bi-star-fill"></i>
+    <span>@(Model.Average.HasValue ? Model.Average.Value.ToString("0.0") : "-")</span>
+    <span class="sk-muted">(@Model.Count)</span>
+</div>

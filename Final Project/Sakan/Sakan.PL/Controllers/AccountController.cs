@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using Sakan.BLL.ModelVM.Accounts;
 using Sakan.BLL.Service.Abstraction;
 
@@ -72,6 +74,18 @@ namespace Sakan.PL.Controllers
             return isAdmin
                 ? RedirectToAction("Index", "AdminDashboard")
                 : RedirectToAction("Index", "Home");
+        }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> BecomeHost()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+            var (ok, message) = await _auth.BecomeHost(userId);
+
+            TempData[ok ? "Success" : "Error"] = message;
+            return RedirectToAction(nameof(Login));
         }
 
         [HttpPost]

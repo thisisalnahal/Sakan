@@ -8,6 +8,8 @@ namespace Sakan.BLL.Service.Abstraction
 
         Task<(bool Success, string Message, bool IsAdmin)> Login(LoginVM vm);
 
+        Task<(bool Success, string Message)> BecomeHost(string userId);
+
         Task Logout();
     }
 }

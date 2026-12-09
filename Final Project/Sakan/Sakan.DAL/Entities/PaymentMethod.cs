@@ -12,6 +12,8 @@ namespace Sakan.DAL.Entities
         public bool IsDefault { get; set; }
         public bool IsActive { get; set; }
         public decimal Balance { get; set; }
+        public string Last4 { get; set; } = "0000";
+        public string Brand { get; set; } = "Visa";
 
         //nav. prop.
         public ApplicationUser User { get; set; } = null!;
