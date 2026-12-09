@@ -60,6 +60,8 @@ namespace Sakan.DAL
             services.AddScoped<IHostPenaltyDeductionRepository, HostPenaltyDeductionRepository>();
             services.AddScoped<IDisputeResolutionReadRepository, DisputeResolutionReadRepository>();
 
+            services.AddScoped<IFinanceBookingRepository, FinanceBookingRepository>();
+
             // ----- M5 (add your repos here) -----
 
             services.AddScoped<IDisputeRepository, DisputeRepository>();
