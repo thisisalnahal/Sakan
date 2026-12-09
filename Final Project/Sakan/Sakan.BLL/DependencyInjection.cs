@@ -4,7 +4,7 @@ using Sakan.BLL.Service.Implementation;
 
 
 
-namespace Sakan.BLL
+namespace Sakan.BLL 
 {
     public static class DependencyInjection
     {

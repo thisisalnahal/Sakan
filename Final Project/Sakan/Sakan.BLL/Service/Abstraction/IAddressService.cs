@@ -1,16 +1,16 @@
-﻿using Sakan.BLL.ModelVM.Profiles;
+﻿
+using Sakan.BLL.ModelVM.Properties; 
 
 
 
 
-namespace Sakan.BLL.Service.Abstraction  
+namespace Sakan.BLL.Service.Abstraction;  
+
+
+public interface IAddressService
 {
     
-    public interface IAddressService
-    {
-        
-      
-        (bool Success, string Message, ExactAddressVM? Data) GetExactAddress(int propertyId); 
-    }
+  
+    (bool Success, string Message, ExactAddressVM? Data) GetExactAddress(int propertyId); 
 }
 
