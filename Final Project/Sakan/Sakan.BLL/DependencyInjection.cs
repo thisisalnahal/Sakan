@@ -46,6 +46,17 @@ namespace Sakan.BLL
             services.AddScoped<IResolutionFinanceService, ResolutionFinanceService>();
             services.AddScoped<IFinanceStatsService, FinanceStatsService>();
 
+            services.AddScoped<IPaymentService, PaymentService>();
+            services.AddScoped<IHostPenaltyService, HostPenaltyService>();
+            services.AddScoped<IHostEarningsService, HostEarningsService>();
+            services.AddScoped<IBookingPaymentsService, BookingPaymentsService>();
+
+                    // The hosted service resolves each task by its concrete type, so register both
+            services.AddScoped<ReleasePayoutsTask>();
+            services.AddScoped<IMaintenanceTask, ReleasePayoutsTask>();
+            services.AddScoped<ReleaseDepositsTask>();
+            services.AddScoped<IMaintenanceTask, ReleaseDepositsTask>();
+
             // ----- M5 (add your services here) -----
             services.AddScoped<IDisputeService, DisputeService>();
             services.AddScoped<IResolutionService, ResolutionService>();

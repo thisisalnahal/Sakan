@@ -6,6 +6,6 @@ namespace Sakan.BLL.Service.Abstraction
     {
         Task<PayoutIndexVM> GetIndexAsync(string? status, string? type, string? hostQuery, int page);
         Task<PayoutDetailsVM?> GetDetailsAsync(int id);
-        Task<(bool Success, string Message)> ReleaseAsync(int id, string adminId);
+        Task<(bool Success, string Message)> ReleaseAsync(int id, string? adminId);
     }
 }

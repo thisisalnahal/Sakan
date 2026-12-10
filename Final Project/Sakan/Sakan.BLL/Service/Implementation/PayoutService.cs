@@ -64,13 +64,14 @@ namespace Sakan.BLL.Service.Implementation
             };
         }
 
-        public async Task<(bool Success, string Message)> ReleaseAsync(int id, string adminId)
+        public async Task<(bool Success, string Message)> ReleaseAsync(int id, string? adminId)
         {
             try
             {
                 var payout = await _payouts.GetByIdAsync(id);
                 if (payout is null) return (false, "Payout not found.");
                 if (payout.Status == PayoutStatus.Paid) return (true, "This payout was already released.");
+
 
                 var hasDispute = await _disputes.HasOpenDisputeAsync(payout.BookingId);
                 var blocker = ReleaseBlocker(payout, hasDispute, DateTime.UtcNow);
@@ -116,8 +117,10 @@ namespace Sakan.BLL.Service.Implementation
 
                 await _payouts.SaveChangesAsync();
 
-                _audit.Log(adminId, "ReleasePayout", nameof(HostPayout), payout.Id.ToString(),
-                    $"Net {payout.NetAmount:0.00}, commission {payout.CommissionAmount:0.00}, penalties {totalDeduction:0.00}");
+                if (adminId is not null)
+                    _audit.Log(adminId, "ReleasePayout", nameof(HostPayout), payout.Id.ToString(),
+                        $"Net {payout.NetAmount:0.00}, commission {payout.CommissionAmount:0.00}, penalties {totalDeduction:0.00}");
+
                 return (true, $"Payout released. Net amount: {payout.NetAmount.ToMoney(payout.Currency)}.");
             }
             catch (DbUpdateException)
@@ -130,7 +133,7 @@ namespace Sakan.BLL.Service.Implementation
             }
         }
 
-        private Task AddTx(HostPayout payout, TransactionType type, decimal amount, string suffix, string adminId, DateTime now) =>
+        private Task AddTx(HostPayout payout, TransactionType type, decimal amount, string suffix, string? adminId, DateTime now) =>
             _txs.AddAsync(new FinancialTransaction
             {
                 TransactionType = type,
@@ -138,7 +141,7 @@ namespace Sakan.BLL.Service.Implementation
                 Currency = payout.Currency,
                 Status = TransactionStatus.Completed,
                 IdempotencyKey = $"payout:{payout.Id}:{suffix}",
-                Reason = "Manual payout release",
+                Reason = adminId is null ? "Automatic payout release" : "Manual payout release",
                 CreatedAt = now,
                 CompletedAt = now,
                 BookingId = payout.BookingId,
