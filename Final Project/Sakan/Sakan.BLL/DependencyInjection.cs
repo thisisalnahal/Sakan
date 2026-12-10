@@ -62,6 +62,8 @@ namespace Sakan.BLL
             services.AddScoped<IResolutionService, ResolutionService>();
             services.AddScoped<IReviewService, ReviewService>();
             services.AddScoped<ITrustStatsService, TrustStatsService>();
+            services.AddScoped<IConversationService, ConversationService>();
+            services.AddScoped<IReviewQueryService, ReviewQueryService>();
 
             return services;
         }
