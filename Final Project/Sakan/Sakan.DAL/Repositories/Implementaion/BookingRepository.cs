@@ -159,6 +159,19 @@ namespace Sakan.DAL.Repositories.Implementaion
                 return (false, "Database error: " + ex.Message);
             }
         }
+
+        public (bool Success, string Message) LockRentalUnit(int rentalUnitId)
+        {
+            try
+            {
+                _db.Database.ExecuteSqlRaw("SELECT 1 FROM RentalUnits WITH (UPDLOCK, HOLDLOCK) WHERE Id = {0}", rentalUnitId);
+                return (true, "");
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message);
+            }
+        }
         public (bool Success, string Message) Add(Booking booking)
         {
             try
