@@ -51,6 +51,7 @@ namespace Sakan.DAL
             services.AddScoped<IBookingRepository, BookingRepository>();
             services.AddScoped<IListingRepository, ListingRepository>();
 
+
             // ----- M4 (add your repos here) -----
             services.AddScoped<IFinancialTransactionRepository, FinancialTransactionRepository>();
             services.AddScoped<IPaymentAuthorizationRepository, PaymentAuthorizationRepository>();

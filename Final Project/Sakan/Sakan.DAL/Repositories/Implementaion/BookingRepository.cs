@@ -117,6 +117,48 @@ namespace Sakan.DAL.Repositories.Implementaion
             }
         }
 
+        public (bool Success, string Message) ChangeStatus(int bookingId, BookingStatus expectedOld, BookingStatus newStatus, string? changedById, string? reason, DateTime nowUtc)
+        {
+            try
+            {
+                var booking = _db.Set<Booking>().FirstOrDefault(b => b.Id == bookingId);
+                if (booking == null)
+                    return (false, "Booking not found.");
+
+                if (booking.Status != expectedOld)
+                    return (false, "Booking status has changed. Please refresh and try again.");
+
+                booking.Status = newStatus;
+
+                if (newStatus == BookingStatus.Confirmed)
+                    booking.ConfirmedAt = nowUtc;
+
+                if (newStatus == BookingStatus.Cancelled)
+                {
+                    booking.CancelledAt = nowUtc;
+                    booking.CancelledById = changedById;
+                }
+
+                _db.Set<BookingStatusHistory>().Add(new BookingStatusHistory
+                {
+                    BookingId = booking.Id,
+                    OldStatus = expectedOld,
+                    NewStatus = newStatus,
+                    ChangedById = changedById,
+                    Reason = reason,
+                    ChangedAt = nowUtc
+                });
+
+                _db.SaveChanges();
+                _db.ChangeTracker.Clear();
+                return (true, "Status updated.");
+            }
+            catch (Exception ex)
+            {
+                _db.ChangeTracker.Clear();
+                return (false, "Database error: " + ex.Message);
+            }
+        }
         public (bool Success, string Message) Add(Booking booking)
         {
             try
