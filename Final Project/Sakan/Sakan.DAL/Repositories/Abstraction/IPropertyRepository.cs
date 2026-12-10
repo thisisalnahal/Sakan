@@ -12,6 +12,7 @@ namespace Sakan.DAL.Repositories.Abstraction
         int CountUnits();
 
         (bool HasError, string? Error) SetActive(int id, bool isActive);
+        PropertyAddress? GetAddress(int propertyId); 
     }
 }
 

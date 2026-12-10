@@ -77,6 +77,12 @@ namespace Sakan.DAL.Repositories.Implementaion
         {
             return _db.RentalUnits.Count();
         }
+        public PropertyAddress? GetAddress(int propertyId)
+        {
+            return _db.Set<PropertyAddress>() 
+            .AsNoTracking()
+            .FirstOrDefault(a => a.PropertyId == propertyId);
+        } 
 
         public (bool HasError, string? Error) SetActive(int id, bool isActive)
         {

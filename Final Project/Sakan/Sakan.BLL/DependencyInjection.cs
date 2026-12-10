@@ -4,7 +4,7 @@ using Sakan.BLL.Service.Implementation;
 
 
 
-namespace Sakan.BLL
+namespace Sakan.BLL 
 {
     public static class DependencyInjection
     {
@@ -25,6 +25,8 @@ namespace Sakan.BLL
             services.AddScoped<ICancellationPolicyService, CancellationPolicyService>();
             services.AddScoped<IPropertyService, PropertyService>();
             services.AddScoped<IPropertiesStatsService, PropertiesStatsService>();
+            services.AddScoped<IRefundRuleService, RefundRuleService>();
+            services.AddScoped<IAddressService, AddressService>(); 
 
             // ----- M3 (add your services here) -----
             services.AddScoped<IBlockService, BlockService>();
