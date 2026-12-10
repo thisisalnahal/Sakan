@@ -1,0 +1,152 @@
+﻿@*  *@
+@using Sakan.BLL.ModelVM.Explore
+@model ExploreVM
+@{
+    ViewData["Title"] = "Explore";
+}
+
+<partial name="_PageHeader" model="@("Explore places to stay")" />
+
+@if (!string.IsNullOrWhiteSpace(Model.Notice))
+{
+    <div class="alert alert-warning">@Model.Notice</div>
+}
+
+<form method="get" class="card card-body mb-4">
+    <div class="row g-3">
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="Governorate">Governorate</label>
+            <select id="Governorate" name="Governorate" class="form-select">
+                <option value="">All</option>
+                @foreach (var g in Model.Governorates)
+                {
+                    <option value="@g" selected="@(Model.Filter.Governorate == g)">@g</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="City">City</label>
+            <input id="City" name="City" value="@Model.Filter.City" class="form-control" />
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="PropertyType">Property type</label>
+            <select id="PropertyType" name="PropertyType" class="form-select">
+                <option value="">All</option>
+                @foreach (var t in Model.PropertyTypes)
+                {
+                    <option value="@t" selected="@(Model.Filter.PropertyType == t)">@t</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="UnitType">Unit type</label>
+            <select id="UnitType" name="UnitType" class="form-select">
+                <option value="">All</option>
+                @foreach (var t in Model.UnitTypes)
+                {
+                    <option value="@t" selected="@(Model.Filter.UnitType == t)">@t</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="CheckIn">Check-in</label>
+            <input id="CheckIn" name="CheckIn" type="date" value="@Model.Filter.CheckIn?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="Checkout">Check-out</label>
+            <input id="Checkout" name="Checkout" type="date" value="@Model.Filter.Checkout?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="Guests">Guests</label>
+            <input id="Guests" name="Guests" type="number" min="1" value="@Model.Filter.Guests" class="form-control" />
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="Gender">Gender</label>
+            <select id="Gender" name="Gender" class="form-select">
+                <option value="">Any</option>
+                @foreach (var g in Model.Genders)
+                {
+                    <option value="@g" selected="@(Model.Filter.Gender == g)">@(g == "FemaleOnly" ? "Women only" : "Men only")</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="Period">Price per</label>
+            <select id="Period" name="Period" class="form-select">
+                <option value="">Any</option>
+                @foreach (var p in Model.Periods)
+                {
+                    <option value="@p" selected="@(Model.Filter.Period == p)">@p</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="MinPrice">Min price</label>
+            <input id="MinPrice" name="MinPrice" type="number" min="0" step="0.01" value="@Model.Filter.MinPrice" class="form-control" />
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="MaxPrice">Max price</label>
+            <input id="MaxPrice" name="MaxPrice" type="number" min="0" step="0.01" value="@Model.Filter.MaxPrice" class="form-control" />
+        </div>
+
+        <div class="col-12">
+            <div class="form-text">A price range needs a "Price per" period.</div>
+        </div>
+
+        <div class="col-12">
+            <details>
+                <summary class="fw-semibold">Amenities</summary>
+                <div class="row g-2 mt-1">
+                    @foreach (var a in Model.Amenities)
+                    {
+                        <div class="col-6 col-md-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="AmenityIds" value="@a.Id" id="am-@a.Id"
+                                       checked="@Model.Filter.AmenityIds.Contains(a.Id)" />
+                                <label class="form-check-label" for="am-@a.Id">@a.Name</label>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </details>
+        </div>
+
+        <div class="col-12 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Search</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Reset</a>
+        </div>
+    </div>
+</form>
+
+@if (!Model.Items.Any())
+{
+    <partial name="_EmptyState" model="@("No places match your search.")" />
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var item in Model.Items)
+        {
+            <div class="col-12 col-sm-6 col-lg-4">
+                <a asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none text-reset d-block h-100">
+                    <partial name="_ListingCard" model="item" />
+                </a>
+            </div>
+        }
+    </div>
+
+    <div class="mt-4">
+        <partial name="_Pagination" model="Model.Paging" />
+    </div>
+}
+
