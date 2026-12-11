@@ -1,0 +1,34 @@
+@model List<ConversationCardVM>
+@{
+    ViewData["Title"] = "Messages";
+}
+
+<h1 class="h4 mb-3">Messages</h1>
+
+@if (!Model.Any())
+{
+    <partial name="_EmptyState" model='"No conversations yet."' />
+}
+else
+{
+    <div class="list-group">
+        @foreach (var item in Model)
+        {
+            <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-start"
+               asp-controller="Messages" asp-action="Thread" asp-route-id="@item.BookingId">
+                <div class="me-3">
+                    <div class="fw-semibold">@item.OtherPartyName</div>
+                    <div class="small text-muted">@item.ListingTitle</div>
+                    <div class="small text-truncate">@item.LastMessage</div>
+                </div>
+                <div class="text-end">
+                    <div class="small text-muted">@EgyptTime.Format(item.LastMessageAt)</div>
+                    @if (item.UnreadCount > 0)
+                    {
+                        <span class="badge bg-primary">@item.UnreadCount</span>
+                    }
+                </div>
+            </a>
+        }
+    </div>
+}
