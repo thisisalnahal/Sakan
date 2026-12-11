@@ -1,73 +1,191 @@
-using Microsoft.EntityFrameworkCore;
+
+using Sakan.BLL.Helper;
+using Sakan.BLL.ModelVM;
+using Sakan.BLL.ModelVM.Explore;
 using Sakan.BLL.ModelVM.Listings;
 using Sakan.BLL.Service.Abstraction;
-using Sakan.DAL.DataBase;
-using Sakan.DAL.Enums.Listing;
+using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.ListingPrice;
+using Sakan.DAL.Enums.Property;
+using Sakan.DAL.Enums.RentalUnit;
+using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
 {
-    internal class ExploreService : IExploreService
+    public class ExploreService : IExploreService
     {
-        private readonly ApplicationDbContext _db;
+        private const int PageSize = 12;
+        private const int DateModeLimit = 200;
+        private readonly IExploreRepository _repo;
+        private readonly IPropertyRepository _properties;
+        private readonly IAmenityRepository _amenities;
+        private readonly IAvailabilityService _availability;
         private readonly IReviewQueryService _reviews;
 
-        public ExploreService(ApplicationDbContext db, IReviewQueryService reviews)
+        public ExploreService(
+            IExploreRepository repo,
+            IPropertyRepository properties,
+            IAmenityRepository amenities,
+            IAvailabilityService availability,
+            IReviewQueryService reviews)
         {
-            _db = db;
+            _repo = repo;
+            _properties = properties;
+            _amenities = amenities;
+            _availability = availability;
             _reviews = reviews;
         }
 
-        public async Task<(bool Success, string Message, List<ListingCardVM> Data)> GetFeatured(int count)
+        public async Task<(bool Success, string Message, ExploreVM? Data)> Search(ExploreFilterVM filter)
         {
-            if (count < 1)
-                return (false, "Count must be greater than zero.", new List<ListingCardVM>());
-
             try
             {
-                var listings = await _db.Listings
-                    .AsNoTracking()
-                    .Include(l => l.RentalUnit)
-                        .ThenInclude(u => u.Property)
-                            .ThenInclude(p => p.PropertyAddress)
-                    .Include(l => l.Prices)
-                    .Include(l => l.Images)
-                    .Where(l => l.Status == ListingStatus.Published
-                        && l.RentalUnit.IsActive
-                        && l.RentalUnit.Property.IsActive)
-                    .OrderByDescending(l => l.PublishedAt)
-                    .ThenByDescending(l => l.CreatedAt)
-                    .Take(Math.Min(count, 12))
-                    .ToListAsync();
+                var page = filter.Page < 1 ? 1 : filter.Page;
+                filter.Page = page;
+                var criteria = ToCriteria(filter);
+                string? notice = null;
+                List<ExploreRow> rows;
+                int total;
+                var bothDates = filter.CheckIn.HasValue && filter.Checkout.HasValue;
+                var validDates = bothDates && filter.Checkout!.Value.Date > filter.CheckIn!.Value.Date;
+                if (bothDates && !validDates)
+                    notice = "Check-out must be after check-in, so the dates were ignored.";
 
-                var cards = new List<ListingCardVM>();
-                foreach (var listing in listings)
+                if (validDates)
                 {
-                    var rating = await _reviews.GetListingRating(listing.Id);
-                    var address = listing.RentalUnit.Property.PropertyAddress;
-                    var location = address == null
-                        ? "Egypt"
-                        : string.Join(", ", new[] { address.City, address.Governorate }
-                            .Where(x => !string.IsNullOrWhiteSpace(x))
-                            .Distinct());
-
-                    cards.Add(new ListingCardVM
+                    var fromUtc = EgyptTime.ToUtc(filter.CheckIn!.Value.Date);
+                    var toUtc = EgyptTime.ToUtc(filter.Checkout!.Value.Date);
+                    var available = new List<ExploreRow>();
+                    var couldNotVerify = false;
+                    foreach (var row in _repo.SearchTop(criteria, DateModeLimit))
                     {
-                        Id = listing.Id,
-                        Title = listing.Title,
-                        Location = location,
-                        ImageUrl = $"/ListingImages/Get/{listing.Id}",
-                        Price = listing.Prices.Count == 0 ? 0 : listing.Prices.Min(p => p.Price),
-                        Currency = listing.Currency,
-                        Rating = rating.Success && rating.Data != null ? rating.Data : new Sakan.BLL.ModelVM.RatingVM()
-                    });
+                        var check = await _availability.IsAvailable(row.RentalUnitId, fromUtc, toUtc);
+                        if (!check.Success)
+                        {
+                            couldNotVerify = true;
+                            available.Add(row);
+                        }
+                        else if (check.Data)
+                        {
+                            available.Add(row);
+                        }
+                    }
+
+                    if (couldNotVerify)
+                        notice = "Availability could not be verified for some results.";
+
+                    total = available.Count;
+                    rows = available.Skip((page - 1) * PageSize).Take(PageSize).ToList();
+                }
+                else
+                {
+                    (rows, total) = _repo.Search(criteria, (page - 1) * PageSize, PageSize);
                 }
 
-                return (true, "", cards);
+                var vm = new ExploreVM
+                {
+                    Filter = filter,
+                    Notice = notice,
+                    Items = await ToCards(rows),
+                    Paging = new PagingInfo { Page = page, PageSize = PageSize, TotalCount = total },
+                    Governorates = _properties.GetGovernorates(),
+                    PropertyTypes = Enum.GetNames<PropertyType>().ToList(),
+                    UnitTypes = Enum.GetNames<UnitType>().ToList(),
+                    Genders = Enum.GetNames<GenderPreference>().ToList(),
+                    Periods = Enum.GetNames<PricingPeriod>().ToList(),
+                    Amenities = _amenities.GetPaged(null, true, 1, 200).Items
+                        .Select(a => new AmenityOptionVM
+                        {
+                            Id = a.Id,
+                            Name = a.Name,
+                            Category = a.Category,
+                            Icon = a.Icon
+                        }).ToList()
+                };
+
+                return (true, string.Empty, vm);
             }
             catch (Exception ex)
             {
-                return (false, "Could not load featured listings: " + ex.Message, new List<ListingCardVM>());
+                return (false, ex.Message, null);
             }
+        }
+
+        public async Task<(bool Success, string Message, List<ListingCardVM>? Data)> GetFeatured(int count)
+        {
+            try
+            {
+                if (count < 1) count = 6;
+                var rows = _repo.GetFeatured(count);
+                return (true, string.Empty, await ToCards(rows));
+            }
+            catch (Exception ex)
+            {
+                return (false, ex.Message, null);
+            }
+        }
+
+        private static ExploreFilter ToCriteria(ExploreFilterVM f)
+        {
+            return new ExploreFilter
+            {
+                Governorate = Clean(f.Governorate),
+                City = Clean(f.City),
+                PropertyType = ParseEnum<PropertyType>(f.PropertyType),
+                UnitType = ParseEnum<UnitType>(f.UnitType),
+                Guests = f.Guests > 0 ? f.Guests : (int?)null,
+                AmenityIds = f.AmenityIds ?? new List<int>(),
+                Gender = ParseEnum<GenderPreference>(f.Gender),
+                Period = ParseEnum<PricingPeriod>(f.Period),
+                MinPrice = f.MinPrice,
+                MaxPrice = f.MaxPrice
+            };
+        }
+
+        private static string? Clean(string? value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+
+        private static T? ParseEnum<T>(string? value) where T : struct, Enum
+        {
+            if (!string.IsNullOrWhiteSpace(value) && Enum.TryParse<T>(value, true, out var parsed) && Enum.IsDefined(parsed))
+                return parsed;
+            return null;
+        }
+
+        private async Task<List<ListingCardVM>> ToCards(List<ExploreRow> rows)
+        {
+            var cards = new List<ListingCardVM>();
+            foreach (var row in rows)
+            {
+                var rating = await _reviews.GetListingRating(row.ListingId);
+                cards.Add(new ListingCardVM
+                {
+                    Id = row.ListingId,
+                    Title = row.Title,
+                    Location = BuildLocation(row),
+                    ImageUrl = row.PrimaryImageId.HasValue ? $"/ListingImages/Get/{row.PrimaryImageId.Value}" : string.Empty,
+                    Price = row.FromPrice ?? 0m,
+                    Currency = row.Currency,
+                    Rating = rating.Data ?? new RatingVM()
+                });
+            }
+
+            return cards;
+        }
+
+        // Area only (district, city, governorate) never the street, building or apartment.
+        private static string BuildLocation(ExploreRow row)
+        {
+            var area = new[] { row.District, row.City, row.Governorate }
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct()
+                .ToList();
+            var text = string.Join(", ", area);
+            if (row.GenderPreference == GenderPreference.FemaleOnly) text += " · Women only";
+            if (row.GenderPreference == GenderPreference.MaleOnly) text += " · Men only";
+            return text;
         }
     }
 }
