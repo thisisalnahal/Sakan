@@ -38,6 +38,7 @@ namespace Sakan.BLL
             services.AddScoped<IAvailabilityService, AvailabilityService>();
             services.AddScoped<IBookingCommandService, BookingCommandService>();
             services.AddScoped<ITripsService, TripsService>();
+            services.AddScoped<BookingStateMachine>();
 
             // ----- M4 (add your services here) 
 
