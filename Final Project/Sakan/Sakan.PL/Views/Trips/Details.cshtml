@@ -4,66 +4,70 @@
     ViewData["Title"] = "Trip #" + b.Id;
 }
 
-<div class="container py-4" style="max-width: 720px;">
-    <a asp-action="Index" class="small">&larr; My trips</a>
-    <h1 class="h4 mt-2 mb-1">@b.ListingTitle</h1>
-    <div class="mb-3"><partial name="_StatusBadge" model="b.Status.ToString()" /></div>
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+            <a asp-action="Index" class="small">&larr; My trips</a>
+            <h1 class="h4 mt-2 mb-1">@b.ListingTitle</h1>
+            <div class="mb-3"><partial name="_StatusBadge" model="b.Status.ToString()" /></div>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <div class="d-flex justify-content-between mb-2">
-                <span>Check-in</span><strong>@b.CheckIn.ToString("ddd d MMM yyyy HH:mm")</strong>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Check-in</span><strong>@b.CheckIn.ToString("ddd d MMM yyyy HH:mm")</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Check-out</span><strong>@b.CheckOut.ToString("ddd d MMM yyyy HH:mm")</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Guests</span><strong>@b.NumberOfGuests</strong>
+                    </div>
+                </div>
             </div>
-            <div class="d-flex justify-content-between mb-2">
-                <span>Check-out</span><strong>@b.CheckOut.ToString("ddd d MMM yyyy HH:mm")</strong>
+
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Rental</span><span>@MoneyFormat.Egp(b.RentalAmount, b.Currency)</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Security deposit</span><span>@MoneyFormat.Egp(b.SecurityDepositAmount, b.Currency)</span>
+                    </div>
+                    <hr />
+                    <div class="d-flex justify-content-between">
+                        <strong>Total</strong><strong>@MoneyFormat.Egp(b.TotalAmount, b.Currency)</strong>
+                    </div>
+                </div>
             </div>
-            <div class="d-flex justify-content-between">
-                <span>Guests</span><strong>@b.NumberOfGuests</strong>
+
+            @if (b.Status == Sakan.DAL.Enums.Booking.BookingStatus.Pending && b.ExpiresAt.HasValue)
+            {
+                <div class="alert alert-info">The host must respond before @EgyptTime.Format(b.ExpiresAt.Value).</div>
+            }
+
+            <h2 class="h6">History</h2>
+            <ul class="list-group mb-3">
+                @foreach (var h in b.History)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>@(h.OldStatus?.ToString() ?? "New") &rarr; @h.NewStatus @(h.Reason != null ? "(" + h.Reason + ")" : "")</span>
+                        <span class="sk-muted small">@EgyptTime.Format(h.ChangedAt)</span>
+                    </li>
+                }
+            </ul>
+
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-secondary" asp-controller="Payments" asp-action="ForBooking" asp-route-bookingId="@b.Id">Payments</a>
+
+                @if (Model.CanCancel)
+                {
+                    <form asp-action="Cancel" asp-route-id="@b.Id" method="post"
+                          data-sk-confirm="Cancel this booking? Refund: @Model.RefundPercentage.ToString("0.##")% of the rental amount.">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger">Cancel booking</button>
+                    </form>
+                }
             </div>
         </div>
-    </div>
-
-    <div class="card mb-3">
-        <div class="card-body">
-            <div class="d-flex justify-content-between mb-2">
-                <span>Rental</span><span>@MoneyFormat.Egp(b.RentalAmount, b.Currency)</span>
-            </div>
-            <div class="d-flex justify-content-between mb-2">
-                <span>Security deposit</span><span>@MoneyFormat.Egp(b.SecurityDepositAmount, b.Currency)</span>
-            </div>
-            <hr />
-            <div class="d-flex justify-content-between">
-                <strong>Total</strong><strong>@MoneyFormat.Egp(b.TotalAmount, b.Currency)</strong>
-            </div>
-        </div>
-    </div>
-
-    @if (b.Status == Sakan.DAL.Enums.Booking.BookingStatus.Pending && b.ExpiresAt.HasValue)
-    {
-        <div class="alert alert-info">The host must respond before @EgyptTime.Format(b.ExpiresAt.Value).</div>
-    }
-
-    <h2 class="h6">History</h2>
-    <ul class="list-group mb-3">
-        @foreach (var h in b.History)
-        {
-            <li class="list-group-item d-flex justify-content-between">
-                <span>@(h.OldStatus?.ToString() ?? "New") &rarr; @h.NewStatus @(h.Reason != null ? "(" + h.Reason + ")" : "")</span>
-                <span class="sk-muted small">@EgyptTime.Format(h.ChangedAt)</span>
-            </li>
-        }
-    </ul>
-
-    <div class="d-flex gap-2">
-        <a class="btn btn-outline-secondary" asp-controller="Payments" asp-action="ForBooking" asp-route-bookingId="@b.Id">Payments</a>
-
-        @if (Model.CanCancel)
-        {
-            <form asp-action="Cancel" asp-route-id="@b.Id" method="post"
-                  onsubmit="return confirm('Cancel this booking? Refund: @Model.RefundPercentage.ToString("0.##")% of the rental amount.');">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-outline-danger">Cancel booking</button>
-            </form>
-        }
     </div>
 </div>

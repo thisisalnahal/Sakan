@@ -5,74 +5,78 @@
     var nights = (Model.Form.CheckOutDate.Date - Model.Form.CheckInDate.Date).Days;
 }
 
-<div class="container py-4" style="max-width: 640px;">
-    <partial name="_PageHeader" model='"Review and book"' />
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-7">
+            <partial name="_PageHeader" model='"Review and book"' />
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <h2 class="h5 mb-2">@Model.ListingTitle</h2>
-            <div class="sk-muted">
-                @Model.Form.CheckInDate.ToString("ddd d MMM yyyy") &rarr; @Model.Form.CheckOutDate.ToString("ddd d MMM yyyy")
-                (@nights nights) &middot; @Model.Form.NumberOfGuests guest(s)
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h5 mb-2">@Model.ListingTitle</h2>
+                    <div class="sk-muted">
+                        @Model.Form.CheckInDate.ToString("ddd d MMM yyyy") &rarr; @Model.Form.CheckOutDate.ToString("ddd d MMM yyyy")
+                        (@nights nights) &middot; @Model.Form.NumberOfGuests guest(s)
+                    </div>
+                </div>
             </div>
+
+            @if (Model.QuoteError != null)
+            {
+                <div class="alert alert-warning">@Model.QuoteError</div>
+                <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">Back</a>
+            }
+            else if (Model.Quote != null)
+            {
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h3 class="h6 mb-3">Price details</h3>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Rental (@Model.Quote.Nights nights)</span>
+                            <partial name="_Price" model="Model.Quote.BaseAmount" />
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Security deposit (refundable)</span>
+                            <partial name="_Price" model="Model.Quote.SecurityDepositAmount" />
+                        </div>
+                        <hr />
+                        <div class="d-flex justify-content-between">
+                            <strong>Total to authorize</strong>
+                            <partial name="_Price" model="Model.Quote.TotalAmount" />
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.RequiresHostApproval)
+                {
+                    <div class="alert alert-info">The host has 24 hours to accept your request. You are only charged after acceptance.</div>
+                }
+                else
+                {
+                    <div class="alert alert-success">Instant booking: your stay is confirmed right away.</div>
+                }
+
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ListingId" value="@Model.Form.ListingId" />
+                    <input type="hidden" name="CheckInDate" value="@Model.Form.CheckInDate.ToString("yyyy-MM-dd")" />
+                    <input type="hidden" name="CheckOutDate" value="@Model.Form.CheckOutDate.ToString("yyyy-MM-dd")" />
+                    <input type="hidden" name="NumberOfGuests" value="@Model.Form.NumberOfGuests" />
+
+                    @if (Model.HasDefaultPaymentMethod)
+                    {
+                        <input type="hidden" name="PaymentMethodId" value="@Model.Form.PaymentMethodId" />
+                    }
+                    else
+                    {
+                        <div class="mb-3">
+                            <label class="form-label">Payment method id (temporary until the payment methods page is ready)</label>
+                            <input type="number" class="form-control" name="PaymentMethodId" min="1" required />
+                        </div>
+                    }
+
+                    <button type="submit" class="btn btn-dark w-100">Confirm booking</button>
+                </form>
+            }
         </div>
     </div>
-
-    @if (Model.QuoteError != null)
-    {
-        <div class="alert alert-warning">@Model.QuoteError</div>
-        <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">Back</a>
-    }
-    else if (Model.Quote != null)
-    {
-        <div class="card mb-3">
-            <div class="card-body">
-                <h3 class="h6 mb-3">Price details</h3>
-                <div class="d-flex justify-content-between mb-2">
-                    <span>Rental (@Model.Quote.Nights nights)</span>
-                    <partial name="_Price" model="Model.Quote.BaseAmount" />
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                    <span>Security deposit (refundable)</span>
-                    <partial name="_Price" model="Model.Quote.SecurityDepositAmount" />
-                </div>
-                <hr />
-                <div class="d-flex justify-content-between">
-                    <strong>Total to authorize</strong>
-                    <partial name="_Price" model="Model.Quote.TotalAmount" />
-                </div>
-            </div>
-        </div>
-
-        @if (Model.RequiresHostApproval)
-        {
-            <div class="alert alert-info">The host has 24 hours to accept your request. You are only charged after acceptance.</div>
-        }
-        else
-        {
-            <div class="alert alert-success">Instant booking: your stay is confirmed right away.</div>
-        }
-
-        <form asp-action="Create" method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="ListingId" value="@Model.Form.ListingId" />
-            <input type="hidden" name="CheckInDate" value="@Model.Form.CheckInDate.ToString("yyyy-MM-dd")" />
-            <input type="hidden" name="CheckOutDate" value="@Model.Form.CheckOutDate.ToString("yyyy-MM-dd")" />
-            <input type="hidden" name="NumberOfGuests" value="@Model.Form.NumberOfGuests" />
-
-            @if (Model.HasDefaultPaymentMethod)
-            {
-                <input type="hidden" name="PaymentMethodId" value="@Model.Form.PaymentMethodId" />
-            }
-            else
-            {
-                <div class="mb-3">
-                    <label class="form-label">Payment method id (temporary until the payment methods page is ready)</label>
-                    <input type="number" class="form-control" name="PaymentMethodId" min="1" required />
-                </div>
-            }
-
-            <button type="submit" class="btn btn-dark w-100">Confirm booking</button>
-        </form>
-    }
 </div>
