@@ -94,7 +94,7 @@ namespace Sakan.BLL.Service.Implementation
 
             if (vm.CanCancel)
             {
-                var refund = GetRefundPercentage(b.Status, b.CancellationPolicyId, b.CheckIn);
+                var refund = GetRefundPercentage(b.CancellationPolicyId, b.CheckIn);
                 vm.RefundPercentage = refund.Success ? refund.Percentage : 0;
             }
 
@@ -112,7 +112,7 @@ namespace Sakan.BLL.Service.Implementation
             if (!IsCancellable(booking.Status, booking.CheckIn))
                 return (false, "This booking can no longer be cancelled.");
 
-            var refund = GetRefundPercentage(booking.Status, booking.CancellationPolicyId, booking.CheckIn);
+            var refund = GetRefundPercentage(booking.CancellationPolicyId, booking.CheckIn);
             if (!refund.Success)
                 return (false, refund.Message);
 
@@ -143,18 +143,15 @@ namespace Sakan.BLL.Service.Implementation
             }
         }
 
+        // The guest can cancel only a Confirmed booking before check-in.
+        // A Pending booking is not cancelled by the guest: the host answers or it expires.
         private static bool IsCancellable(BookingStatus status, DateTime checkInUtc)
         {
-            return (status == BookingStatus.Pending || status == BookingStatus.Confirmed)
-                   && checkInUtc > DateTime.UtcNow;
+            return status == BookingStatus.Confirmed && checkInUtc > DateTime.UtcNow;
         }
 
-        private (bool Success, string Message, decimal Percentage) GetRefundPercentage(BookingStatus status, int policyId, DateTime checkInUtc)
+        private (bool Success, string Message, decimal Percentage) GetRefundPercentage(int policyId, DateTime checkInUtc)
         {
-            // Pending: nothing was charged yet, the authorization is simply released.
-            if (status == BookingStatus.Pending)
-                return (true, "", 100m);
-
             var hours = (checkInUtc - DateTime.UtcNow).TotalHours;
             return _refundRules.GetRefundPercentage(policyId, hours);
         }

@@ -1,9 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Sakan.BLL.ModelVM.Bookings;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.Constants;
 
 namespace Sakan.PL.Controllers
 {
+    [Authorize(Roles = Roles.Guest)]
     public class BookController : UserBaseController
     {
         private readonly IBookingCommandService _commands;
