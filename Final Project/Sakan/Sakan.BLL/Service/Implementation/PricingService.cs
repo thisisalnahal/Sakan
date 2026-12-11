@@ -39,7 +39,7 @@ namespace Sakan.BLL.Service.Implementation
             if (listing.MaxStayDays.HasValue && nights > listing.MaxStayDays.Value)
                 return Result(false, $"Maximum stay is {listing.MaxStayDays} nights.", null);
 
-            var rental = PricingCalculator.CalculateRental(listing.Prices, nights);
+            var rental = PricingCalculator.CalculateRental(listing.Prices, checkInDate, checkOutDate);
             if (!rental.Success)
                 return Result(false, rental.Message, null);
 

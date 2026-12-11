@@ -5,10 +5,14 @@ namespace Sakan.BLL.Service.Implementation
 {
     internal static class PricingCalculator
     {
-        public static (bool Success, string Message, decimal Rental) CalculateRental(IEnumerable<ListingPrice> prices, int nights)
+        public static (bool Success, string Message, decimal Rental) CalculateRental(
+            IEnumerable<ListingPrice> prices, DateTime checkInDate, DateTime checkOutDate)
         {
-            if (nights <= 0)
-                return (false, "Number of nights must be greater than zero.", 0);
+            var start = checkInDate.Date;
+            var end = checkOutDate.Date;
+
+            if (end <= start)
+                return (false, "Check-out must be after check-in.", 0);
 
             var map = prices
                 .GroupBy(p => p.PricingPeriod)
@@ -17,28 +21,42 @@ namespace Sakan.BLL.Service.Implementation
             if (map.Count == 0)
                 return (false, "This listing has no prices.", 0);
 
-            decimal daily;
-            if (map.TryGetValue(PricingPeriod.Daily, out var d)) daily = d;
-            else if (map.TryGetValue(PricingPeriod.Weekly, out var w)) daily = w / 7m;
-            else if (map.TryGetValue(PricingPeriod.Monthly, out var m)) daily = m / 30m;
-            else return (false, "This listing has no usable price.", 0);
+            var units = new (PricingPeriod Period, Func<DateTime, int, DateTime> Add)[]
+            {
+                (PricingPeriod.Yearly,    (d, n) => d.AddYears(n)),
+                (PricingPeriod.Quarterly, (d, n) => d.AddMonths(3 * n)),
+                (PricingPeriod.Monthly,   (d, n) => d.AddMonths(n)),
+                (PricingPeriod.Weekly,    (d, n) => d.AddDays(7 * n)),
+                (PricingPeriod.Daily,     (d, n) => d.AddDays(n)),
+            };
 
-            var remaining = nights;
+            var cursor = start;
             decimal total = 0;
 
-            if (map.TryGetValue(PricingPeriod.Monthly, out var monthly))
+            foreach (var unit in units)
             {
-                total += (remaining / 30) * monthly;
-                remaining %= 30;
+                if (!map.TryGetValue(unit.Period, out var price))
+                    continue;
+
+                var count = 0;
+                while (unit.Add(cursor, count + 1) <= end)
+                    count++;
+
+                if (count == 0)
+                    continue;
+
+                total += count * price;
+                cursor = unit.Add(cursor, count);
             }
 
-            if (map.TryGetValue(PricingPeriod.Weekly, out var weekly))
+            if (cursor < end)
             {
-                total += (remaining / 7) * weekly;
-                remaining %= 7;
+                var left = (end - cursor).Days;
+                return (false,
+                    $"These dates cannot be priced: {left} day(s) are not covered by the price periods this listing offers.",
+                    0);
             }
 
-            total += remaining * daily;
             return (true, "", Math.Round(total, 2));
         }
     }
