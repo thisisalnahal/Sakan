@@ -4,11 +4,11 @@
     ViewData["Title"] = $"Payments - Booking #{Model.BookingId}";
 }
 
-<h1 class="h4 mb-3">Payments for booking #@Model.BookingId</h1>
+<partial name="_PageHeader" model="@($"Payments for booking #{Model.BookingId}")" />
 
 @if (!Model.Rows.Any())
 {
-    <partial name="_EmptyState" model='"No payments recorded for this booking yet."' />
+    <partial name="_EmptyState" model="@("No payments recorded for this booking yet.")" />
 }
 else
 {
