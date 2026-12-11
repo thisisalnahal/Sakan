@@ -26,7 +26,9 @@ namespace Sakan.BLL
             services.AddScoped<IPropertyService, PropertyService>();
             services.AddScoped<IPropertiesStatsService, PropertiesStatsService>();
             services.AddScoped<IRefundRuleService, RefundRuleService>();
-            services.AddScoped<IAddressService, AddressService>(); 
+            services.AddScoped<IAddressService, AddressService>();
+            services.AddScoped<IExploreService, ExploreService>();
+            services.AddScoped<IListingImageService, ListingImageService>(); 
 
             // ----- M3 (add your services here) -----
             services.AddScoped<IBlockService, BlockService>();

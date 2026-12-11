@@ -44,7 +44,8 @@ namespace Sakan.DAL
             // ----- M2 -----
             services.AddScoped<IPropertyRepository, PropertyRepository>();
             services.AddScoped<ICancellationPolicyRepository, CancellationPolicyRepository>();
-            services.AddScoped<IAmenityRepository, AmenityRepository>(); 
+            services.AddScoped<IAmenityRepository, AmenityRepository>();
+            services.AddScoped<IExploreRepository, ExploreRepository>();
 
             // ----- M3 (add your repos here) -----
             services.AddScoped<IAvailabilityBlockRepository, AvailabilityBlockRepository>();
