@@ -10,6 +10,7 @@ namespace Sakan.DAL.Repositories.Abstraction
     {
         public string? Governorate { get; set; }
         public string? City { get; set; }
+        public string? Location { get; set; }
         public PropertyType? PropertyType { get; set; }
         public UnitType? UnitType { get; set; }
         public int? Guests { get; set; }

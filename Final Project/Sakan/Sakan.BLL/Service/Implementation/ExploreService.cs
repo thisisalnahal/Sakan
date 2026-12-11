@@ -47,9 +47,11 @@ namespace Sakan.BLL.Service.Implementation
                 List<ExploreRow> rows;
                 int total;
                 var bothDates = filter.CheckIn.HasValue && filter.Checkout.HasValue;
-                var validDates = bothDates && filter.Checkout!.Value.Date > filter.CheckIn!.Value.Date;
+                var validDates = bothDates
+                    && filter.Checkout!.Value.Date > filter.CheckIn!.Value.Date
+                    && filter.CheckIn.Value.Date >= EgyptTime.ToCairo(DateTime.UtcNow).Date;
                 if (bothDates && !validDates)
-                    notice = "Check-out must be after check-in, so the dates were ignored.";
+                    notice = "Choose a future check-in and a check-out after it, so the dates were ignored.";
 
                 if (validDates)
                 {
@@ -63,7 +65,6 @@ namespace Sakan.BLL.Service.Implementation
                         if (!check.Success)
                         {
                             couldNotVerify = true;
-                            available.Add(row);
                         }
                         else if (check.Data)
                         {
@@ -72,7 +73,7 @@ namespace Sakan.BLL.Service.Implementation
                     }
 
                     if (couldNotVerify)
-                        notice = "Availability could not be verified for some results.";
+                        notice = "Availability could not be verified for every result, so only confirmed matches are shown.";
 
                     total = available.Count;
                     rows = available.Skip((page - 1) * PageSize).Take(PageSize).ToList();
@@ -131,6 +132,7 @@ namespace Sakan.BLL.Service.Implementation
             {
                 Governorate = Clean(f.Governorate),
                 City = Clean(f.City),
+                Location = Clean(f.Location),
                 PropertyType = ParseEnum<PropertyType>(f.PropertyType),
                 UnitType = ParseEnum<UnitType>(f.UnitType),
                 Guests = f.Guests > 0 ? f.Guests : (int?)null,

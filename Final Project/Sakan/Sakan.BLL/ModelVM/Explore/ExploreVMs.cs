@@ -8,6 +8,7 @@ namespace Sakan.BLL.ModelVM.Explore
     {
         public string? Governorate { get; set; }
         public string? City { get; set; }
+        public string? Location { get; set; }
         public string? PropertyType { get; set; }
         public string? UnitType { get; set; }
         public int? Guests { get; set; }

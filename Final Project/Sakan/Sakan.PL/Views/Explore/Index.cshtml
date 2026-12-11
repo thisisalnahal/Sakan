@@ -100,6 +100,10 @@
         </div>
 
         <div class="col-12">
+            @if (!string.IsNullOrWhiteSpace(Model.Filter.Location))
+            {
+                <input type="hidden" name="Location" value="@Model.Filter.Location" />
+            }
             <div class="form-text">A price range needs a "Price per" period.</div>
         </div>
 
@@ -138,9 +142,7 @@ else
         @foreach (var item in Model.Items)
         {
             <div class="col-12 col-sm-6 col-lg-4">
-                <a asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none text-reset d-block h-100">
-                    <partial name="_ListingCard" model="item" />
-                </a>
+                <partial name="_ListingCard" model="item" />
             </div>
         }
     </div>

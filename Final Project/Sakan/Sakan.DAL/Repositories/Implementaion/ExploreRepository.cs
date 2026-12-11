@@ -81,6 +81,15 @@ namespace Sakan.DAL.Repositories.Implementaion
             if (!string.IsNullOrWhiteSpace(f.City))
                 q = q.Where(x => x.A.City == f.City);
 
+            if (!string.IsNullOrWhiteSpace(f.Location))
+            {
+                var location = f.Location.Trim();
+                q = q.Where(x =>
+                    (x.A.City != null && x.A.City.Contains(location))
+                    || (x.A.Governorate != null && x.A.Governorate.Contains(location))
+                    || (x.A.District != null && x.A.District.Contains(location)));
+            }
+
             if (f.PropertyType.HasValue)
                 q = q.Where(x => x.P.PropertyType == f.PropertyType.Value);
 

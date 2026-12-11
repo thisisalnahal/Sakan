@@ -111,17 +111,3 @@
     </section>
 }
 
-@section Scripts {
-    <script>
-        (function () {
-            var checkIn = document.getElementById('checkIn');
-            var checkOut = document.getElementById('checkOut');
-            if (!checkIn || !checkOut) return;
-
-            checkIn.addEventListener('change', function () {
-                checkOut.min = checkIn.value || checkOut.min;
-                if (checkOut.value && checkOut.value <= checkIn.value) checkOut.value = '';
-            });
-        })();
-    </script>
-}
