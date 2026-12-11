@@ -1,0 +1,96 @@
+﻿@model AddPaymentMethodVM
+@using Sakan.BLL.ModelVM.Accounts
+
+@{
+    ViewData["Title"] = "Add payment method";
+    var thisYear = DateTime.UtcNow.Year;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <partial name="_PageHeader" model="@("Add a payment method")" />
+
+        <div class="alert alert-info">
+            This is a simulation. For a test card use <strong>4242 4242 4242 4242</strong> with any future date.
+            We keep only the last 4 digits. The full number is never saved.
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Create" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" autocomplete="off">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label d-block">Type</label>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" asp-for="MethodType" value="Card" id="typeCard" />
+                            <label class="form-check-label" for="typeCard">Card</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" asp-for="MethodType" value="Wallet" id="typeWallet" />
+                            <label class="form-check-label" for="typeWallet">Mobile wallet</label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Number" class="form-label" id="numberLabel">Card number</label>
+                        <input asp-for="Number" class="form-control" inputmode="numeric" placeholder="4242 4242 4242 4242" />
+                        <span asp-validation-for="Number" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-4" id="expiryGroup">
+                        <div class="col-6">
+                            <label asp-for="ExpiryMonth" class="form-label"></label>
+                            <select asp-for="ExpiryMonth" class="form-select">
+                                <option value="">MM</option>
+                                @for (var m = 1; m <= 12; m++)
+                                {
+                                    <option value="@m">@m.ToString("00")</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="ExpiryYear" class="form-label"></label>
+                            <select asp-for="ExpiryYear" class="form-select">
+                                <option value="">YYYY</option>
+                                @for (var y = thisYear; y <= thisYear + 10; y++)
+                                {
+                                    <option value="@y">@y</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Save</button>
+                        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var card = document.getElementById('typeCard');
+            var wallet = document.getElementById('typeWallet');
+            var group = document.getElementById('expiryGroup');
+            var label = document.getElementById('numberLabel');
+            var number = document.getElementById('Number');
+
+            function update() {
+                var isWallet = !!wallet?.matches(':checked');
+                group?.classList.toggle('d-none', isWallet);
+                if (label) label.textContent = isWallet ? 'Wallet mobile number' : 'Card number';
+                number?.setAttribute('placeholder', isWallet ? '01012345678' : '4242 4242 4242 4242');
+            }
+
+            card?.addEventListener('change', update);
+            wallet?.addEventListener('change', update);
+            update();
+        })();
+    </script>
+}

@@ -1,53 +1,127 @@
-﻿@using Sakan.DAL.Constants 
+﻿@using Sakan.BLL.Helper
+@using Sakan.BLL.ModelVM.Listings
+@using Sakan.DAL.Constants
 
 @{
     ViewData["Title"] = "Home";
+    var today = EgyptTime.ToCairo(DateTime.UtcNow).ToString("yyyy-MM-dd");
+    var featured = ViewData["FeaturedListings"] as List<ListingCardVM>;
 }
 
-<section class="sk-hero">
-    <span class="sk-pill">Short stays and long stays</span>
-    <h1 class="sk-hero-title">Find a place that feels like home</h1>
-    <p class="sk-hero-text">
-        Rent an apartment for a few days, or a private room for a whole academic year.
-        Verified people, protected payments and clear rules, all in one place.
-    </p>
+<section class="sk-home-hero">
+    <div class="sk-home-hero__copy">
+        <span class="sk-eyebrow"><i class="bi bi-geo-alt-fill"></i> Homes across Egypt</span>
+        <h1>Stay somewhere that feels right.</h1>
+        <p>Find apartments and private rooms for short stays, student housing, and everything in between.</p>
 
-    <div class="d-flex flex-wrap gap-2">
+        <form asp-controller="Explore" asp-action="Index" method="get" class="sk-home-search">
+            <div class="sk-home-search__field sk-home-search__location">
+                <label for="location"><i class="bi bi-geo-alt"></i> Where</label>
+                <input id="location" name="location" type="text" placeholder="City or governorate" autocomplete="off" />
+            </div>
+            <div class="sk-home-search__field">
+                <label for="checkIn"><i class="bi bi-calendar3"></i> Check in</label>
+                <input id="checkIn" name="checkIn" type="date" min="@today" />
+            </div>
+            <div class="sk-home-search__field">
+                <label for="checkOut"><i class="bi bi-calendar3"></i> Check out</label>
+                <input id="checkOut" name="checkOut" type="date" min="@today" />
+            </div>
+            <div class="sk-home-search__field sk-home-search__guests">
+                <label for="guests"><i class="bi bi-person"></i> Guests</label>
+                <input id="guests" name="guests" type="number" min="1" max="20" placeholder="Add guests" />
+            </div>
+            <button type="submit" class="btn sk-home-search__submit" aria-label="Search places">
+                <i class="bi bi-search"></i><span>Search</span>
+            </button>
+        </form>
+    </div>
+
+    <div class="sk-home-hero__visual" role="img" aria-label="A welcoming apartment interior">
+        <div class="sk-home-hero__badge">
+            <span class="sk-home-hero__badge-icon"><i class="bi bi-shield-check"></i></span>
+            <div><strong>Verified stays</strong><small>Clear rules. Protected booking.</small></div>
+        </div>
+    </div>
+</section>
+
+<section class="sk-trust-strip" aria-label="Sakan benefits">
+    <div class="sk-trust-item"><i class="bi bi-calendar2-week"></i><div><strong>Flexible stays</strong><span>Days, months or semesters</span></div></div>
+    <div class="sk-trust-item"><i class="bi bi-person-check"></i><div><strong>Verified profiles</strong><span>Know who you stay with</span></div></div>
+    <div class="sk-trust-item"><i class="bi bi-credit-card-2-front"></i><div><strong>Secure payments</strong><span>Protected from booking to stay</span></div></div>
+</section>
+
+<section class="sk-home-section">
+    <div class="sk-section-heading">
+        <div>
+            <span class="sk-section-kicker">Handpicked for you</span>
+            <h2>Featured places</h2>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Explore" asp-action="Index">View all places <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    @if (featured == null || featured.Count == 0)
+    {
+        <partial name="_EmptyState" model="@("No featured places are available yet.")" />
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var listing in featured)
+            {
+                <div class="col-sm-6 col-xl-4">
+                    <partial name="_ListingCard" model="listing" />
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<section class="sk-home-categories">
+    <div class="sk-section-heading">
+        <div><span class="sk-section-kicker">Find your way to stay</span><h2>Explore by stay type</h2></div>
+    </div>
+    <div class="row g-3">
+        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index"><i class="bi bi-building"></i><span><strong>Apartments</strong><small>Comfortable everyday living</small></span><i class="bi bi-arrow-up-right"></i></a></div>
+        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index"><i class="bi bi-door-open"></i><span><strong>Private rooms</strong><small>Your own space, shared home</small></span><i class="bi bi-arrow-up-right"></i></a></div>
+        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index"><i class="bi bi-mortarboard"></i><span><strong>Student stays</strong><small>Near campus and daily life</small></span><i class="bi bi-arrow-up-right"></i></a></div>
+        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index"><i class="bi bi-houses"></i><span><strong>Long stays</strong><small>More room to settle in</small></span><i class="bi bi-arrow-up-right"></i></a></div>
+    </div>
+</section>
+
+@if (!User.IsInRole(Roles.Host))
+{
+    <section class="sk-host-cta">
+        <div>
+            <span class="sk-section-kicker">Hosting on Sakan</span>
+            <h2>Your place could be someone’s next home.</h2>
+            <p>Publish your property, manage bookings, and reach guests looking for a stay across Egypt.</p>
+        </div>
         @if (User.Identity?.IsAuthenticated == true)
         {
-            if (User.IsInRole(Roles.Admin))
-            {
-                <a class="btn btn-primary btn-lg" asp-controller="AdminDashboard" asp-action="Index">Open admin dashboard</a>
-            }
+            <form asp-controller="Account" asp-action="BecomeHost" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-accent btn-lg">Become a host <i class="bi bi-arrow-right"></i></button>
+            </form>
         }
         else
         {
-            <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">Create an account</a>
-            <a class="btn btn-outline-secondary btn-lg" asp-controller="Account" asp-action="Login">Log in</a>
+            <a class="btn btn-accent btn-lg" asp-controller="Account" asp-action="Register">Create an account <i class="bi bi-arrow-right"></i></a>
         }
-    </div>
-</section>
+    </section>
+}
 
-<section class="row g-4 mb-5">
-    <div class="col-md-4">
-        <div class="card sk-feature">
-            <i class="bi bi-calendar-check"></i>
-            <h2 class="h5">Any length of stay</h2>
-            <p class="sk-muted mb-0">Book by the day, the week or the month. The price follows the dates you choose.</p>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card sk-feature">
-            <i class="bi bi-door-open"></i>
-            <h2 class="h5">Shared homes, clearly</h2>
-            <p class="sk-muted mb-0">Rent a private room and see who lives in the same apartment before you decide.</p>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card sk-feature">
-            <i class="bi bi-shield-check"></i>
-            <h2 class="h5">Protected payments</h2>
-            <p class="sk-muted mb-0">Your payment is held safely and your security deposit is returned if nothing goes wrong.</p>
-        </div>
-    </div>
-</section>
+@section Scripts {
+    <script>
+        (function () {
+            var checkIn = document.getElementById('checkIn');
+            var checkOut = document.getElementById('checkOut');
+            if (!checkIn || !checkOut) return;
+
+            checkIn.addEventListener('change', function () {
+                checkOut.min = checkIn.value || checkOut.min;
+                if (checkOut.value && checkOut.value <= checkIn.value) checkOut.value = '';
+            });
+        })();
+    </script>
+}

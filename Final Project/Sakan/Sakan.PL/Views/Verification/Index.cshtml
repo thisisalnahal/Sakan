@@ -1,0 +1,101 @@
+@model MyVerificationVM
+@using Sakan.BLL.ModelVM.Accounts
+
+@{
+    ViewData["Title"] = "Identity verification";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <partial name="_PageHeader" model="@("Identity verification")" />
+
+        @if (Model.IsVerified)
+        {
+            <div class="card">
+                <div class="card-body">
+                    <p class="mb-2"><span class="sk-status sk-status--positive">Verified</span></p>
+                    <p class="mb-0 sk-muted">Your identity was verified on @Model.VerifiedAt. You can now book places that need a verified guest.</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            @if (Model.IsPending)
+            {
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <p class="mb-2"><span class="sk-status sk-status--attention">Under review</span></p>
+                        <p class="sk-muted">You sent your documents on @Model.SubmittedAt. We will review them soon.</p>
+                        <div class="d-flex gap-3">
+                            <a href="@Url.Action("Document", new { id = Model.RequestId, side = "front" })" target="_blank">View front</a>
+                            @if (Model.HasBack)
+                            {
+                                <a href="@Url.Action("Document", new { id = Model.RequestId, side = "back" })" target="_blank">View back</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+            else if (Model.HasRequest && Model.Status == "Rejected")
+            {
+                <div class="alert alert-danger">
+                    <strong>Your last request was rejected.</strong>
+                    @if (!string.IsNullOrEmpty(Model.RejectionReason))
+                    {
+                        <div>Reason: @Model.RejectionReason</div>
+                    }
+                    <div class="small mt-1">You can send new documents below.</div>
+                </div>
+            }
+
+            @if (Model.CanSubmit)
+            {
+                <div class="card">
+                    <div class="card-body">
+                        <p class="sk-muted">
+                            The gender on your profile is <strong>@Model.Gender</strong>. It must match your document.
+                            Your documents are private: only our review team can open them.
+                        </p>
+
+                        <form asp-action="Submit" method="post" enctype="multipart/form-data">
+                            <div class="mb-3">
+                                <label class="form-label" for="DocumentType">Document type</label>
+                                <select id="DocumentType" name="DocumentType" class="form-select">
+                                    <option value="NationalId">National ID</option>
+                                    <option value="Passport">Passport</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label" for="front">Front image</label>
+                                <input type="file" id="front" name="front" class="form-control" accept="image/png,image/jpeg" required />
+                            </div>
+
+                            <div class="mb-4" id="backGroup">
+                                <label class="form-label" for="back">Back image</label>
+                                <input type="file" id="back" name="back" class="form-control" accept="image/png,image/jpeg" />
+                                <div class="form-text">Required for the national ID. A passport has one side only.</div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">Send for review</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var type = document.getElementById('DocumentType');
+            var group = document.getElementById('backGroup');
+            if (!type || !group) return;
+
+            function update() { group.classList.toggle('d-none', type.value === 'Passport'); }
+            type.addEventListener('change', update);
+            update();
+        })();
+    </script>
+}

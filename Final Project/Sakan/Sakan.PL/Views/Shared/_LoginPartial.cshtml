@@ -31,6 +31,16 @@
 
                 <div class="dropdown-divider"></div>
 
+                <a class="dropdown-item" asp-controller="Profile" asp-action="Index">
+                    <i class="bi bi-person"></i> My profile
+                </a>
+                <a class="dropdown-item" asp-controller="PaymentMethods" asp-action="Index">
+                    <i class="bi bi-credit-card"></i> Payment methods
+                </a>
+                <a class="dropdown-item" asp-controller="Verification" asp-action="Index">
+                    <i class="bi bi-patch-check"></i> Identity verification
+                </a>
+
                 @if (isAdmin)
                 {
                     <a class="dropdown-item" asp-controller="AdminDashboard" asp-action="Index">

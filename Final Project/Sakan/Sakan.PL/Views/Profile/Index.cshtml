@@ -1,0 +1,105 @@
+﻿@model ProfileVM
+@using Sakan.BLL.ModelVM.Accounts
+@using Sakan.BLL.Helper
+@using Sakan.DAL.Constants
+
+@{
+    ViewData["Title"] = "My profile";
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="sk-profile-head">
+            @if (Model.HasPhoto)
+            {
+                <img class="sk-photo" src="@Url.Action("Photo", "Profile", new { id = Model.UserId })" alt="Your photo" />
+            }
+            else
+            {
+                <span class="sk-avatar sk-avatar-xl">@DisplayHelper.Initials(Model.DisplayName)</span>
+            }
+
+            <div>
+                <h1 class="h4 mb-1">@Model.DisplayName</h1>
+                <div class="sk-muted">@Model.Email</div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                    @foreach (var role in Model.Roles)
+                    {
+                        <span class="sk-role">@role</span>
+                    }
+                    @if (Model.IsVerified)
+                    {
+                        <span class="sk-status sk-status--positive">Verified</span>
+                    }
+                    <partial name="_StarRating" model="Model.Rating" />
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-secondary" asp-action="Public" asp-route-id="@Model.UserId">Public view</a>
+                <a class="btn btn-primary" asp-action="Edit">Edit profile</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">Your details</div>
+            <div class="card-body">
+                <dl class="sk-kv">
+                    <dt>Full name</dt>
+                    <dd>@Model.FullName</dd>
+                    <dt>Display name</dt>
+                    <dd>@Model.DisplayName</dd>
+                    <dt>Email</dt>
+                    <dd>@Model.Email</dd>
+                    <dt>Phone</dt>
+                    <dd>@Model.PhoneNumber</dd>
+                    <dt>Gender</dt>
+                    <dd>@Model.Gender</dd>
+                    <dt>Member since</dt>
+                    <dd>@Model.MemberSince</dd>
+                </dl>
+                <p class="small sk-muted mb-0">Other people only see your display name, photo, rating and verification badge.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card mb-4">
+            <div class="card-header">Identity verification</div>
+            <div class="card-body">
+                @if (Model.IsVerified)
+                {
+                    <p class="mb-2"><span class="sk-status sk-status--positive">Verified</span></p>
+                    <p class="small sk-muted mb-0">Verified on @Model.VerifiedAt.</p>
+                }
+                else
+                {
+                    <p class="sk-muted">Verified accounts can book gender-specific places and build more trust.</p>
+                    <a class="btn btn-outline-secondary" asp-controller="Verification" asp-action="Index">Verify my identity</a>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Hosting</div>
+            <div class="card-body">
+                @if (User.IsInRole(Roles.Host))
+                {
+                    <p class="sk-muted">You are a host. Manage your places and requests.</p>
+                    <a class="btn btn-outline-secondary" href="/HostProperties">My properties</a>
+                }
+                else
+                {
+                    <p class="sk-muted">Have a place to rent out? Become a host and publish it on Sakan.</p>
+                    <form asp-controller="Account" asp-action="BecomeHost" method="post">
+                        <button type="submit" class="btn btn-primary">Become a host</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -81,11 +81,13 @@ namespace Sakan.PL.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> BecomeHost()
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-            var (ok, message) = await _auth.BecomeHost(userId);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+                return RedirectToAction(nameof(Login));
 
+            var (ok, message) = await _auth.BecomeHost(userId);
             TempData[ok ? "Success" : "Error"] = message;
-            return RedirectToAction(nameof(Login));
+            return RedirectToAction("Index", "Profile");
         }
 
         [HttpPost]

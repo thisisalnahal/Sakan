@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Sakan.BLL.Service.Abstraction;
 using Sakan.PL.Models;
 using System.Diagnostics;
 
@@ -6,8 +7,20 @@ namespace Sakan.PL.Controllers
 {
     public class HomeController : Controller
     {
-        public IActionResult Index()
+        private readonly IExploreService _explore;
+
+        public HomeController(IExploreService explore)
         {
+            _explore = explore;
+        }
+
+        public async Task<IActionResult> Index()
+        {
+            var (ok, message, featured) = await _explore.GetFeatured(6);
+            if (!ok)
+                TempData["Error"] = message;
+
+            ViewData["FeaturedListings"] = featured;
             return View();
         }
 

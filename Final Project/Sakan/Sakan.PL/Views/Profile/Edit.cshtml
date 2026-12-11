@@ -1,0 +1,108 @@
+﻿@model EditProfileVM
+@using Sakan.BLL.ModelVM.Accounts
+@using Sakan.BLL.Helper
+@using Sakan.DAL.Enums.ApplicationUser
+
+@{
+    ViewData["Title"] = "Edit profile";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <partial name="_PageHeader" model="@("Edit profile")" />
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="sk-profile-head mb-4">
+                        @if (Model.HasPhoto)
+                        {
+                            <img class="sk-photo" src="@Url.Action("Photo", "Profile", new { id = Model.UserId })" alt="Your photo" id="photoPreview" />
+                        }
+                        else
+                        {
+                            <span class="sk-avatar sk-avatar-xl" id="photoPlaceholder">@DisplayHelper.Initials(Model.DisplayName)</span>
+                            <img class="sk-photo d-none" alt="Preview" id="photoPreview" />
+                        }
+                        <div>
+                            <label class="form-label" for="photo">Profile photo</label>
+                            <input type="file" id="photo" name="photo" class="form-control" accept="image/png,image/jpeg" />
+                            <div class="form-text">JPG or PNG, up to 5 MB.</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="DisplayName" class="form-label"></label>
+                        <input asp-for="DisplayName" class="form-control" />
+                        <span asp-validation-for="DisplayName" class="text-danger small"></span>
+                        <div class="form-text">This is the only name other people see.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="PhoneNumber" class="form-label"></label>
+                        <input asp-for="PhoneNumber" class="form-control" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Gender" class="form-label"></label>
+                        <select asp-for="Gender" class="form-select" asp-items="Html.GetEnumSelectList<Gender>()"></select>
+                        <span asp-validation-for="Gender" class="text-danger small"></span>
+                        <div class="alert alert-warning small mt-2 mb-0 d-none" id="genderNote">
+                            Changing your gender will cancel your identity verification. You will need to verify again.
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Save changes</button>
+                        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @if (Model.HasPhoto)
+        {
+            <form asp-action="RemovePhoto" method="post" data-sk-confirm="Remove your profile photo?">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Remove my photo</button>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var verified = @(Model.IsVerified ? "true" : "false");
+            var select = document.getElementById('Gender');
+            var note = document.getElementById('genderNote');
+            var original = select.value;
+
+            select.addEventListener('change', function () {
+                note.classList.toggle('d-none', !verified || select.value === original);
+            });
+
+            var input = document.getElementById('photo');
+            var preview = document.getElementById('photoPreview');
+            var placeholder = document.getElementById('photoPlaceholder');
+
+            input.addEventListener('change', function () {
+                var file = input.files && input.files[0];
+                if (!file) return;
+
+                preview.src = URL.createObjectURL(file);
+                preview.classList.remove('d-none');
+                if (placeholder) placeholder.classList.add('d-none');
+            });
+        })();
+    </script>
+}

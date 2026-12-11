@@ -2,18 +2,35 @@
 @using Sakan.BLL.ModelVM
 @model Sakan.BLL.ModelVM.Listings.ListingCardVM
 
-<article class="sk-listing-card">
-    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
-    {
-        <img src="@Model.ImageUrl" alt="@Model.Title" class="sk-listing-card__image" />
-    }
-    <div class="sk-listing-card__body">
-        <h2 class="h6 mb-1">@Model.Title</h2>
-        @if (!string.IsNullOrWhiteSpace(Model.Location))
-        {
-            <p class="sk-muted small mb-2"><i class="bi bi-geo-alt"></i> @Model.Location</p>
-        }
-        <partial name="_Price" model="@Model.Price" />
-        <partial name="_StarRating" model="@Model.Rating" />
-    </div>
-</article>
+<a asp-controller="Explore" asp-action="Details" asp-route-id="@Model.Id" class="sk-listing-link">
+    <article class="sk-listing-card">
+        <div class="sk-listing-card__media">
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+            {
+                <img src="@Model.ImageUrl" alt="@Model.Title" class="sk-listing-card__image" />
+            }
+            else
+            {
+                <div class="sk-listing-card__placeholder"><i class="bi bi-house-heart"></i></div>
+            }
+            @if (Model.Rating.Count > 0)
+            {
+                <span class="sk-listing-card__rating"><i class="bi bi-star-fill"></i> @Model.Rating.Average?.ToString("0.0")</span>
+            }
+        </div>
+        <div class="sk-listing-card__body">
+            @if (!string.IsNullOrWhiteSpace(Model.Location))
+            {
+                <p class="sk-listing-card__location"><i class="bi bi-geo-alt"></i>@Model.Location</p>
+            }
+            <h2>@Model.Title</h2>
+            <div class="sk-listing-card__footer">
+                <div>
+                    <span class="sk-listing-card__price-label">From</span>
+                    <partial name="_Price" model="@Model.Price" />
+                </div>
+                <span class="sk-listing-card__arrow"><i class="bi bi-arrow-up-right"></i></span>
+            </div>
+        </div>
+    </article>
+</a>

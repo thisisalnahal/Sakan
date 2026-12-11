@@ -1,0 +1,36 @@
+﻿@model PublicProfileVM
+@using Sakan.BLL.ModelVM.Profiles
+@using Sakan.BLL.Helper
+
+@{
+    ViewData["Title"] = Model.DisplayName;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                @if (!string.IsNullOrEmpty(Model.ProfileImageKey))
+                {
+                    <img class="sk-photo mb-3" src="@Url.Action("Photo", "Profile", new { id = Model.UserId })" alt="@Model.DisplayName" />
+                }
+                else
+                {
+                    <span class="sk-avatar sk-avatar-xl mb-3">@DisplayHelper.Initials(Model.DisplayName)</span>
+                }
+
+                <h1 class="h4 mb-2">@Model.DisplayName</h1>
+
+                <div class="d-flex justify-content-center flex-wrap align-items-center gap-2 mb-3">
+                    @if (Model.IsIdentityVerified)
+                    {
+                        <span class="sk-status sk-status--positive">Identity verified</span>
+                    }
+                    <partial name="_StarRating" model="Model.Rating" />
+                </div>
+
+                <p class="sk-muted mb-0">Member since @Model.MemberSince</p>
+            </div>
+        </div>
+    </div>
+</div>

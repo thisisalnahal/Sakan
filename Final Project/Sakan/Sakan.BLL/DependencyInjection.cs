@@ -19,6 +19,9 @@ namespace Sakan.BLL
             services.AddScoped<IAuditLogAdminService, AuditLogAdminService>();
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IUserProfileService, UserProfileService>();
+            services.AddScoped<IMyPaymentMethodService, MyPaymentMethodService>();
+            services.AddScoped<IProfileService, ProfileService>();
+            services.AddScoped<IMyVerificationService, MyVerificationService>();
 
             // ----- M2 (add your services here) -----
             services.AddScoped<IAmenityService, AmenityService>();
@@ -64,6 +67,7 @@ namespace Sakan.BLL
             services.AddScoped<ITrustStatsService, TrustStatsService>();
             services.AddScoped<IConversationService, ConversationService>();
             services.AddScoped<IReviewQueryService, ReviewQueryService>();
+            services.AddScoped<IExploreService, ExploreService>();
 
             return services;
         }

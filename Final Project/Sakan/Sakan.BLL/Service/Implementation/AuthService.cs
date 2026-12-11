@@ -97,26 +97,28 @@ namespace Sakan.BLL.Service.Implementation
 
         public async Task<(bool Success, string Message)> BecomeHost(string userId)
         {
-            var user = await _userManager.FindByIdAsync(userId);
-            if (user == null)
-                return (false, "User account not found.");
-
-            if (!await _userManager.IsInRoleAsync(user, Roles.Guest))
+            try
             {
-                var guestRole = await _userManager.AddToRoleAsync(user, Roles.Guest);
-                if (!guestRole.Succeeded)
-                    return (false, "Could not add the Guest role.");
-            }
+                var user = await _userManager.FindByIdAsync(userId);
+                if (user == null || !user.IsActive)
+                    return (false, "Account not found.");
 
-            if (!await _userManager.IsInRoleAsync(user, Roles.Host))
+                if (await _userManager.IsInRoleAsync(user, Roles.Host))
+                    return (false, "You are already a host.");
+
+                var result = await _userManager.AddToRoleAsync(user, Roles.Host);
+                if (!result.Succeeded)
+                    return (false, string.Join(" ", result.Errors.Select(e => e.Description)));
+
+                // Rebuild the sign-in cookie so the new role works at once, with no log out.
+                await _signInManager.RefreshSignInAsync(user);
+
+                return (true, "You are now a host. You can start adding your places.");
+            }
+            catch (Exception ex)
             {
-                var hostRole = await _userManager.AddToRoleAsync(user, Roles.Host);
-                if (!hostRole.Succeeded)
-                    return (false, "Could not add the Host role.");
+                return (false, "Unexpected error: " + ex.Message);
             }
-
-            await _signInManager.SignOutAsync();
-            return (true, "Host role added. Please log out and log in again to refresh your permissions.");
         }
 
         public async Task Logout()
