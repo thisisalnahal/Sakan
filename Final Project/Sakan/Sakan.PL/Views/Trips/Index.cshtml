@@ -1,0 +1,31 @@
+﻿@model List<Sakan.BLL.ModelVM.Bookings.BookingListItemVM>
+@{
+    ViewData["Title"] = "My trips";
+}
+
+<div class="container py-4" style="max-width: 720px;">
+    <partial name="_PageHeader" model='"My trips"' />
+
+    @if (Model == null || !Model.Any())
+    {
+        <partial name="_EmptyState" model='"You have no trips yet."' />
+    }
+    else
+    {
+        foreach (var t in Model)
+        {
+            <a class="card mb-3 text-decoration-none text-reset" asp-action="Details" asp-route-id="@t.Id">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-1">
+                        <h2 class="h6 mb-0">@t.ListingTitle</h2>
+                        <partial name="_StatusBadge" model="t.Status.ToString()" />
+                    </div>
+                    <div class="sk-muted small">
+                        @t.CheckIn.ToString("ddd d MMM yyyy") &rarr; @t.CheckOut.ToString("ddd d MMM yyyy")
+                    </div>
+                    <div class="mt-2"><strong>@MoneyFormat.Egp(t.TotalAmount, t.Currency)</strong></div>
+                </div>
+            </a>
+        }
+    }
+</div>
