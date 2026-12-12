@@ -30,6 +30,26 @@ namespace Sakan.DAL.Repositories.Implementaion
                 return (false, "Database error: " + ex.Message, null);
             }
         }
+        public (bool Success, string Message, string? Data) GetHostId(int listingId)
+        {
+            try
+            {
+                var hostId = _db.Set<Listing>()
+                    .AsNoTracking()
+                    .Where(l => l.Id == listingId)
+                    .Select(l => l.RentalUnit.Property.HostId)
+                    .FirstOrDefault();
+
+                if (hostId == null)
+                    return (false, "Listing not found.", null);
+
+                return (true, "", hostId);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, null);
+            }
+        }
 
         public (bool Success, string Message, Listing? Data) GetDetails(int id)
         {

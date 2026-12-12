@@ -41,6 +41,10 @@ namespace Sakan.BLL
             services.AddScoped<IBlockManagementService, BlockManagementService>();
             services.AddScoped<IPricingService, PricingService>();
             services.AddScoped<IAvailabilityService, AvailabilityService>();
+            services.AddScoped<IBookingCommandService, BookingCommandService>();
+            services.AddScoped<ITripsService, TripsService>();
+            services.AddScoped<BookingStateMachine>();
+
             // ----- M4 (add your services here) 
 
             services.AddScoped<ILedgerService, LedgerService>();

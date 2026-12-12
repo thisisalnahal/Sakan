@@ -12,6 +12,7 @@ namespace Sakan.DAL.Repositories.Abstraction
 
         (bool Success, string Message, List<Listing> Data, int TotalCount) Search(
             ListingStatus? status, string? term, int page, int pageSize);
+        (bool Success, string Message, string? Data) GetHostId(int listingId);
 
         (bool Success, string Message) UpdateStatus(int id, ListingStatus status);
     }

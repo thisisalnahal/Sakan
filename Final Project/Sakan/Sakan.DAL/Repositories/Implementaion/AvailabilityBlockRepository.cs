@@ -87,6 +87,24 @@ namespace Sakan.DAL.Repositories.Implementaion
             }
         }
 
+        public (bool Success, string Message, bool Data) HasOverlap(int rentalUnitId, DateTime startUtc, DateTime endUtc)
+        {
+            try
+            {
+                var overlap = _db.Set<AvailabilityBlock>()
+                    .AsNoTracking()
+                    .Any(b => b.RentalUnitId == rentalUnitId
+                              && b.StartDate < endUtc
+                              && b.EndDate > startUtc);
+
+                return (true, "", overlap);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, false);
+            }
+        }
+
         public (bool Success, string Message) Add(AvailabilityBlock block)
         {
             try

@@ -7,15 +7,15 @@ namespace Sakan.DAL.Repositories.Abstraction
     {
         (bool Success, string Message, Booking? Data) GetById(int id);
 
-        // Booking with Listing, Guest and StatusHistory (ordered by date)
         (bool Success, string Message, Booking? Data) GetDetails(int id);
 
         (bool Success, string Message, List<Booking> Data, int TotalCount) Search(
             BookingStatus? status, string? guestId, DateTime? fromUtc, DateTime? toUtc, int page, int pageSize);
 
-        // True if an active booking overlaps [startUtc, endUtc) on this unit
         (bool Success, string Message, bool Data) HasConflict(int rentalUnitId, DateTime startUtc, DateTime endUtc);
 
+        (bool Success, string Message) ChangeStatus(int bookingId, BookingStatus expectedOld, BookingStatus newStatus, string? changedById, string? reason, DateTime nowUtc);
+        (bool Success, string Message) LockRentalUnit(int rentalUnitId);
         (bool Success, string Message) Add(Booking booking);
     }
 }
