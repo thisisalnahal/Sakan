@@ -65,6 +65,7 @@ namespace Sakan.BLL.Service.Implementation
                 }).ToList(),
                 Images = l.Images.Select(i => new ListingImageVM
                 {
+                    Id = i.Id,
                     StorageKey = i.StorageKey,
                     DisplayOrder = i.DisplayOrder,
                     IsPrimary = i.IsPrimary

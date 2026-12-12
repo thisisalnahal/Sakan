@@ -30,6 +30,7 @@ namespace Sakan.BLL.ModelVM.Bookings
 
     public class ListingImageVM
     {
+        public int Id { get; set; }
         public string StorageKey { get; set; } = string.Empty;
         public int DisplayOrder { get; set; }
         public bool IsPrimary { get; set; }
