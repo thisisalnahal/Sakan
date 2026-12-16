@@ -27,13 +27,13 @@
     <div class="alert alert-info">Exact address: @Model.ExactAddress</div>
 }
 
-@if (!Model.Messages.Any())
-{
-    <partial name="_EmptyState" model='"No messages yet. Say hello."' />
-}
-else
-{
-    <div class="mb-3">
+<div id="messageList" class="mb-3">
+    @if (!Model.Messages.Any())
+    {
+        <partial name="_EmptyState" model='"No messages yet. Say hello."' />
+    }
+    else
+    {
         @foreach (var m in Model.Messages)
         {
             <div class="mb-2 @(m.IsMine ? "text-end" : "")">
@@ -41,9 +41,8 @@ else
                 <div class="d-inline-block p-2 rounded bg-light">@m.Content</div>
             </div>
         }
-    </div>
-}
-
+    }
+</div>
 @if (Model.IsOpen)
 {
     <form asp-controller="Messages" asp-action="Send" asp-route-id="@Model.BookingId" method="post" class="d-flex gap-2">
@@ -55,4 +54,66 @@ else
 else
 {
     <div class="alert alert-secondary">This booking has ended. The conversation is available as read-only history.</div>
+}
+
+@section Scripts {
+    <script src="~/signalr/signalr.min.js"></script>
+    <script>
+        (function () {
+            const bookingId = @Model.BookingId;
+
+            function escapeHtml(text) {
+                const div = document.createElement("div");
+                div.textContent = text == null ? "" : text;
+                return div.innerHTML;
+            }
+
+            function render(messages) {
+                const box = document.getElementById("messageList");
+                if (!box) return;
+
+                if (!messages || messages.length === 0) {
+                    box.innerHTML = '<div class="text-muted">No messages yet. Say hello.</div>';
+                    return;
+                }
+
+                box.innerHTML = messages.map(function (m) {
+                    const mine = m.isMine ? "text-end" : "";
+                    const when = new Date(m.sentAt).toLocaleString();
+                    return '<div class="mb-2 ' + mine + '">' +
+                        '<div class="small text-muted">' + escapeHtml(m.senderName) + ' · ' + escapeHtml(when) + '</div>' +
+                        '<div class="d-inline-block p-2 rounded bg-light">' + escapeHtml(m.content) + '</div>' +
+                        '</div>';
+                }).join("");
+
+                if (box.lastElementChild) {
+                    box.lastElementChild.scrollIntoView({ block: "nearest" });
+                }
+            }
+
+            function onNewMessage(id) {
+                if (id !== bookingId) return;
+                fetch("/Messages/Items?id=" + bookingId)
+                    .then(function (response) { return response.json(); })
+                    .then(function (messages) { render(messages); })
+                    .catch(function () { });
+            }
+
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl("/chatHub")
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on("NewMessage", onNewMessage);
+
+            connection.start()
+                .then(function () { return connection.invoke("JoinBooking", bookingId); })
+                .catch(function () { });
+
+            const list = document.getElementById("messageList");
+            if (list) {
+                list.scrollTop = list.scrollHeight;
+            }
+        })();
+    </script>
 }

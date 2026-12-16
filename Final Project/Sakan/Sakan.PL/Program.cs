@@ -2,6 +2,7 @@ using Sakan.DAL;
 using Sakan.BLL;
 using Sakan.BLL.Options;
 using Sakan.PL.Services;
+using Sakan.PL.Hubs;
 
 namespace Sakan.PL
 {
@@ -16,6 +17,7 @@ namespace Sakan.PL
 
             // Add services to the container.
             builder.Services.AddControllersWithViews();
+            builder.Services.AddSignalR();
             builder.Services.AddDataAccess(builder.Configuration);   // DbContext + Identity + repositories
             builder.Services.AddBusinessLogic();                  // BLL services
             builder.Services.Configure<PlatformOptions>(builder.Configuration.GetSection(PlatformOptions.SectionName));
@@ -47,6 +49,8 @@ namespace Sakan.PL
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}")
                 .WithStaticAssets();
+
+            app.MapHub<ChatHub>("/chatHub");
 
             app.Run();
         }
