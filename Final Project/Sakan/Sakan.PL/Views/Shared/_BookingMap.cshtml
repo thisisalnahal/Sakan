@@ -1,0 +1,26 @@
+﻿@model Sakan.BLL.ModelVM.Properties.ExactAddressVM
+@using System.Globalization
+@{
+    var lat = Model.Latitude.ToString(CultureInfo.InvariantCulture);
+    var lng = Model.Longitude.ToString(CultureInfo.InvariantCulture);
+    var embedUrl = "https://maps.google.com/maps?q=" + lat + "," + lng + "&z=16&output=embed";
+    var openUrl = "https://www.google.com/maps/search/?api=1&query=" + lat + "," + lng;
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h6 mb-2">Where you will stay</h2>
+        <p class="small text-muted mb-2">
+            @(string.Join(", ", new[] { Model.BuildingNumber + " " + Model.Street, Model.District, Model.City, Model.Governorate }
+                .Where(x => !string.IsNullOrWhiteSpace(x))))
+            @if (!string.IsNullOrWhiteSpace(Model.ApartmentNumber))
+            {
+                <span>, Apt @Model.ApartmentNumber</span>
+            }
+        </p>
+        <div class="ratio ratio-16x9 mb-2">
+            <iframe src="@embedUrl" title="Map of the property" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+        <a class="btn btn-sm btn-outline-primary" href="@openUrl" target="_blank" rel="noopener">Open in Google Maps</a>
+    </div>
+</div>

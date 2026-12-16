@@ -37,7 +37,7 @@ namespace Sakan.DAL.Repositories.Implementaion
             {
                 var booking = _db.Set<Booking>()
                     .AsNoTracking()
-                    .Include(b => b.Listing)
+                     .Include(b => b.Listing).ThenInclude(l => l.RentalUnit)
                     .Include(b => b.Guest)
                     .Include(b => b.UserReviews)
                     .Include(b => b.Installments.OrderBy(i => i.Number))

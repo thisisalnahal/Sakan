@@ -1,7 +1,9 @@
-﻿using Sakan.BLL.ModelVM.Bookings;
+﻿using Sakan.BLL.ModelVM.Properties;
+using Sakan.BLL.ModelVM.Bookings;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Enums.Booking;
 using Sakan.DAL.Repositories.Abstraction;
+
 
 namespace Sakan.BLL.Service.Implementation
 {
@@ -12,21 +14,23 @@ namespace Sakan.BLL.Service.Implementation
         private readonly BookingStateMachine _stateMachine;
         private readonly IPaymentService _payments;
         private readonly ITransactionManager _transactions;
+        private readonly IAddressService _addresses;
 
         public TripsService(
-            IBookingRepository bookings,
-            IRefundRuleService refundRules,
-            BookingStateMachine stateMachine,
-            IPaymentService payments,
-            ITransactionManager transactions)
+IBookingRepository bookings,
+IRefundRuleService refundRules,
+BookingStateMachine stateMachine,
+IPaymentService payments,
+ITransactionManager transactions,
+IAddressService addresses)
         {
             _bookings = bookings;
             _refundRules = refundRules;
             _stateMachine = stateMachine;
             _payments = payments;
             _transactions = transactions;
+            _addresses = addresses;
         }
-
         public (bool Success, string Message, List<BookingListItemVM> Data, int TotalCount) GetMyTrips(string guestId, int page, int pageSize)
         {
             if (string.IsNullOrWhiteSpace(guestId))
@@ -103,7 +107,16 @@ namespace Sakan.BLL.Service.Implementation
                 },
                 CanCancel = IsCancellable(b.Status, b.CheckIn)
             };
+            var canSeeAddress = b.Status == BookingStatus.Confirmed
+                || b.Status == BookingStatus.CheckedIn
+                || b.Status == BookingStatus.Completed;
 
+            if (canSeeAddress)
+            {
+                var address = _addresses.GetExactAddress(b.Listing.RentalUnit.PropertyId);
+                if (address.Success)
+                    vm.Address = address.Data;
+            }
             if (vm.CanCancel)
             {
                 var refund = GetRefundPercentage(b.CancellationPolicyId, b.CheckIn);
