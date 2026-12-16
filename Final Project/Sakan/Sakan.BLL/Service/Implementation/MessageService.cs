@@ -151,10 +151,10 @@ namespace Sakan.BLL.Service.Implementation
             return (true, "OK");
         }
 
-        public async Task<(bool Success, string Message)> Send(string userId, int bookingId, string content)
+        public async Task<(bool Success, string Message, string? RecipientId)> Send(string userId, int bookingId, string content)
         {
             if (string.IsNullOrWhiteSpace(content))
-                return (false, "Write a message first");
+                return (false, "Write a message first", null);
 
             var booking = await _context.Bookings
                 .AsNoTracking()
@@ -162,18 +162,18 @@ namespace Sakan.BLL.Service.Implementation
                 .FirstOrDefaultAsync(b => b.Id == bookingId);
 
             if (booking == null)
-                return (false, "Booking not found");
+                return (false, "Booking not found", null);
 
             var isHost = booking.Listing.RentalUnit.Property.HostId == userId;
             if (booking.GuestId != userId && !isHost)
-                return (false, "You are not part of this booking");
+                return (false, "You are not part of this booking", null);
 
             if (booking.Status is not (BookingStatus.Pending or BookingStatus.Confirmed or BookingStatus.CheckedIn))
-                return (false, "Messaging is closed because this booking has ended.");
+                return (false, "Messaging is closed because this booking has ended.", null);
 
             var (created, message, conversationId) = await _conversations.CreateForBooking(bookingId);
             if (!created || !conversationId.HasValue)
-                return (false, message);
+                return (false, message, null);
 
             _context.Messages.Add(new Message
             {
@@ -185,9 +185,10 @@ namespace Sakan.BLL.Service.Implementation
             });
 
             await _context.SaveChangesAsync();
-            return (true, "Sent");
-        }
 
+            var recipientId = isHost ? booking.GuestId : booking.Listing.RentalUnit.Property.HostId;
+            return (true, "Sent", recipientId);
+        }
         private static bool CanSeeExactAddress(BookingStatus status)
             => status == BookingStatus.Confirmed
             || status == BookingStatus.CheckedIn

@@ -8,6 +8,7 @@ namespace Sakan.BLL.Service.Abstraction
         Task<(bool Success, string Message, List<ConversationCardVM>? Data)> GetConversations(string userId);
         Task<(bool Success, string Message, MessageThreadVM? Data)> GetThread(string userId, int bookingId);
         Task<(bool Success, string Message)> MarkRead(string userId, int bookingId);
-        Task<(bool Success, string Message)> Send(string userId, int bookingId, string content);
+        Task<(bool Success, string Message, string? RecipientId)> Send(string userId, int bookingId, string content);
+
     }
 }

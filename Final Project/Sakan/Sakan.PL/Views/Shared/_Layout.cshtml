@@ -35,7 +35,7 @@
                             }
                             @if (User.IsInRole(Sakan.DAL.Constants.Roles.Guest) || User.IsInRole(Sakan.DAL.Constants.Roles.Host))
                             {
-                                <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" asp-controller="Messages" asp-action="Index">Messages @await Component.InvokeAsync("UnreadMessages")</a></li>
+                                <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" asp-controller="Messages" asp-action="Index">Messages <span id="navUnread">@await Component.InvokeAsync("UnreadMessages")</span></a></li>
                                 <li class="nav-item"><a class="nav-link" asp-controller="Reports" asp-action="Index">Reports</a></li>
                                 <li class="nav-item"><a class="nav-link" asp-controller="Reviews" asp-action="Mine">Reviews</a></li>
                             }
@@ -58,7 +58,6 @@
             </div>
         </nav>
     </header>
-
     <main role="main" class="container flex-grow-1 py-4">
         @await Component.InvokeAsync("InstallmentAlert")
         @if (TempData["Success"] != null)
@@ -79,6 +78,12 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (User.Identity?.IsAuthenticated == true
+        && (User.IsInRole(Sakan.DAL.Constants.Roles.Guest) || User.IsInRole(Sakan.DAL.Constants.Roles.Host)))
+    {
+        <script src="~/signalr/signalr.min.js"></script>
+        <script src="~/js/live-messages.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
