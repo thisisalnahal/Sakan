@@ -70,7 +70,7 @@ namespace Sakan.DAL.Repositories.Implementaion
 
                 var total = query.Count();
                 var list = query
-                    .OrderBy(u => u.FullName).ThenBy(u => u.Id)
+                    .OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id) // MODIFIED: newest sign-ups first (use OrderBy for oldest first)
                     .Skip((page - 1) * pageSize).Take(pageSize)
                     .ToList();
 

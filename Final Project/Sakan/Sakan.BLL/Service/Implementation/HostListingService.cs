@@ -29,7 +29,7 @@ namespace Sakan.BLL.Service.Implementation
             _storage = storage;
         }
 
-        
+
         public (bool Success, string Message, HostListingFormVM? Data) GetForEdit(int rentalUnitId, string hostId)
         {
             try
@@ -248,7 +248,7 @@ namespace Sakan.BLL.Service.Implementation
             return (true, "Price deleted.");
         }
 
-        
+
         public (bool Success, string Message, HostListingImagesVM? Data) GetImages(int listingId, string hostId)
         {
             try
@@ -384,7 +384,7 @@ namespace Sakan.BLL.Service.Implementation
 
             var swapWith = up ? index - 1 : index + 1;
             if (swapWith < 0 || swapWith >= ordered.Count)
-                return (true, string.Empty); 
+                return (true, string.Empty);
 
             (ordered[index].DisplayOrder, ordered[swapWith].DisplayOrder) =
                 (ordered[swapWith].DisplayOrder, ordered[index].DisplayOrder);
@@ -416,7 +416,7 @@ namespace Sakan.BLL.Service.Implementation
             if (removed.HasError)
                 return (false, removed.Error ?? "Could not delete the photo.");
 
-            
+
             if (wasPrimary)
             {
                 var next = listing.Images
@@ -427,14 +427,14 @@ namespace Sakan.BLL.Service.Implementation
                     _repo.SetPrimaryImage(listing.Id, next.Id);
             }
 
-            
+
             if (!storageKey.StartsWith("seed/", StringComparison.OrdinalIgnoreCase))
                 _storage.Delete(storageKey);
 
             return (true, "Photo deleted.");
         }
 
-        
+
         public (bool Success, string Message, HostListingReviewVM? Data) GetReview(int listingId, string hostId)
         {
             try
@@ -499,7 +499,7 @@ namespace Sakan.BLL.Service.Implementation
             return (true, "Your listing is hidden from search. Existing bookings are not affected.");
         }
 
-        
+
         private static void ApplyPage(HostListingPageVM page, Listing listing, string tab)
         {
             page.ListingId = listing.Id;
@@ -519,6 +519,7 @@ namespace Sakan.BLL.Service.Implementation
 
             var items = new List<ChecklistItemVM>
             {
+                new() { Text = "The property was approved by the admin", Done = l.RentalUnit.Property.ApprovalStatus == Sakan.DAL.Enums.Property.PropertyApprovalStatus.Approved }, // NEW
                 new() { Text = "The unit and the property are active", Done = l.RentalUnit.IsActive && l.RentalUnit.Property.IsActive },
                 new() { Text = "At least one price", Done = l.Prices.Any() },
                 new() { Text = "A main photo", Done = l.Images.Any(i => i.IsPrimary) },

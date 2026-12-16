@@ -120,5 +120,22 @@ namespace Sakan.DAL.Repositories.Implementaion
                 return (false, "Database error: " + ex.Message);
             }
         }
+
+        // NEW: returns every verification request of a user (newest first) so the admin can see the old ones too
+        public (bool Success, string Message, List<IdentityVerification> Data) GetAllByUser(string userId)
+        {
+            try
+            {
+                var list = _db.IdentityVerifications.AsNoTracking()               // NEW
+                    .Where(v => v.UserId == userId)                               // NEW
+                    .OrderByDescending(v => v.SubmittedAt).ThenByDescending(v => v.Id) // NEW
+                    .ToList();                                                    // NEW
+                return (true, "", list);                                          // NEW
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<IdentityVerification>()); // NEW
+            }
+        }
     }
 }

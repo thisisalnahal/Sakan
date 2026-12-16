@@ -20,7 +20,8 @@ namespace Sakan.BLL.Service.Implementation
             _audit = audit;
         }
 
-        public (bool Success, string Message, PropertyListViewModel? Data) GetList(string? governorate, string? propertyType, bool? isActive, int page)
+        // MODIFIED: new optional parameter approvalStatus at the end
+        public (bool Success, string Message, PropertyListViewModel? Data) GetList(string? governorate, string? propertyType, bool? isActive, int page, string? approvalStatus = null)
         {
             try
             {
@@ -34,13 +35,23 @@ namespace Sakan.BLL.Service.Implementation
                     type = parsed;
                 }
 
-                var (items, total) = _repo.GetPaged(governorate, type, isActive, page, PageSize);
+                // NEW: parse the approval filter (Pending / Approved / Rejected)
+                PropertyApprovalStatus? approval = null;
+                if (!string.IsNullOrWhiteSpace(approvalStatus)
+                    && Enum.TryParse<PropertyApprovalStatus>(approvalStatus, true, out var parsedApproval)
+                    && Enum.IsDefined(typeof(PropertyApprovalStatus), parsedApproval))
+                {
+                    approval = parsedApproval;
+                }
+
+                var (items, total) = _repo.GetPaged(governorate, type, isActive, page, PageSize, approval); // MODIFIED: passes approval
 
                 var vm = new PropertyListViewModel
                 {
                     Governorate = governorate,
                     PropertyType = type?.ToString(),
                     IsActive = isActive,
+                    ApprovalStatus = approval?.ToString(), // NEW: keeps the selected filter in the dropdown
                     Paging = new PagingInfo { Page = page, PageSize = PageSize, TotalCount = total },
                     Governorates = _repo.GetGovernorates(),
                     PropertyTypes = Enum.GetNames<PropertyType>().ToList(),
@@ -56,6 +67,7 @@ namespace Sakan.BLL.Service.Implementation
                         Governorate = p.PropertyAddress?.Governorate,
                         UnitsCount = p.RentalUnits.Count,
                         IsActive = p.IsActive,
+                        ApprovalStatus = p.ApprovalStatus.ToString(), // NEW: shown as a badge in the admin list
                         CreatedAt = p.CreatedAt
                     }).ToList()
                 };
@@ -85,6 +97,7 @@ namespace Sakan.BLL.Service.Implementation
                     RentalMode = p.RentalMode.ToString(),
                     GenderPreference = p.GenderPreference?.ToString(),
                     IsActive = p.IsActive,
+                    ApprovalStatus = p.ApprovalStatus.ToString(), // NEW: used by the Approve / Reject buttons
                     CreatedAt = p.CreatedAt,
                     UpdatedAt = p.UpdatedAt,
                     HostId = p.HostId,
@@ -156,6 +169,28 @@ namespace Sakan.BLL.Service.Implementation
             _audit.Log(adminId, newState ? "ActivateProperty" : "DeactivateProperty",
                 nameof(Property), id.ToString(), $"Title={property.Title}");
             return (true, newState ? "Property activated." : "Property deactivated.");
+        }
+
+        // NEW: admin approves or rejects a property
+        public (bool Success, string Message) SetApproval(int id, bool approve, string adminId)
+        {
+            var property = _repo.GetDetails(id);
+            if (property == null)
+                return (false, "Property not found.");
+
+            var newStatus = approve ? PropertyApprovalStatus.Approved : PropertyApprovalStatus.Rejected;
+            if (property.ApprovalStatus == newStatus)
+                return (false, approve ? "The property is already approved." : "The property is already rejected.");
+
+            var result = _repo.SetApprovalStatus(id, newStatus);
+            if (result.HasError)
+                return (false, result.Error ?? "Could not change the approval status.");
+
+            _audit.Log(adminId, approve ? "ApproveProperty" : "RejectProperty",
+                nameof(Property), id.ToString(), $"Title={property.Title}");
+            return (true, approve
+                ? "Property approved. Its listings can now appear in Explore."
+                : "Property rejected. It will not appear in Explore.");
         }
     }
 }

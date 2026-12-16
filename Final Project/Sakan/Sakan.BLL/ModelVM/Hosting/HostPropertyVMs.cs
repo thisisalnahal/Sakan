@@ -24,6 +24,7 @@ namespace Sakan.BLL.ModelVM.Hosting
         public string? Governorate { get; set; }
         public int UnitsCount { get; set; }
         public bool IsActive { get; set; }
+        public string ApprovalStatus { get; set; } = "Pending"; // NEW
     }
 
     public class HostPropertyListVM
@@ -130,6 +131,7 @@ namespace Sakan.BLL.ModelVM.Hosting
         public bool IsActive { get; set; }
         public bool HasActiveBookings { get; set; }
         public bool CanAddUnit { get; set; }
+        public string ApprovalStatus { get; set; } = "Pending"; // NEW
         public ExactAddressVM? Address { get; set; }
         public List<HostUnitRowVM> Units { get; set; } = new();
         public List<HostSpaceVM> SharedSpaces { get; set; } = new();

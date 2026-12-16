@@ -1,5 +1,4 @@
-﻿
-using Sakan.BLL.ModelVM;
+﻿using Sakan.BLL.ModelVM;
 using Sakan.BLL.ModelVM.Hosting;
 using Sakan.BLL.ModelVM.Properties;
 using Sakan.BLL.Service.Abstraction;
@@ -21,7 +20,7 @@ namespace Sakan.BLL.Service.Implementation
             _amenities = amenities;
         }
 
-        
+
         public (bool Success, string Message, HostPropertyListVM? Data) GetList(string hostId, int page)
         {
             try
@@ -43,7 +42,8 @@ namespace Sakan.BLL.Service.Implementation
                         City = p.PropertyAddress?.City,
                         Governorate = p.PropertyAddress?.Governorate,
                         UnitsCount = p.RentalUnits.Count,
-                        IsActive = p.IsActive
+                        IsActive = p.IsActive,
+                        ApprovalStatus = p.ApprovalStatus.ToString() // NEW
                     }).ToList()
                 };
 
@@ -72,6 +72,7 @@ namespace Sakan.BLL.Service.Implementation
                     RentalMode = p.RentalMode.ToString(),
                     GenderPreference = p.GenderPreference?.ToString(),
                     IsActive = p.IsActive,
+                    ApprovalStatus = p.ApprovalStatus.ToString(), // NEW
                     HasActiveBookings = _repo.HasActiveBookings(p.Id),
                     CanAddUnit = p.RentalMode == RentalMode.SeparateRooms || !p.RentalUnits.Any(),
 
@@ -203,7 +204,7 @@ namespace Sakan.BLL.Service.Implementation
             }
         }
 
-        
+
         public (bool Success, string Message, int Data) Create(HostPropertyFormVM model, string hostId)
         {
             var error = Validate(model, out var type, out var mode, out var gender);
@@ -221,6 +222,7 @@ namespace Sakan.BLL.Service.Implementation
                 RentalMode = mode,
                 GenderPreference = gender,
                 IsActive = true,
+                ApprovalStatus = PropertyApprovalStatus.Pending, // NEW: waits for the admin
                 CreatedAt = now,
                 UpdatedAt = now,
                 PropertyAddress = new PropertyAddress(),
@@ -235,7 +237,7 @@ namespace Sakan.BLL.Service.Implementation
             if (result.HasError)
                 return (false, result.Error ?? "Could not save the property.", 0);
 
-            return (true, "Property created. Now add its unit or units.", property.Id);
+            return (true, "Property sent for admin approval. You can add its units now; it will appear in listings after approval.", property.Id); // MODIFIED message
         }
 
         public (bool Success, string Message) Update(HostPropertyFormVM model, string hostId)
@@ -248,11 +250,11 @@ namespace Sakan.BLL.Service.Implementation
             if (error != null)
                 return (false, error);
 
-            
+
             if (mode != property.RentalMode && property.RentalUnits.Any())
                 return (false, "The rental mode can only change while the property has no units.");
 
-            
+
             if (gender != property.GenderPreference && _repo.HasActiveBookings(property.Id))
                 return (false, "The gender preference cannot change while there are pending, confirmed or checked-in bookings.");
 
@@ -265,6 +267,10 @@ namespace Sakan.BLL.Service.Implementation
 
             property.PropertyAddress ??= new PropertyAddress { PropertyId = property.Id };
             ApplyAddress(property.PropertyAddress, model);
+
+            // NEW: a rejected property goes back to the admin after the host fixes it
+            if (property.ApprovalStatus == PropertyApprovalStatus.Rejected)
+                property.ApprovalStatus = PropertyApprovalStatus.Pending;
 
             var result = _repo.SaveProperty(property, ValidAmenityIds(model.AmenityIds));
             if (result.HasError)
@@ -289,7 +295,7 @@ namespace Sakan.BLL.Service.Implementation
             return (true, isActive ? "Property activated." : "Property deactivated.");
         }
 
-        
+
         private static string? Validate(HostPropertyFormVM m, out PropertyType type, out RentalMode mode, out GenderPreference? gender)
         {
             type = default;
@@ -362,4 +368,3 @@ namespace Sakan.BLL.Service.Implementation
         }
     }
 }
-
