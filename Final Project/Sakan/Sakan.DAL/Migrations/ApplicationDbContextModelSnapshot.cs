@@ -1454,6 +1454,11 @@ namespace Sakan.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ApprovalStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1497,6 +1502,8 @@ namespace Sakan.DAL.Migrations
 
                     b.ToTable("Properties", t =>
                         {
+                            t.HasCheckConstraint("CK_Property_ApprovalStatus", "[ApprovalStatus] IN ('Pending','Approved','Rejected')");
+
                             t.HasCheckConstraint("CK_Property_GenderPreference", "[GenderPreference] IS NULL OR [GenderPreference] IN ('MaleOnly','FemaleOnly')");
 
                             t.HasCheckConstraint("CK_Property_Hotel_SeparateRooms", "[PropertyType] <> 'Hotel' OR [RentalMode] = 'SeparateRooms'");

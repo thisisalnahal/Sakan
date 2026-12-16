@@ -4,6 +4,7 @@ using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Booking;
 using Sakan.DAL.Enums.Listing;
 using Sakan.DAL.Repositories.Abstraction;
+using PropApproval = Sakan.DAL.Enums.Property.PropertyApprovalStatus; // NEW
 
 namespace Sakan.DAL.Repositories.Implementaion
 {
@@ -31,7 +32,8 @@ namespace Sakan.DAL.Repositories.Implementaion
                 .FirstOrDefault(l => l.Id == listingId
                     && l.Status == ListingStatus.Published
                     && l.RentalUnit.IsActive
-                    && l.RentalUnit.Property.IsActive);
+                    && l.RentalUnit.Property.IsActive
+                    && l.RentalUnit.Property.ApprovalStatus == PropApproval.Approved); // NEW
         }
 
         public List<string> GetCurrentResidentIds(int propertyId, int excludeUnitId, DateTime fromUtc, DateTime toUtc)
@@ -43,7 +45,7 @@ namespace Sakan.DAL.Repositories.Implementaion
                         && u.Id != excludeUnitId
                         && (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.CheckedIn)
                         && b.CheckIn < toUtc
-                        && b.CheckOut > fromUtc 
+                        && b.CheckOut > fromUtc
                     select b.GuestId)
                 .Distinct()
                 .ToList();
@@ -51,7 +53,7 @@ namespace Sakan.DAL.Repositories.Implementaion
 
         public List<ListingReviewRow> GetReviews(int listingId, int take)
         {
-            
+
             return (from r in Db.ListingReviews.AsNoTracking()
                     join b in Db.Bookings on r.BookingId equals b.Id
                     join u in Db.Users on b.GuestId equals u.Id

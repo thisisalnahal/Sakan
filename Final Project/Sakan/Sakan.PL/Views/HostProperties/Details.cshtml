@@ -12,26 +12,47 @@
         }
     </div>
 </div>
-<div class="card mb-4"><div class="card-body">
-    <dl class="sk-kv">
-        <dt>Location</dt><dd>@Model.Address?.District, @Model.Address?.City, @Model.Address?.Governorate</dd>
-        <dt>Type</dt><dd>@Model.PropertyType</dd>
-        <dt>Rental mode</dt><dd>@Model.RentalMode</dd>
-        <dt>Gender preference</dt><dd>@(Model.GenderPreference ?? "No preference")</dd>
-        <dt>Status</dt><dd><partial name="_StatusBadge" model="@(Model.IsActive ? "Active" : "Inactive")" /></dd>
-    </dl>
-    <p>@Model.Description</p>
-    @if (Model.Amenities.Any())
-    {
-        <h3 class="h6">Building amenities</h3>
-        <p class="text-muted">@string.Join(", ", Model.Amenities.Select(a => a.Name))</p>
+@* NEW: banner placed right before <div class="card mb-4"><div class="card-body"> *@
+@if (Model.ApprovalStatus != "Approved")
+{
+    <div class="alert @(Model.ApprovalStatus == "Rejected" ? "alert-danger" : "alert-info")">
+        @(Model.ApprovalStatus == "Rejected"
+            ? "The admin rejected this property. Edit it and save to send it again for review."
+            : "This property is waiting for admin approval. Its listings will not appear in Explore until it is approved.")
+    </div>
+}
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="sk-kv">
+            <dt>Location</dt>
+            <dd>@Model.Address?.District, @Model.Address?.City, @Model.Address?.Governorate</dd>
+            <dt>Type</dt>
+            <dd>@Model.PropertyType</dd>
+            <dt>Rental mode</dt>
+            <dd>@Model.RentalMode</dd>
+            <dt>Gender preference</dt>
+            <dd>@(Model.GenderPreference ?? "No preference")</dd>
+            <dt>Status</dt>
+            <dd><partial name="_StatusBadge" model="@(Model.IsActive ? "Active" : "Inactive")" /></dd>
+            <dt>Approval</dt>
+            <dd><partial name="_StatusBadge" model="@Model.ApprovalStatus" /></dd> @* NEW: put it under the existing Status row *@
+        </dl>
+        <p>@Model.Description</p>
+        @if (Model.Amenities.Any())
+        {
+            <h3 class="h6">Building amenities</h3>
+            <p class="text-muted">@string.Join(", ", Model.Amenities.Select(a => a.Name))</p>
+        }
+        @if (Model.SharedSpaces.Any())
+        {
+            <h3 class="h6">Shared spaces</h3>
+            <ul>@foreach (var space in Model.SharedSpaces) {
+                <li>@space.Name (@space.SpaceType) @space.Description</li>
+            }
+        </ul>
     }
-    @if (Model.SharedSpaces.Any())
-    {
-        <h3 class="h6">Shared spaces</h3>
-        <ul>@foreach (var space in Model.SharedSpaces) { <li>@space.Name (@space.SpaceType) @space.Description</li> }</ul>
-    }
-</div></div>
+</div>
+</div>
 @if (!Model.Units.Any())
 {
     <partial name="_EmptyState" model="@("No units have been added to this property.")" />
@@ -41,22 +62,29 @@ else
     <div class="row g-3">
         @foreach (var unit in Model.Units)
         {
-            <div class="col-md-6"><div class="card h-100"><div class="card-body">
-                <div class="d-flex justify-content-between"><h2 class="h5">@unit.Name</h2><partial name="_StatusBadge" model="@(unit.IsActive ? "Active" : "Inactive")" /></div>
-                <p class="sk-muted small">@unit.UnitType · up to @unit.MaxGuests guests · @unit.Bedrooms bedroom(s) · @unit.Bathrooms bathroom(s)</p>
-                @if (unit.Amenities.Any()) { <p class="small text-muted">@string.Join(", ", unit.Amenities)</p> }
-                <div class="d-flex flex-wrap gap-2">
-                    <a class="btn btn-sm btn-outline-primary" asp-controller="HostListings" asp-action="Edit" asp-route-unitId="@unit.Id">Manage listing</a>
-                    <a class="btn btn-sm btn-outline-secondary" asp-controller="HostUnits" asp-action="Edit" asp-route-id="@unit.Id">Edit unit</a>
-                    <form asp-controller="HostUnits" asp-action="SetActive" method="post" data-sk-confirm="@(unit.IsActive ? "Deactivate this unit?" : "Activate this unit?")">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="id" value="@unit.Id" />
-                        <input type="hidden" name="propertyId" value="@Model.Id" />
-                        <input type="hidden" name="isActive" value="@(!unit.IsActive)" />
-                        <button type="submit" class="btn btn-sm @(unit.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(unit.IsActive ? "Deactivate" : "Activate")</button>
-                    </form>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between"><h2 class="h5">@unit.Name</h2><partial name="_StatusBadge" model="@(unit.IsActive ? "Active" : "Inactive")" /></div>
+                        <p class="sk-muted small">@unit.UnitType · up to @unit.MaxGuests guests · @unit.Bedrooms bedroom(s) · @unit.Bathrooms bathroom(s)</p>
+                        @if (unit.Amenities.Any())
+                        {
+                            <p class="small text-muted">@string.Join(", ", unit.Amenities)</p>
+                        }
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="HostListings" asp-action="Edit" asp-route-unitId="@unit.Id">Manage listing</a>
+                            <a class="btn btn-sm btn-outline-secondary" asp-controller="HostUnits" asp-action="Edit" asp-route-id="@unit.Id">Edit unit</a>
+                            <form asp-controller="HostUnits" asp-action="SetActive" method="post" data-sk-confirm="@(unit.IsActive ? "Deactivate this unit?" : "Activate this unit?")">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@unit.Id" />
+                                <input type="hidden" name="propertyId" value="@Model.Id" />
+                                <input type="hidden" name="isActive" value="@(!unit.IsActive)" />
+                                <button type="submit" class="btn btn-sm @(unit.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(unit.IsActive ? "Deactivate" : "Activate")</button>
+                            </form>
+                        </div>
+                    </div>
                 </div>
-            </div></div></div>
+            </div>
         }
     </div>
 }

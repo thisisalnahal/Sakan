@@ -15,5 +15,8 @@ namespace Sakan.DAL.Repositories.Abstraction
             Status? status, int page, int pageSize);
 
         (bool Success, string Message) Update(IdentityVerification verification);
+
+
+        (bool Success, string Message, List<IdentityVerification> Data) GetAllByUser(string userId); // NEW: all requests of one user
     }
 }

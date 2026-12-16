@@ -93,6 +93,22 @@ namespace Sakan.BLL.Service.Implementation
                     vm.LatestVerificationStatus = latest.Status.ToString();
                 }
 
+                // NEW: load every identity request so the admin can open the ID images any time
+                var (docsOk, _, docs) = _verifications.GetAllByUser(user.Id);
+                if (docsOk)
+                {
+                    vm.Documents = docs.Select(d => new UserVerificationDocVM
+                    {
+                        Id = d.Id,
+                        DocumentType = d.DocumentType.ToString(),
+                        Status = d.Status.ToString(),
+                        HasBackImage = !string.IsNullOrEmpty(d.BackImageKey),
+                        SubmittedAt = EgyptTime.Format(d.SubmittedAt),
+                        ReviewedAt = EgyptTime.Format(d.ReviewedAt),
+                        RejectionReason = d.RejectionReason
+                    }).ToList();
+                }
+
                 return (true, "", vm);
             }
             catch (Exception ex)

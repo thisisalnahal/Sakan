@@ -20,7 +20,10 @@ else
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <h2 class="h5">@property.Title</h2>
-                            <partial name="_StatusBadge" model="@(property.IsActive ? "Active" : "Inactive")" />
+                            <div class="d-flex gap-1 align-items-start">
+                                <partial name="_StatusBadge" model="@(property.IsActive ? "Active" : "Inactive")" />
+                                <partial name="_StatusBadge" model="@property.ApprovalStatus" /> @* NEW: Pending / Approved / Rejected *@
+                            </div>
                         </div>
                         <p class="sk-muted small">@property.City, @property.Governorate · @property.UnitsCount unit(s)</p>
                         <div class="d-flex flex-wrap gap-2">

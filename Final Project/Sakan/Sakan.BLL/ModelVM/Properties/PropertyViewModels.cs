@@ -15,6 +15,7 @@ namespace Sakan.BLL.ViewModels.Properties
         public string? City { get; set; }
         public int UnitsCount { get; set; }
         public bool IsActive { get; set; }
+        public string ApprovalStatus { get; set; } = "Pending"; // NEW
         public DateTime CreatedAt { get; set; } // UTC
     }
 
@@ -27,6 +28,7 @@ namespace Sakan.BLL.ViewModels.Properties
         public string? Governorate { get; set; }
         public string? PropertyType { get; set; }
         public bool? IsActive { get; set; }
+        public string? ApprovalStatus { get; set; } // NEW
 
         // dropdown options
         public List<string> Governorates { get; set; } = new();
@@ -87,6 +89,7 @@ namespace Sakan.BLL.ViewModels.Properties
         public string RentalMode { get; set; } = string.Empty;
         public string? GenderPreference { get; set; }
         public bool IsActive { get; set; }
+        public string ApprovalStatus { get; set; } = "Pending"; // NEW
         public DateTime CreatedAt { get; set; } // UTC
         public DateTime UpdatedAt { get; set; } // UTC
         public string HostId { get; set; } = string.Empty;
@@ -98,4 +101,3 @@ namespace Sakan.BLL.ViewModels.Properties
         public List<PropertyAmenityViewModel> Amenities { get; set; } = new();
     }
 }
-

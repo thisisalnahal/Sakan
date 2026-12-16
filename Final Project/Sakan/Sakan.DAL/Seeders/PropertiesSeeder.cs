@@ -7,7 +7,7 @@ using Sakan.DAL.Enums.SharedSpace;
 
 namespace Sakan.DAL.Seeders
 {
-    
+
     internal static class PropertiesSeeder
     {
         internal static void Run(ApplicationDbContext db)
@@ -114,6 +114,7 @@ namespace Sakan.DAL.Seeders
                     RentalMode = RentalMode.EntireProperty,
                     GenderPreference = null,
                     IsActive = true,
+                    ApprovalStatus = PropertyApprovalStatus.Approved, // NEW: seeded demo properties are already approved
                     CreatedAt = now.AddDays(-60),
                     UpdatedAt = now.AddDays(-60),
                     PropertyAddress = new PropertyAddress
@@ -154,6 +155,7 @@ namespace Sakan.DAL.Seeders
                     RentalMode = RentalMode.SeparateRooms,
                     GenderPreference = GenderPreference.FemaleOnly,
                     IsActive = true,
+                    ApprovalStatus = PropertyApprovalStatus.Approved, // NEW: seeded demo properties are already approved
                     CreatedAt = now.AddDays(-45),
                     UpdatedAt = now.AddDays(-45),
                     PropertyAddress = new PropertyAddress
@@ -199,6 +201,7 @@ namespace Sakan.DAL.Seeders
                     RentalMode = RentalMode.SeparateRooms,
                     GenderPreference = null,
                     IsActive = true,
+                    ApprovalStatus = PropertyApprovalStatus.Approved, // NEW: seeded demo properties are already approved
                     CreatedAt = now.AddDays(-90),
                     UpdatedAt = now.AddDays(-30),
                     PropertyAddress = new PropertyAddress
@@ -243,6 +246,7 @@ namespace Sakan.DAL.Seeders
                     RentalMode = RentalMode.EntireProperty,
                     GenderPreference = null,
                     IsActive = true,
+                    ApprovalStatus = PropertyApprovalStatus.Approved, // NEW: seeded demo properties are already approved
                     CreatedAt = now.AddDays(-75),
                     UpdatedAt = now.AddDays(-75),
                     PropertyAddress = new PropertyAddress
@@ -282,6 +286,7 @@ namespace Sakan.DAL.Seeders
                     RentalMode = RentalMode.EntireProperty,
                     GenderPreference = null,
                     IsActive = true,
+                    ApprovalStatus = PropertyApprovalStatus.Approved, // NEW: seeded demo properties are already approved
                     CreatedAt = now.AddDays(-20),
                     UpdatedAt = now.AddDays(-20),
                     PropertyAddress = new PropertyAddress
@@ -320,6 +325,7 @@ namespace Sakan.DAL.Seeders
                     RentalMode = RentalMode.EntireProperty,
                     GenderPreference = null,
                     IsActive = false,
+                    ApprovalStatus = PropertyApprovalStatus.Approved, // NEW: seeded demo properties are already approved
                     CreatedAt = now.AddDays(-10),
                     UpdatedAt = now.AddDays(-2),
                     PropertyAddress = new PropertyAddress
@@ -392,4 +398,3 @@ namespace Sakan.DAL.Seeders
         }
     }
 }
-

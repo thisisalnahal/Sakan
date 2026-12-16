@@ -1,10 +1,10 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Listing;
 using Sakan.DAL.Enums.ListingPrice;
 using Sakan.DAL.Repositories.Abstraction;
+using PropApproval = Sakan.DAL.Enums.Property.PropertyApprovalStatus; // NEW
 
 namespace Sakan.DAL.Repositories.Implementaion
 {
@@ -59,12 +59,12 @@ namespace Sakan.DAL.Repositories.Implementaion
                     select new ImageAccessRow
                     {
                         StorageKey = i.StorageKey,
-                        IsPublished = l.Status == ListingStatus.Published,
+                        IsPublished = l.Status == ListingStatus.Published && p.ApprovalStatus == PropApproval.Approved, // MODIFIED
                         HostId = p.HostId
                     }).FirstOrDefault();
         }
 
-        
+
         private IQueryable<Candidate> Filtered(ExploreFilter f)
         {
             var q =
@@ -73,6 +73,7 @@ namespace Sakan.DAL.Repositories.Implementaion
                 join p in Db.Properties on u.PropertyId equals p.Id
                 join a in Db.Set<PropertyAddress>() on p.Id equals a.PropertyId
                 where l.Status == ListingStatus.Published && u.IsActive && p.IsActive
+                      && p.ApprovalStatus == PropApproval.Approved   // NEW: only admin-approved properties
                 select new Candidate { L = l, U = u, P = p, A = a };
 
             if (!string.IsNullOrWhiteSpace(f.Governorate))
@@ -102,7 +103,7 @@ namespace Sakan.DAL.Repositories.Implementaion
             if (f.Gender.HasValue)
                 q = q.Where(x => x.P.GenderPreference == f.Gender.Value);
 
-            
+
             foreach (var amenityId in f.AmenityIds.Distinct())
             {
                 var id = amenityId;
@@ -111,7 +112,7 @@ namespace Sakan.DAL.Repositories.Implementaion
                     || Db.UnitAmenities.Any(ua => ua.RentalUnitId == x.U.Id && ua.AmenityId == id));
             }
 
-            
+
             if (f.Period.HasValue && (f.MinPrice.HasValue || f.MaxPrice.HasValue))
             {
                 var period = f.Period.Value;
@@ -170,7 +171,7 @@ namespace Sakan.DAL.Repositories.Implementaion
 
             foreach (var row in rows)
             {
-                
+
                 var best = prices
                     .Where(p => p.ListingId == row.ListingId)
                     .OrderBy(p => Array.IndexOf(PeriodOrder, p.PricingPeriod))
@@ -187,4 +188,3 @@ namespace Sakan.DAL.Repositories.Implementaion
         }
     }
 }
-
