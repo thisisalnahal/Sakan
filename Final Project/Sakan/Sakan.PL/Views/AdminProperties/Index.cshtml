@@ -1,5 +1,4 @@
-﻿
-@using Sakan.BLL.ViewModels.Properties
+﻿@using Sakan.BLL.ViewModels.Properties
 @model PropertyListViewModel
 @{
     ViewData["Title"] = "Properties";
@@ -34,6 +33,15 @@
             <option value="false" selected="@(Model.IsActive == false)">Inactive</option>
         </select>
     </div>
+    <div>
+        <label class="form-label" for="approvalStatus">Approval</label>
+        <select id="approvalStatus" name="approvalStatus" class="form-select">
+            <option value="">All</option>
+            <option value="Pending" selected="@(Model.ApprovalStatus == "Pending")">Pending</option>
+            <option value="Approved" selected="@(Model.ApprovalStatus == "Approved")">Approved</option>
+            <option value="Rejected" selected="@(Model.ApprovalStatus == "Rejected")">Rejected</option>
+        </select>
+    </div>
     <button type="submit" class="btn btn-primary">Filter</button>
     <a class="btn btn-outline-secondary" asp-action="Index">Reset</a>
 </form>
@@ -47,7 +55,7 @@ else
         <div class="table-responsive">
             <table class="table table-hover align-middle">
                 <thead>
-                    <tr><th>Title</th><th>Host</th><th>Type</th><th>Location</th><th>Units</th><th>Status</th><th></th></tr>
+                    <tr><th>Title</th><th>Host</th><th>Type</th><th>Location</th><th>Units</th><th>Approval</th><th>Status</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach (var item in Model.Items)
@@ -61,6 +69,7 @@ else
                             </td>
                             <td>@item.City@(string.IsNullOrWhiteSpace(item.Governorate) ? "" : $", {item.Governorate}")</td>
                             <td>@item.UnitsCount</td>
+                            <td><partial name="_StatusBadge" model="@item.ApprovalStatus" /></td>
                             <td><partial name="_StatusBadge" model="@(item.IsActive ? "Active" : "Inactive")" /></td>
                             <td class="text-end">
                                 <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@item.Id">View</a>
@@ -74,5 +83,4 @@ else
 }
 <div class="mt-4">
     <partial name="_Pagination" model="Model.Paging" />
-</div> 
-
+</div>

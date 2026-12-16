@@ -18,6 +18,7 @@ public class PropertyConfiguration : IEntityTypeConfiguration<Property>
         b.Property(x => x.PropertyType).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.RentalMode).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.GenderPreference).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ApprovalStatus).HasConversion<string>().HasMaxLength(20); // NEW
 
         b.ToTable(t =>
         {
@@ -29,6 +30,8 @@ public class PropertyConfiguration : IEntityTypeConfiguration<Property>
                 "[GenderPreference] IS NULL OR [GenderPreference] IN ('MaleOnly','FemaleOnly')");
             t.HasCheckConstraint("CK_Property_Hotel_SeparateRooms",
                 "[PropertyType] <> 'Hotel' OR [RentalMode] = 'SeparateRooms'");
+            t.HasCheckConstraint("CK_Property_ApprovalStatus",
+                "[ApprovalStatus] IN ('Pending','Approved','Rejected')"); // NEW
         });
 
         b.HasOne(x => x.Host).WithMany().HasForeignKey(x => x.HostId).OnDelete(DeleteBehavior.Restrict);
@@ -36,4 +39,3 @@ public class PropertyConfiguration : IEntityTypeConfiguration<Property>
             .HasForeignKey<PropertyAddress>(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
     }
 }
-

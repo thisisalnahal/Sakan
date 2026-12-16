@@ -14,9 +14,9 @@ namespace Sakan.PL.Controllers
         }
 
         [HttpGet]
-        public IActionResult Index(string? governorate, string? propertyType, bool? isActive, int page = 1)
+        public IActionResult Index(string? governorate, string? propertyType, bool? isActive, string? approvalStatus, int page = 1) // MODIFIED: approvalStatus added
         {
-            var result = _propertyService.GetList(governorate, propertyType, isActive, page);
+            var result = _propertyService.GetList(governorate, propertyType, isActive, page, approvalStatus); // MODIFIED: passes approvalStatus
             if (!result.Success)
             {
                 TempData["Error"] = result.Message;
@@ -44,6 +44,23 @@ namespace Sakan.PL.Controllers
             TempData[result.Success ? "Success" : "Error"] = result.Message;
             return RedirectToAction(nameof(Details), new { id });
         }
-    }
-} 
 
+        // NEW: approve a pending property
+        [HttpPost, ValidateAntiForgeryToken]
+        public IActionResult Approve(int id)
+        {
+            var result = _propertyService.SetApproval(id, true, AdminId);
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // NEW: reject a property
+        [HttpPost, ValidateAntiForgeryToken]
+        public IActionResult Reject(int id)
+        {
+            var result = _propertyService.SetApproval(id, false, AdminId);
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+    }
+}

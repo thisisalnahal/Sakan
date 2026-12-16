@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Sakan.BLL.ModelVM;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Constants;
+using Sakan.PL.Hubs;
 
 namespace Sakan.PL.Controllers
 {
@@ -10,10 +12,12 @@ namespace Sakan.PL.Controllers
     public class MessagesController : UserBaseController
     {
         private readonly IMessageService _messages;
+        private readonly IHubContext<ChatHub> _hub;
 
-        public MessagesController(IMessageService messages)
+        public MessagesController(IMessageService messages, IHubContext<ChatHub> hub)
         {
             _messages = messages;
+            _hub = hub;
         }
 
         [HttpGet]
@@ -50,11 +54,30 @@ namespace Sakan.PL.Controllers
             var (ok, message) = await _messages.Send(CurrentUserId, id, content);
 
             if (ok)
+            {
                 TempData["Success"] = message;
+
+                // Tell the other side of the conversation that something arrived.
+                await _hub.Clients.Group(ChatHub.GroupName(id)).SendAsync("NewMessage", id);
+            }
             else
+            {
                 TempData["Error"] = message;
+            }
 
             return RedirectToAction(nameof(Thread), new { id });
+        }
+
+        /// <summary>The thread's messages as JSON, used by the live update script.</summary>
+        [HttpGet]
+        public async Task<IActionResult> Items(int id)
+        {
+            var (ok, _, data) = await _messages.GetThread(CurrentUserId, id);
+
+            if (!ok || data == null)
+                return NotFound();
+
+            return Json(data.Messages);
         }
     }
 }

@@ -5,15 +5,14 @@ namespace Sakan.DAL.Repositories.Abstraction
 {
     public interface IPropertyRepository
     {
-        (List<Property> Items, int TotalCount) GetPaged(string? governorate, PropertyType? propertyType, bool? isActive, int page, int pageSize);
+        (List<Property> Items, int TotalCount) GetPaged(string? governorate, PropertyType? propertyType, bool? isActive, int page, int pageSize, PropertyApprovalStatus? approvalStatus = null); // MODIFIED: new optional filter
         Property? GetDetails(int id);
         List<string> GetGovernorates();
         int Count(bool? isActive = null);
         int CountUnits();
 
         (bool HasError, string? Error) SetActive(int id, bool isActive);
-        PropertyAddress? GetAddress(int propertyId); 
+        (bool HasError, string? Error) SetApprovalStatus(int id, PropertyApprovalStatus status); // NEW
+        PropertyAddress? GetAddress(int propertyId);
     }
 }
-
-

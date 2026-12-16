@@ -4,7 +4,7 @@ using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Property;
 using Sakan.DAL.Repositories.Abstraction;
 
-namespace Sakan.DAL.Repositories.Implementaion 
+namespace Sakan.DAL.Repositories.Implementaion
 {
     public class PropertyRepository : IPropertyRepository
     {
@@ -15,7 +15,8 @@ namespace Sakan.DAL.Repositories.Implementaion
             _db = db;
         }
 
-        public (List<Property> Items, int TotalCount) GetPaged(string? governorate, PropertyType? propertyType, bool? isActive, int page, int pageSize)
+        // MODIFIED signature
+        public (List<Property> Items, int TotalCount) GetPaged(string? governorate, PropertyType? propertyType, bool? isActive, int page, int pageSize, PropertyApprovalStatus? approvalStatus = null)
         {
             var query = _db.Properties
                 .AsNoTracking()
@@ -33,9 +34,15 @@ namespace Sakan.DAL.Repositories.Implementaion
             if (isActive.HasValue)
                 query = query.Where(p => p.IsActive == isActive.Value);
 
+            // NEW: add after the isActive filter
+            if (approvalStatus.HasValue)
+                query = query.Where(p => p.ApprovalStatus == approvalStatus.Value);
+
             var total = query.Count();
+            // MODIFIED ordering: pending properties first so the admin sees them at the top, then newest
             var items = query
-                .OrderByDescending(p => p.CreatedAt)
+                .OrderBy(p => p.ApprovalStatus == PropertyApprovalStatus.Pending ? 0 : 1) // NEW
+                .ThenByDescending(p => p.CreatedAt)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToList();
@@ -77,12 +84,13 @@ namespace Sakan.DAL.Repositories.Implementaion
         {
             return _db.RentalUnits.Count();
         }
+
         public PropertyAddress? GetAddress(int propertyId)
         {
-            return _db.Set<PropertyAddress>() 
+            return _db.Set<PropertyAddress>()
             .AsNoTracking()
             .FirstOrDefault(a => a.PropertyId == propertyId);
-        } 
+        }
 
         public (bool HasError, string? Error) SetActive(int id, bool isActive)
         {
@@ -93,6 +101,26 @@ namespace Sakan.DAL.Repositories.Implementaion
                     return (true, "Property not found.");
 
                 property.IsActive = isActive;
+                property.UpdatedAt = DateTime.UtcNow;
+                _db.SaveChanges();
+                return (false, null);
+            }
+            catch (Exception ex)
+            {
+                return (true, ex.Message);
+            }
+        }
+
+        // NEW: add next to SetActive
+        public (bool HasError, string? Error) SetApprovalStatus(int id, PropertyApprovalStatus status)
+        {
+            try
+            {
+                var property = _db.Properties.Find(id);
+                if (property == null)
+                    return (true, "Property not found.");
+
+                property.ApprovalStatus = status;
                 property.UpdatedAt = DateTime.UtcNow;
                 _db.SaveChanges();
                 return (false, null);

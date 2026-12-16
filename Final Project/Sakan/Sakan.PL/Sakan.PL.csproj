@@ -17,4 +17,8 @@
     <ProjectReference Include="..\Sakan.BLL\Sakan.BLL.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="wwwroot\signalr\" />
+  </ItemGroup>
+
 </Project>

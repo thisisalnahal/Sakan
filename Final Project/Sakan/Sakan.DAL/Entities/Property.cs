@@ -13,6 +13,7 @@ public class Property
     public RentalMode RentalMode { get; set; }
     public GenderPreference? GenderPreference { get; set; }
     public bool IsActive { get; set; }
+    public PropertyApprovalStatus ApprovalStatus { get; set; } = PropertyApprovalStatus.Pending; // NEW
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

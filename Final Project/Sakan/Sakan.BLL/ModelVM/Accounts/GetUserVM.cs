@@ -17,5 +17,19 @@ namespace Sakan.BLL.ModelVM.Accounts
         public List<string> AvailableRoles { get; set; } = new List<string>();
         public int? LatestVerificationId { get; set; }
         public string? LatestVerificationStatus { get; set; }
+
+        public List<UserVerificationDocVM> Documents { get; set; } = new List<UserVerificationDocVM>(); // NEW: all ID requests of this user
+    }
+
+    // NEW: one identity request (front/back images are loaded through AdminVerifications/Document)
+    public class UserVerificationDocVM
+    {
+        public int Id { get; set; }
+        public string DocumentType { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+        public bool HasBackImage { get; set; }
+        public string SubmittedAt { get; set; } = "-";
+        public string ReviewedAt { get; set; } = "-";
+        public string? RejectionReason { get; set; }
     }
 }

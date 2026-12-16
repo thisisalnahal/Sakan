@@ -1,5 +1,4 @@
-﻿
-@using Sakan.BLL.ViewModels.Properties
+﻿@using Sakan.BLL.ViewModels.Properties
 @using Sakan.BLL.Helper
 @model PropertyDetailsViewModel
 @{
@@ -21,6 +20,8 @@
             <dd>@Model.RentalMode</dd>
             <dt>Gender preference</dt>
             <dd>@(Model.GenderPreference ?? "No preference")</dd>
+            <dt>Approval</dt>
+            <dd><partial name="_StatusBadge" model="@Model.ApprovalStatus" /></dd> @* NEW *@
             <dt>Status</dt>
             <dd><partial name="_StatusBadge" model="@(Model.IsActive ? "Active" : "Inactive")" /></dd>
             <dt>Host</dt>
@@ -162,4 +163,17 @@
           data-sk-confirm="@(Model.IsActive ? "Deactivate this property?" : "Activate this property?")">
         <button type="submit" class="btn btn-outline-danger">@(Model.IsActive ? "Deactivate" : "Activate")</button>
     </form>
-</div> 
+    @* NEW: approve / reject buttons *@
+    @if (Model.ApprovalStatus != "Approved")
+    {
+        <form asp-action="Approve" asp-route-id="@Model.Id" method="post" data-sk-confirm="Approve this property? Its listings will appear in Explore.">
+            <button type="submit" class="btn btn-primary">Approve</button>
+        </form>
+    }
+    @if (Model.ApprovalStatus != "Rejected")
+    {
+        <form asp-action="Reject" asp-route-id="@Model.Id" method="post" data-sk-confirm="Reject this property? It will not appear in Explore.">
+            <button type="submit" class="btn btn-outline-danger">Reject</button>
+        </form>
+    }
+</div>
