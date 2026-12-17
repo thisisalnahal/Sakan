@@ -83,6 +83,8 @@ namespace Sakan.BLL.ModelVM.Hosting
 
         [Range(typeof(decimal), "-180", "180")]
         public decimal Longitude { get; set; }
+        [StringLength(500)]
+        public string? MapLink { get; set; }
 
         [StringLength(500)]
         public string? AdditionalDetails { get; set; }

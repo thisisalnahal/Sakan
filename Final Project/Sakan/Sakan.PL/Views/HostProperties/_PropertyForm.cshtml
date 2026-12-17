@@ -115,20 +115,24 @@
                 <input asp-for="PostalCode" class="form-control" />
             </div>
 
-            <div class="col-6">
-                <label asp-for="Latitude" class="form-label">Latitude</label>
-                <input asp-for="Latitude" type="number" step="any" class="form-control" />
-                <span asp-validation-for="Latitude" class="text-danger"></span>
-            </div>
-
-            <div class="col-6">
-                <label asp-for="Longitude" class="form-label">Longitude</label>
-                <input asp-for="Longitude" type="number" step="any" class="form-control" />
-                <span asp-validation-for="Longitude" class="text-danger"></span>
-            </div>
-
             <div class="col-12">
-                <div class="form-text">Copy the coordinates from map. Guests only see the area before the booking is confirmed.</div>
+                @* the saved location is kept here (hidden) so it is not lost if the form is shown again *@
+                <input type="hidden" asp-for="Latitude" />
+                <input type="hidden" asp-for="Longitude" />
+
+                <label asp-for="MapLink" class="form-label">Google Maps link (optional)</label>
+                <input asp-for="MapLink" class="form-control" placeholder="https://maps.app.goo.gl/..." />
+                <span asp-validation-for="MapLink" class="text-danger"></span>
+                <div class="form-text">
+                    Open your property in Google Maps, press Share, copy the link and paste it here.
+                    Guests see the exact map only after their booking is confirmed.
+                </div>
+                @if (Model.Latitude != 0 || Model.Longitude != 0)
+                {
+                    <div class="form-text text-success">
+                        A location is already saved. Paste a new link only if you want to change it.
+                    </div>
+                }
             </div>
 
             <div class="col-12">
@@ -162,4 +166,3 @@
         }
     </div>
 </div>
-
