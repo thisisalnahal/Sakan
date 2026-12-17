@@ -17,7 +17,7 @@
 
         <div class="card">
             <div class="card-body">
-                <form asp-action="Create" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" autocomplete="off">
+                <form asp-action="Create" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" autocomplete="off" id="paymentForm">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
                     <div class="mb-3">
@@ -34,8 +34,9 @@
 
                     <div class="mb-3">
                         <label asp-for="Number" class="form-label" id="numberLabel">Card number</label>
-                        <input asp-for="Number" class="form-control" inputmode="numeric" placeholder="4242 4242 4242 4242" />
+                        <input asp-for="Number" class="form-control" inputmode="numeric" placeholder="4242 4242 4242 4242" maxlength="19" />@* NEW: maxlength (19 = 16 digits + 3 spaces); the script changes it for wallets *@
                         <span asp-validation-for="Number" class="text-danger small"></span>
+                        <span id="numberError" class="text-danger small d-none"></span>@* NEW: client-side error message *@
                     </div>
 
                     <div class="row g-3 mb-4" id="expiryGroup">
@@ -74,22 +75,53 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
-        (function () {
+        (function() {
             var card = document.getElementById('typeCard');
             var wallet = document.getElementById('typeWallet');
             var group = document.getElementById('expiryGroup');
             var label = document.getElementById('numberLabel');
             var number = document.getElementById('Number');
+            var form = document.getElementById('paymentForm');   // NEW
+            var error = document.getElementById('numberError');  // NEW
+
+            // NEW: wallet = 11 digits, card = 16 digits
+            function requiredLength() {
+                return wallet?.matches(':checked') ? 11 : 16;
+            }
+
+            // NEW: keep digits only (blocks letters/symbols, also on paste), cut to the max length,
+            // and show cards in groups of 4 (spaces are not counted as digits)
+            function cleanNumber() {
+                var isWallet = wallet?.matches(':checked');
+                var digits = number.value.replace(/\D/g, '').slice(0, requiredLength());
+                number.value = isWallet ? digits : digits.replace(/(.{4})(?=.)/g, '$1 ');
+                error.classList.add('d-none');
+            }
 
             function update() {
                 var isWallet = !!wallet?.matches(':checked');
                 group?.classList.toggle('d-none', isWallet);
                 if (label) label.textContent = isWallet ? 'Wallet mobile number' : 'Card number';
                 number?.setAttribute('placeholder', isWallet ? '01012345678' : '4242 4242 4242 4242');
+                number?.setAttribute('maxlength', isWallet ? '11' : '19'); // NEW
+                cleanNumber();                                              // NEW
             }
 
             card?.addEventListener('change', update);
             wallet?.addEventListener('change', update);
+            number?.addEventListener('input', cleanNumber);                 // NEW
+
+            // NEW: block the submit when the number is not exactly 16 digits (card) / 11 digits (wallet)
+            form?.addEventListener('submit', function(e) {
+                var digits = number.value.replace(/\D/g, '');
+                if (digits.length !== requiredLength()) {
+                    e.preventDefault();
+                    error.textContent = 'Enter exactly ' + requiredLength() + ' digits (numbers only).';
+                    error.classList.remove('d-none');
+                    number.focus();
+                }
+            });
+
             update();
         })();
     </script>

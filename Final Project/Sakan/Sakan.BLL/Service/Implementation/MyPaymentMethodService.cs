@@ -39,8 +39,13 @@ namespace Sakan.BLL.Service.Implementation
 
             if (vm.MethodType == "Card")
             {
-                if (digits.Length < 13 || digits.Length > 19 || !PassesLuhn(digits))
-                    return (false, "The card number is not valid.");
+                if ((vm.Number ?? "").Any(c => !char.IsDigit(c) && c != ' '))
+                    return (false, "The card number must contain digits only.");
+
+                if (digits.Length != 16)                                         // exactly 16 digits
+                    return (false, "The card number must be exactly 16 digits.");
+
+                // NEW: the Luhn checksum check was removed on purpose, so any 16-digit test number is accepted
 
                 if (vm.ExpiryMonth is null || vm.ExpiryYear is null)
                     return (false, "Please enter the expiry date.");
@@ -184,27 +189,6 @@ namespace Sakan.BLL.Service.Implementation
                 return "Mastercard";
 
             return "Card";
-        }
-
-        private static bool PassesLuhn(string digits)
-        {
-            var sum = 0;
-            var alternate = false;
-
-            for (var i = digits.Length - 1; i >= 0; i--)
-            {
-                var n = digits[i] - '0';
-                if (alternate)
-                {
-                    n *= 2;
-                    if (n > 9) n -= 9;
-                }
-
-                sum += n;
-                alternate = !alternate;
-            }
-
-            return sum % 10 == 0;
         }
     }
 }

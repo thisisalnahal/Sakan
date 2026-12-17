@@ -79,7 +79,8 @@
                 {
                     <div class="col-6 col-md-3">
                         <div class="border rounded p-2 text-center">
-                            <img src="@(img.StorageKey.StartsWith("/") ? img.StorageKey : Url.Content("~/img/" + img.StorageKey))"
+                            @* NEW: use the same image action the guests use (it streams the file from storage and allows Admin) instead of ~/img/StorageKey *@
+                            <img src="@Url.Action("Get", "ListingImages", new { id = img.Id })"
                                  alt="@Model.Title"
                                  class="img-fluid rounded mb-1 sk-listing-image" />
                             <div class="small text-muted">Order: @img.DisplayOrder @(img.IsPrimary ? "(Primary)" : "")</div>
