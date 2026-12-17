@@ -59,6 +59,11 @@
             }
         </div>
 
+        @if (Model.Address != null && (Model.Address.Latitude != 0 || Model.Address.Longitude != 0))
+        {
+            <partial name="_BookingMap" model="Model.Address" />
+        }
+
         <div class="card mb-3">
             <div class="card-body">
                 <div class="mb-2">
@@ -129,7 +134,7 @@
             }
         </ul>
 
-                @{
+        @{
             var penaltyPercent = (Model.PenaltyRate * 100).ToString("0.##");
             var confirmText = "Cancel this booking? The guest is refunded in full and you will get a penalty of "
                               + penaltyPercent + "% of the rental amount.";

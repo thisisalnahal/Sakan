@@ -13,17 +13,20 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IListingRepository _listings;
         private readonly IUserProfileService _profiles;
         private readonly IOptions<PlatformOptions> _options;
+        private readonly IAddressService _addresses;
 
         public HostBookingsService(
             IBookingRepository bookings,
             IListingRepository listings,
             IUserProfileService profiles,
-            IOptions<PlatformOptions> options)
+            IOptions<PlatformOptions> options,
+            IAddressService addresses)
         {
             _bookings = bookings;
             _listings = listings;
             _profiles = profiles;
             _options = options;
+            _addresses = addresses;
         }
 
         public async Task<(bool Success, string Message, List<HostBookingListItemVM> Data, int TotalCount)> GetBookings(
@@ -125,7 +128,9 @@ namespace Sakan.BLL.Service.Implementation
                 PenaltyRate = penalty.Rate,
                 PenaltyAmount = penalty.Amount
             };
-
+            var address = _addresses.GetExactAddress(b.Listing.RentalUnit.PropertyId);
+            if (address.Success)
+                vm.Address = address.Data;
             return (true, "", vm);
         }
 

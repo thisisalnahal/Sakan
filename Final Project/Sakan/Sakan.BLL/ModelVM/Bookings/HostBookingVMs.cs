@@ -25,5 +25,7 @@ namespace Sakan.BLL.ModelVM.Bookings
         public bool CanCancel { get; set; }
         public decimal PenaltyRate { get; set; }
         public decimal PenaltyAmount { get; set; }
+
+        public Sakan.BLL.ModelVM.Properties.ExactAddressVM? Address { get; set; }
     }
 }

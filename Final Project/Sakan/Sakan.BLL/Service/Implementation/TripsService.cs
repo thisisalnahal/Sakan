@@ -107,21 +107,9 @@ IAddressService addresses)
                 },
                 CanCancel = IsCancellable(b.Status, b.CheckIn)
             };
-            var canSeeAddress = b.Status == BookingStatus.Confirmed
-                || b.Status == BookingStatus.CheckedIn
-                || b.Status == BookingStatus.Completed;
-
-            if (canSeeAddress)
-            {
-                var address = _addresses.GetExactAddress(b.Listing.RentalUnit.PropertyId);
-                if (address.Success)
-                    vm.Address = address.Data;
-            }
-            if (vm.CanCancel)
-            {
-                var refund = GetRefundPercentage(b.CancellationPolicyId, b.CheckIn);
-                vm.RefundPercentage = refund.Success ? refund.Percentage : 0;
-            }
+            var address = _addresses.GetExactAddress(b.Listing.RentalUnit.PropertyId);
+            if (address.Success)
+                vm.Address = address.Data;
 
             return (true, "", vm);
         }
@@ -168,8 +156,6 @@ IAddressService addresses)
             }
         }
 
-        // The guest can cancel only a Confirmed booking before check-in.
-        // A Pending booking is not cancelled by the guest: the host answers or it expires.
         private static bool IsCancellable(BookingStatus status, DateTime checkInUtc)
         {
             return status == BookingStatus.Confirmed && checkInUtc > DateTime.UtcNow;
