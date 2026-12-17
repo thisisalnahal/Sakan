@@ -1,11 +1,13 @@
 @model Sakan.BLL.ModelVM.Trust.ResolveViewModel
 @using Sakan.DAL.Enums.Dispute
 @using Sakan.BLL.ModelVM.Trust
+@using System.Globalization @* NEW: for the invariant rental amount used by the script *@
 
 @{
     ViewData["Title"] = "Resolve dispute";
     ViewData["Subtitle"] = "Dispute #" + Model.DisputeId + " - booking #" + Model.BookingId + " - " + Model.ListingTitle;
     var isCheckIn = Model.DisputeType == DisputeType.CheckInIssue;
+    var rentalInvariant = Model.RentalAmount.ToString("0.00", CultureInfo.InvariantCulture); @* NEW *@
 }
 
 <partial name="_PageHeader" model="@("Resolve dispute")" />
@@ -23,9 +25,12 @@
     <div class="card-header">Amounts for this dispute</div>
     <div class="card-body">
         <dl class="sk-kv">
-            <dt>Type</dt><dd>@Model.DisputeType</dd>
-            <dt>Rental amount</dt><dd>@Model.RentalAmount.ToString("N2") @Model.Currency</dd>
-            <dt>Deposit remaining</dt><dd>@Model.DepositRemaining.ToString("N2") @Model.Currency</dd>
+            <dt>Type</dt>
+            <dd>@Model.DisputeType</dd>
+            <dt>Rental amount</dt>
+            <dd>@Model.RentalAmount.ToString("N2") @Model.Currency</dd>
+            <dt>Deposit remaining</dt>
+            <dd>@Model.DepositRemaining.ToString("N2") @Model.Currency</dd>
         </dl>
         @if (isCheckIn)
         {
@@ -63,7 +68,8 @@
                         <label class="form-label" asp-for="GuestRefundAmount">Guest refund (@Model.Currency)</label>
                         <input asp-for="GuestRefundAmount" type="number" step="0.01" min="0" class="form-control" />
                     </div>
-                    <div class="col-md-6 mb-3">
+                    @* NEW: wrapper so the Host release field is shown only when the decision is Partially upheld (the script toggles it) *@
+                    <div class="col-md-6 mb-3" id="hostReleaseWrapper">
                         <label class="form-label" asp-for="HostReleaseAmount">Host release (@Model.Currency)</label>
                         <input asp-for="HostReleaseAmount" type="number" step="0.01" min="0" class="form-control" />
                     </div>
@@ -116,4 +122,46 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    @* NEW: show Host release only for "Partially upheld"; otherwise it is calculated = rental - guest refund *@
+    @if (isCheckIn)
+    {
+        <script>
+            (function() {
+                var rental = parseFloat('@rentalInvariant');
+                var decision = document.getElementById('Decision');
+                var refund = document.getElementById('GuestRefundAmount');
+                var release = document.getElementById('HostReleaseAmount');
+                var wrapper = document.getElementById('hostReleaseWrapper');
+
+                function fmt(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+                function num(el) { var v = parseFloat(el.value); return isNaN(v) ? 0 : v; }
+
+                function apply(fromUser) {
+                    var d = decision.value;
+                    var partial = d === 'PartiallyUpheld';
+
+                    wrapper.classList.toggle('d-none', !partial);   // two fields only when partially upheld
+
+                    if (d === 'Rejected') {                         // rejected: refund 0, full rent goes to the host
+                        refund.value = '0.00';
+                        refund.readOnly = true;
+                    } else {
+                        refund.readOnly = false;
+                        if (d === 'Upheld' && fromUser) refund.value = fmt(rental); // upheld: full refund by default (editable)
+                    }
+
+                    if (d !== '') release.value = fmt(rental - num(refund)); // host release = what is left of the rent
+                }
+
+                decision.addEventListener('change', function() { apply(true); });
+                refund.addEventListener('input', function() { release.value = fmt(rental - num(refund)); });
+                release.addEventListener('input', function() {
+                    if (decision.value === 'PartiallyUpheld') refund.value = fmt(rental - num(release));
+                });
+
+                apply(false);
+            })();
+        </script>
+    }
 }

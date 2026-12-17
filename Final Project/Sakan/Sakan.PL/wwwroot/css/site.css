@@ -599,3 +599,15 @@ body.sk-body { background:var(--sk-bg); }
     .sk-host-cta { align-items: flex-start; flex-direction: column; padding: 1.5rem; border-radius: 1.35rem; }
     .sk-host-cta h2 { font-size: 1.75rem; }
 }
+
+/*toggle password*/
+.toggle-password:hover {
+    color: #1c1b18 !important;
+}
+
+.toggle-password:focus,
+.toggle-password:active {
+    box-shadow: none !important;
+    outline: none;
+    border: 0 !important;
+}

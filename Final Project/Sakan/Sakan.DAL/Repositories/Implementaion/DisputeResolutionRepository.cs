@@ -78,25 +78,23 @@ namespace Sakan.DAL.Repositories.Implementaion
             catch (Exception ex)
             {
                 return (true, ex.Message, null);
-            } 
-       }
+            }
+        }
 
-            public (bool, string?, DisputeResolution?) GetByDisputeId(int disputeId)
+        public (bool, string?, DisputeResolution?) GetByDisputeId(int disputeId)
         {
             try
             {
                 var result = Db.DisputeResolutions.FirstOrDefault(a => a.DisputeId == disputeId);
-                if (result != null)
-                    return (false, null, result);
-                return (true, "There is no Data :(", null);
+                // NEW: a dispute that has no resolution yet is a normal case, not an error.
+                // Before: it returned (true, "There is no Data :(") and ResolutionService.Resolve stopped there.
+                return (false, null, result);
             }
             catch (Exception ex)
             {
                 return (true, ex.Message, null);
             }
         }
-
-
 
         public (bool, string?) Delete(int DisputeResolutionId)
         {
