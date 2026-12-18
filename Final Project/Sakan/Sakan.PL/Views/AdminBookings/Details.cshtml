@@ -51,6 +51,10 @@
     </div>
 </div>
 
+@if (Model.Address != null && (Model.Address.Latitude != 0 || Model.Address.Longitude != 0))
+{
+    <partial name="_BookingMap" model="Model.Address" />
+}
 <div class="card mb-3">
     <div class="card-header">Pricing Breakdown</div>
     <div class="card-body p-0">

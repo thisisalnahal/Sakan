@@ -8,10 +8,12 @@ namespace Sakan.BLL.Service.Implementation
     internal class BookingService : IBookingService
     {
         private readonly IBookingRepository _bookingRepo;
+        private readonly IAddressService _addresses;
 
-        public BookingService(IBookingRepository bookingRepo)
+        public BookingService(IBookingRepository bookingRepo, IAddressService addresses)
         {
             _bookingRepo = bookingRepo;
+            _addresses = addresses;
         }
 
         public (bool Success, string Message, List<BookingListItemVM> Data, int TotalCount) Search(
@@ -87,6 +89,10 @@ namespace Sakan.BLL.Service.Implementation
                         ChangedAt = h.ChangedAt
                     }).ToList()
             };
+            var address = _addresses.GetExactAddress(b.Listing.RentalUnit.PropertyId);
+            if (address.Success)
+                vm.Address = address.Data;
+
 
             return (true, "", vm);
         }

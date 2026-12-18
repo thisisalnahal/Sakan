@@ -3,6 +3,7 @@ using Sakan.BLL.ModelVM.Hosting;
 using Sakan.BLL.ModelVM.Properties;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
+using Sakan.BLL.Helper;
 using Sakan.DAL.Enums.Property;
 using Sakan.DAL.Repositories.Abstraction;
 
@@ -268,7 +269,6 @@ namespace Sakan.BLL.Service.Implementation
             property.PropertyAddress ??= new PropertyAddress { PropertyId = property.Id };
             ApplyAddress(property.PropertyAddress, model);
 
-            // NEW: a rejected property goes back to the admin after the host fixes it
             if (property.ApprovalStatus == PropertyApprovalStatus.Rejected)
                 property.ApprovalStatus = PropertyApprovalStatus.Pending;
 
@@ -322,6 +322,16 @@ namespace Sakan.BLL.Service.Implementation
                 && string.IsNullOrWhiteSpace(m.Governorate))
                 return "The governorate is required for properties in Egypt.";
 
+            if (!string.IsNullOrWhiteSpace(m.MapLink))
+            {
+                var map = MapLinkParser.Parse(m.MapLink);
+                if (!map.Success)
+                    return map.Message;
+
+                m.Latitude = map.Latitude;
+                m.Longitude = map.Longitude;
+            }
+
             return null;
         }
 
@@ -336,8 +346,14 @@ namespace Sakan.BLL.Service.Implementation
             a.PostalCode = Clean(m.PostalCode);
             a.ApartmentNumber = Clean(m.ApartmentNumber);
             a.FloorNumber = m.FloorNumber;
-            a.Latitude = m.Latitude;
-            a.Longitude = m.Longitude;
+
+            // Only change the saved location when the host pasted a new link.
+            if (!string.IsNullOrWhiteSpace(m.MapLink))
+            {
+                a.Latitude = m.Latitude;
+                a.Longitude = m.Longitude;
+            }
+
             a.AdditionalDetails = Clean(m.AdditionalDetails);
         }
 
