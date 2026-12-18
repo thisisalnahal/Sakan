@@ -97,6 +97,10 @@ namespace Sakan.BLL
             services.AddScoped<IUserTrustService, UserTrustService>();
             services.AddScoped<IUserReviewService, UserReviewService>();
 
+            // ----- Notifications -----
+            // INotificationPublisher is registered by the web project (SignalR lives there).
+            services.AddScoped<INotificationService, NotificationService>();
+
             return services;
         }
     }

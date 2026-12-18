@@ -1,0 +1,26 @@
+@model int
+
+<ul class="navbar-nav align-items-lg-center">
+    <li class="nav-item dropdown sk-notif" id="skNotif">
+        <button class="sk-notif-btn" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                aria-expanded="false" aria-label="Notifications">
+            <i class="bi bi-bell"></i>
+            <span class="sk-notif-badge" id="skNotifBadge" data-count="@Model" @(Model > 0 ? "" : "hidden")>@(Model > 99 ? "99+" : Model.ToString())</span>
+        </button>
+
+        <div class="dropdown-menu dropdown-menu-end sk-notif-menu">
+            <div class="sk-notif-head">
+                <strong>Notifications</strong>
+                <button type="button" class="sk-notif-readall" id="skNotifReadAll">Mark all as read</button>
+            </div>
+
+            <div class="sk-notif-list" id="skNotifList">
+                <div class="sk-notif-empty">Loading…</div>
+            </div>
+
+            <a class="sk-notif-foot" asp-controller="Notifications" asp-action="Index">View all notifications</a>
+        </div>
+
+        <form id="skNotifToken" class="d-none">@Html.AntiForgeryToken()</form>
+    </li>
+</ul>

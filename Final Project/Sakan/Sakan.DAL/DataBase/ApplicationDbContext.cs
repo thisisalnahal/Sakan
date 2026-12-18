@@ -62,6 +62,9 @@ namespace Sakan.DAL.DataBase
         public DbSet<Message> Messages { get; set; }
         public DbSet<UserReview> UserReviews { get; set; }
         public DbSet<ListingReview> ListingReviews { get; set; }
+
+        // Notifications
+        public DbSet<Notification> Notifications { get; set; }
     }
 } 
 
