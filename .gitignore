@@ -61,6 +61,15 @@ bld/
 # Visual Studio 2017 auto generated files
 Generated\ Files/
 
+# --- Secrets (never commit) ---
+appsettings.Production.json
+appsettings.Local.json
+*.user
+*.pubxml
+*.pubxml.user
+**/Properties/PublishProfiles/
+
+
 # MSTest test Results
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*

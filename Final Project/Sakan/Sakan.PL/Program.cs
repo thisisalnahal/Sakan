@@ -21,6 +21,7 @@ namespace Sakan.PL
             builder.Services.AddDataAccess(builder.Configuration);   // DbContext + Identity + repositories
             builder.Services.AddBusinessLogic();                  // BLL services
             builder.Services.Configure<PlatformOptions>(builder.Configuration.GetSection(PlatformOptions.SectionName));
+            builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
             builder.Services.AddHostedService<MaintenanceHostedService>();
 
             builder.Services.AddAntiforgery(options =>

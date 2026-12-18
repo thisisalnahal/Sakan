@@ -14,6 +14,8 @@ namespace Sakan.BLL
             services.AddScoped<IAuditService, AuditService>();
             services.AddScoped<IFileStorageService, FileStorageService>();
             services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IOtpService, OtpService>();
+            services.AddScoped<IEmailService, SmtpEmailService>();
             services.AddScoped<IUserAdminService, UserAdminService>();
             services.AddScoped<IVerificationAdminService, VerificationAdminService>();
             services.AddScoped<IAuditLogAdminService, AuditLogAdminService>();

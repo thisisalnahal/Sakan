@@ -1,0 +1,51 @@
+@model VerifyCodeVM
+@using Sakan.BLL.ModelVM.Accounts
+
+@{
+    ViewData["Title"] = "Verify your email";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <h1 class="h3 fw-bold mb-2">Verify your email</h1>
+        <p class="text-muted mb-4">Enter the 6-digit code we sent to <strong>@Model.Email</strong>.</p>
+
+        @if (TempData["Info"] != null)
+        {
+            <div class="alert alert-info">@TempData["Info"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger">@TempData["Error"]</div>
+        }
+
+        <form asp-action="VerifyEmail" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="Email" />
+
+            <div class="mb-3">
+                <label asp-for="Code" class="form-label"></label>
+                <input asp-for="Code" class="form-control form-control-lg text-center fw-bold"
+                       style="letter-spacing: .5rem;" inputmode="numeric" maxlength="6"
+                       pattern="\d{6}" autocomplete="one-time-code" autofocus placeholder="••••••" />
+                <span asp-validation-for="Code" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-dark rounded-pill w-100 py-2">Verify</button>
+        </form>
+
+        <form asp-action="ResendVerificationCode" method="post" class="text-center mt-4">
+            <input type="hidden" name="email" value="@Model.Email" />
+            <span class="text-muted">Didn't get it?</span>
+            <button type="submit" class="btn btn-link p-0 align-baseline">Resend code</button>
+        </form>
+
+        <p class="text-center text-muted mt-3 mb-0">
+            <a asp-action="Login">Back to log in</a>
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
