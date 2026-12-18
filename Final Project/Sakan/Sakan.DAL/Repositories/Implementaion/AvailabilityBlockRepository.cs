@@ -104,6 +104,23 @@ namespace Sakan.DAL.Repositories.Implementaion
                 return (false, "Database error: " + ex.Message, false);
             }
         }
+        public (bool Success, string Message, List<(DateTime Start, DateTime End)> Data) GetRanges(int rentalUnitId, DateTime fromUtc)
+        {
+            try
+            {
+                var rows = _db.Set<AvailabilityBlock>()
+                    .AsNoTracking()
+                    .Where(b => b.RentalUnitId == rentalUnitId && b.EndDate > fromUtc)
+                    .Select(b => new { b.StartDate, b.EndDate })
+                    .ToList();
+
+                return (true, "", rows.Select(r => (r.StartDate, r.EndDate)).ToList());
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<(DateTime Start, DateTime End)>());
+            }
+        }
 
         public (bool Success, string Message) Add(AvailabilityBlock block)
         {

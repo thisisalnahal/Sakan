@@ -164,16 +164,18 @@
                     <span class="small sk-muted">From <strong>@MoneyFormat.Egp(lowestPrice, Model.Currency)</strong></span>
                 </div>
 
-                <form asp-controller="Book" asp-action="Create" method="get">
+                               <form id="bookingForm" asp-controller="Book" asp-action="Create" method="get"
+                      data-blocked="@System.Text.Json.JsonSerializer.Serialize(Model.BlockedNights)">
                     <input type="hidden" name="listingId" value="@Model.Id" />
                     <div class="mb-3">
                         <label class="form-label" for="checkIn">Check-in</label>
-                        <input id="checkIn" name="checkIn" type="date" min="@today" value="@Model.CheckIn?.ToString("yyyy-MM-dd")" class="form-control" required />
+                        <input id="checkIn" name="checkIn" type="text" autocomplete="off" placeholder="yyyy-mm-dd" value="@Model.CheckIn?.ToString("yyyy-MM-dd")" class="form-control" required />
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="checkOut">Check-out</label>
-                        <input id="checkOut" name="checkOut" type="date" min="@tomorrow" value="@Model.CheckOut?.ToString("yyyy-MM-dd")" class="form-control" required />
+                        <input id="checkOut" name="checkOut" type="text" autocomplete="off" placeholder="yyyy-mm-dd" value="@Model.CheckOut?.ToString("yyyy-MM-dd")" class="form-control" required />
                     </div>
+
                     <div class="mb-4">
                         <label class="form-label" for="guests">Guests</label>
                         <input id="guests" name="guests" type="number" min="1" max="@Model.MaxGuests" value="@Model.NumberOfGuests" class="form-control" required />
@@ -185,22 +187,11 @@
     </aside>
 </div>
 
-@section Scripts {
-    <script>
-        (function () {
-            var checkIn = document.getElementById('checkIn');
-            var checkOut = document.getElementById('checkOut');
-            if (!checkIn || !checkOut) return;
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" />
+}
 
-            checkIn.addEventListener('change', function () {
-                if (!checkIn.value) return;
-                var nextDay = new Date(checkIn.value + 'T00:00:00Z');
-                nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-                var minimumCheckOut = nextDay.toISOString().slice(0, 10);
-                checkOut.min = minimumCheckOut;
-                if (checkOut.value && checkOut.value < minimumCheckOut)
-                    checkOut.value = minimumCheckOut;
-            });
-        })();
-    </script>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+    <script src="~/js/booking-calendar.js" asp-append-version="true"></script>
 }
