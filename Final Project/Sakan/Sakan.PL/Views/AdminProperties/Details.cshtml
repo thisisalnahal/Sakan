@@ -69,6 +69,21 @@
         }
     </div>
 </div>
+@if (Model.Address != null && (Model.Address.Latitude != 0 || Model.Address.Longitude != 0))
+{
+    <partial name="_BookingMap" model="@(new Sakan.BLL.ModelVM.Properties.ExactAddressVM
+             {
+                 Country = Model.Address.Country,
+                 City = Model.Address.City,
+                 Governorate = Model.Address.Governorate,
+                 District = Model.Address.District,
+                 Street = Model.Address.Street,
+                 BuildingNumber = Model.Address.BuildingNumber,
+                 ApartmentNumber = Model.Address.ApartmentNumber,
+                 Latitude = Model.Address.Latitude,
+                 Longitude = Model.Address.Longitude
+             })" />
+}
 <div class="card mb-4">
     <div class="card-header fw-semibold">Rental units (@Model.Units.Count)</div>
     @if (!Model.Units.Any())

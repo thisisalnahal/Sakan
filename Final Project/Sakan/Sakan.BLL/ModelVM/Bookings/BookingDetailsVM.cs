@@ -30,6 +30,7 @@ namespace Sakan.BLL.ModelVM.Bookings
         public DateTime? CancelledAt { get; set; }
         public List<BookingInstallmentVM> Installments { get; set; } = new();
         public List<BookingStatusHistoryVM> History { get; set; } = new();
+        public Sakan.BLL.ModelVM.Properties.ExactAddressVM? Address { get; set; }
     }
 
     public class BookingInstallmentVM
