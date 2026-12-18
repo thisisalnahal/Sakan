@@ -57,6 +57,24 @@ namespace Sakan.BLL.Service.Implementation
                 var rating = await _reviews.GetListingRating(listing.Id);
                 var host = await _profiles.GetPublicProfile(property.HostId);
 
+                // One amenity list for the guest: the property's amenities plus anything extra on the unit, without duplicates.
+                var buildingAmenities = property.PropertyAmenities
+                    .Select(pa => pa.Amenity)
+                    .Where(a => a.IsActive)
+                    .Select(ToOption)
+                    .ToList();
+                var unitOnlyAmenities = unit.UnitAmenities
+                    .Select(ua => ua.Amenity)
+                    .Where(a => a.IsActive)
+                    .Select(ToOption)
+                    .Where(o => buildingAmenities.All(b => b.Id != o.Id))
+                    .ToList();
+                var allAmenities = buildingAmenities
+                    .Concat(unitOnlyAmenities)
+                    .OrderBy(a => a.Category)
+                    .ThenBy(a => a.Name)
+                    .ToList();
+
                 var vm = new ListingDetailsVM
                 {
                     Id = listing.Id,
@@ -94,16 +112,9 @@ namespace Sakan.BLL.Service.Implementation
                             Amount = p.Price
                         })
                         .ToList(),
-                    BuildingAmenities = property.PropertyAmenities
-                        .Select(pa => pa.Amenity)
-                        .Where(a => a.IsActive)
-                        .Select(ToOption)
-                        .ToList(),
-                    UnitAmenities = unit.UnitAmenities
-                        .Select(ua => ua.Amenity)
-                        .Where(a => a.IsActive)
-                        .Select(ToOption)
-                        .ToList(),
+                    BuildingAmenities = buildingAmenities,
+                    UnitAmenities = unitOnlyAmenities,
+                    Amenities = allAmenities,
                     SharedSpaces = property.SharedSpaces
                         .Select(s => new DetailsSpaceVM
                         {

@@ -55,6 +55,11 @@ namespace Sakan.BLL.Service.Implementation
             if (model.NumberOfGuests < 1)
                 return (false, "Number of guests must be at least 1.", null);
 
+            if (model.Units < 1 || model.Units > RentalPlan.MaxUnits)
+                return (false, "Invalid rental duration.", null);
+
+            model.CheckOutDate = RentalPlan.ComputeCheckOut(model.RentalType, model.CheckInDate, model.Units);
+
             var cairoToday = EgyptTime.ToCairo(DateTime.UtcNow).Date;
             if (model.CheckInDate.Date < cairoToday)
                 return (false, "Check-in date cannot be in the past.", null);
@@ -102,7 +107,7 @@ namespace Sakan.BLL.Service.Implementation
             if (checkIn <= DateTime.UtcNow)
                 return (false, "The listing's check-in time has already passed for this date.", null);
 
-            var quoteResult = await _pricing.Quote(listing.Id, model.CheckInDate, model.CheckOutDate);
+            var quoteResult = await _pricing.QuotePlan(listing.Id, model.RentalType, model.CheckInDate, model.Units);
             if (!quoteResult.Success || quoteResult.Data == null)
                 return (false, quoteResult.Message, null);
 

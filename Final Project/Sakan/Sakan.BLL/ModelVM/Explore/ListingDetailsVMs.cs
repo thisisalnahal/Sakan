@@ -67,6 +67,7 @@ namespace Sakan.BLL.ModelVM.Explore
         public List<PriceOptionVM> Prices { get; set; } = new();
         public List<AmenityOptionVM> BuildingAmenities { get; set; } = new();
         public List<AmenityOptionVM> UnitAmenities { get; set; } = new();
+        public List<AmenityOptionVM> Amenities { get; set; } = new();
         public List<DetailsSpaceVM> SharedSpaces { get; set; } = new();
         public string PolicyName { get; set; } = string.Empty;
         public string PolicyDescription { get; set; } = string.Empty;
@@ -80,6 +81,8 @@ namespace Sakan.BLL.ModelVM.Explore
         public DateTime? CheckIn { get; set; }
         public DateTime? CheckOut { get; set; }
         public int NumberOfGuests { get; set; } = 1;
+        public string? SelectedPeriod { get; set; }
+        public int? SelectedUnits { get; set; }
         public bool IsAuthenticated { get; set; }
         public bool IsOwner { get; set; }
         public string? BlockedReason { get; set; }

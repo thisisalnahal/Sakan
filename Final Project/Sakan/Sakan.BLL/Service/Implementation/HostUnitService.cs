@@ -1,4 +1,3 @@
-﻿
 using Sakan.BLL.ModelVM.Hosting;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
@@ -19,7 +18,7 @@ namespace Sakan.BLL.Service.Implementation
             _amenities = amenities;
         }
 
-        
+
         public (bool Success, string Message, HostUnitFormVM? Data) GetForCreate(int propertyId, string hostId)
         {
             try
@@ -38,7 +37,7 @@ namespace Sakan.BLL.Service.Implementation
                     RentalMode = property.RentalMode.ToString()
                 };
 
-                FillLists(vm, property.RentalMode);
+                FillLists(vm, property.RentalMode, PropertyAmenityIds(property.Id, hostId));
                 return (true, string.Empty, vm);
             }
             catch (Exception ex)
@@ -72,7 +71,7 @@ namespace Sakan.BLL.Service.Implementation
                     AmenityIds = unit.UnitAmenities.Select(ua => ua.AmenityId).ToList()
                 };
 
-                FillLists(vm, unit.Property.RentalMode);
+                FillLists(vm, unit.Property.RentalMode, PropertyAmenityIds(unit.PropertyId, hostId));
                 return (true, string.Empty, vm);
             }
             catch (Exception ex)
@@ -88,10 +87,10 @@ namespace Sakan.BLL.Service.Implementation
 
             model.PropertyTitle = property.Title;
             model.RentalMode = property.RentalMode.ToString();
-            FillLists(model, property.RentalMode);
+            FillLists(model, property.RentalMode, PropertyAmenityIds(property.Id, hostId));
         }
 
-        
+
         public (bool Success, string Message, int Data) Create(HostUnitFormVM model, string hostId)
         {
             var property = _repo.GetOwnedBasic(model.PropertyId, hostId);
@@ -105,6 +104,11 @@ namespace Sakan.BLL.Service.Implementation
             if (error != null)
                 return (false, error, 0);
 
+            // A unit of a whole-property rental uses the property's amenities, so it stores none of its own.
+            var amenityIds = property.RentalMode == RentalMode.EntireProperty
+                ? new List<int>()
+                : ValidAmenityIds(model.AmenityIds);
+
             var unit = new RentalUnit
             {
                 PropertyId = property.Id,
@@ -117,7 +121,7 @@ namespace Sakan.BLL.Service.Implementation
                 AreaSqm = model.AreaSqm,
                 FurnishingStatus = furnishing,
                 IsActive = true,
-                UnitAmenities = ValidAmenityIds(model.AmenityIds)
+                UnitAmenities = amenityIds
                     .Select(id => new UnitAmenity { AmenityId = id })
                     .ToList()
             };
@@ -148,7 +152,12 @@ namespace Sakan.BLL.Service.Implementation
             unit.AreaSqm = model.AreaSqm;
             unit.FurnishingStatus = furnishing;
 
-            var result = _repo.SaveUnit(unit, ValidAmenityIds(model.AmenityIds));
+            // For a whole-property rental the form has no amenity picker, so keep whatever the unit already has.
+            var amenityIds = unit.Property.RentalMode == RentalMode.EntireProperty
+                ? unit.UnitAmenities.Select(ua => ua.AmenityId).ToList()
+                : ValidAmenityIds(model.AmenityIds);
+
+            var result = _repo.SaveUnit(unit, amenityIds);
             if (result.HasError)
                 return (false, result.Error ?? "Could not save the unit.");
 
@@ -171,7 +180,7 @@ namespace Sakan.BLL.Service.Implementation
             return (true, isActive ? "Unit activated." : "Unit deactivated.");
         }
 
-        
+
         private string? Validate(HostUnitFormVM m, RentalMode propertyMode, RentalUnit? existing,
             out UnitType unitType, out FurnishingStatus furnishing)
         {
@@ -202,7 +211,15 @@ namespace Sakan.BLL.Service.Implementation
             return (ids ?? new List<int>()).Distinct().Where(id => active.Contains(id)).ToList();
         }
 
-        private void FillLists(HostUnitFormVM model, RentalMode propertyMode)
+        private List<int> PropertyAmenityIds(int propertyId, string hostId)
+        {
+            var property = _repo.GetOwned(propertyId, hostId);
+            return property == null
+                ? new List<int>()
+                : property.PropertyAmenities.Select(pa => pa.AmenityId).ToList();
+        }
+
+        private void FillLists(HostUnitFormVM model, RentalMode propertyMode, List<int> propertyAmenityIds)
         {
             model.UnitTypes = propertyMode == RentalMode.EntireProperty
                 ? new List<string> { UnitType.EntireProperty.ToString() }
@@ -210,7 +227,7 @@ namespace Sakan.BLL.Service.Implementation
 
             model.FurnishingOptions = Enum.GetNames<FurnishingStatus>().ToList();
 
-            model.Amenities = _amenities.GetPaged(null, true, 1, 500).Items
+            var all = _amenities.GetPaged(null, true, 1, 500).Items
                 .Select(a => new AmenityChoiceVM
                 {
                     Id = a.Id,
@@ -218,7 +235,14 @@ namespace Sakan.BLL.Service.Implementation
                     Category = a.Category,
                     Icon = a.Icon
                 }).ToList();
+
+            model.InheritsPropertyAmenities = propertyMode == RentalMode.EntireProperty;
+            model.PropertyAmenities = all.Where(a => propertyAmenityIds.Contains(a.Id)).ToList();
+
+            // Only offer amenities that the property does not already provide.
+            model.Amenities = model.InheritsPropertyAmenities
+                ? new List<AmenityChoiceVM>()
+                : all.Where(a => !propertyAmenityIds.Contains(a.Id)).ToList();
         }
     }
 }
-

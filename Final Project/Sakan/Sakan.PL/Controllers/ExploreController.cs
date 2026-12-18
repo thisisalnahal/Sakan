@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sakan.BLL.ModelVM.Explore;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.Enums.ListingPrice;
 
 namespace Sakan.PL.Controllers
 {
@@ -32,7 +33,7 @@ namespace Sakan.PL.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Details(int id, DateTime? checkIn, DateTime? checkOut, int guests = 1)
+        public async Task<IActionResult> Details(int id, DateTime? checkIn, DateTime? checkOut, int guests = 1, PricingPeriod? period = null, int? units = null)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var result = await _detailsService.GetDetails(id, userId, checkIn, checkOut);
@@ -43,6 +44,8 @@ namespace Sakan.PL.Controllers
             }
 
             result.Data.NumberOfGuests = Math.Clamp(guests, 1, Math.Max(1, result.Data.MaxGuests));
+            result.Data.SelectedPeriod = period?.ToString();
+            result.Data.SelectedUnits = units;
             return View(result.Data);
         }
     }

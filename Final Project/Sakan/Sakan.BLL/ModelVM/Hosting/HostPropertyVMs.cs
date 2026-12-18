@@ -91,6 +91,21 @@ namespace Sakan.BLL.ModelVM.Hosting
 
         public List<int> AmenityIds { get; set; } = new();
 
+        // Used only when creating a property that is rented as a whole: its single unit is created with it.
+        [Range(1, 50)]
+        public int? MaxGuests { get; set; }
+
+        [Range(0, 50)]
+        public int? Bedrooms { get; set; }
+
+        [Range(0, 50)]
+        public int? Bathrooms { get; set; }
+
+        [Range(typeof(decimal), "0.01", "100000")]
+        public decimal? AreaSqm { get; set; }
+
+        public string? FurnishingStatus { get; set; }
+
         
         public bool CanChangeRentalMode { get; set; } = true;
         public bool CanChangeGender { get; set; } = true;
@@ -99,6 +114,7 @@ namespace Sakan.BLL.ModelVM.Hosting
         public List<string> PropertyTypes { get; set; } = new();
         public List<string> RentalModes { get; set; } = new();
         public List<string> Genders { get; set; } = new();
+        public List<string> FurnishingOptions { get; set; } = new();
         public List<AmenityChoiceVM> Amenities { get; set; } = new();
     }
 
@@ -113,6 +129,13 @@ namespace Sakan.BLL.ModelVM.Hosting
         public string FurnishingStatus { get; set; } = string.Empty;
         public bool IsActive { get; set; }
         public List<string> Amenities { get; set; } = new();
+
+        // Listing progress of this unit: Listing, Pricing, Photos, Review or Live.
+        public int ListingId { get; set; }
+        public string? ListingStatusName { get; set; }
+        public string NextStep { get; set; } = "Listing";
+        public int StepsDone { get; set; }
+        public int StepsTotal { get; set; } = 4;
     }
 
     public class HostSpaceVM
