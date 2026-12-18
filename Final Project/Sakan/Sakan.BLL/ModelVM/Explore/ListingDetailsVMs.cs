@@ -87,8 +87,9 @@ namespace Sakan.BLL.ModelVM.Explore
         public bool IsOwner { get; set; }
         public string? BlockedReason { get; set; }
         public bool? IsAvailable { get; set; }
-        
-        
+        public List<string> BlockedNights { get; set; } = new();
+
+
         public PriceQuoteVM? Quote { get; set; }
         public string? QuoteMessage { get; set; }
         public bool CanBookNow { get; set; }

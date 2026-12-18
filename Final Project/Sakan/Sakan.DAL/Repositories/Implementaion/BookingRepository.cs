@@ -118,6 +118,29 @@ namespace Sakan.DAL.Repositories.Implementaion
                 return (false, "Database error: " + ex.Message, false);
             }
         }
+        public (bool Success, string Message, List<(DateTime Start, DateTime End)> Data) GetBlockingRanges(int rentalUnitId, DateTime fromUtc)
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+
+                var rows = _db.Set<Booking>()
+                    .AsNoTracking()
+                    .Where(b => b.Listing.RentalUnitId == rentalUnitId
+                                && (b.Status == BookingStatus.Confirmed
+                                    || b.Status == BookingStatus.CheckedIn
+                                    || (b.Status == BookingStatus.Pending && b.ExpiresAt > now))
+                                && b.CheckOut > fromUtc)
+                    .Select(b => new { b.CheckIn, b.CheckOut })
+                    .ToList();
+
+                return (true, "", rows.Select(r => (r.CheckIn, r.CheckOut)).ToList());
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<(DateTime Start, DateTime End)>());
+            }
+        }
 
         public (bool Success, string Message, bool Data) HasConfirmedConflict(int rentalUnitId, DateTime startUtc, DateTime endUtc, int excludedBookingId)
         {

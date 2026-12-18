@@ -611,3 +611,10 @@ body.sk-body { background:var(--sk-bg); }
     outline: none;
     border: 0 !important;
 }
+.flatpickr-day.sk-booked,
+.flatpickr-day.sk-booked:hover {
+    text-decoration: line-through;
+    color: var(--sk-danger);
+    opacity: .7;
+    cursor: not-allowed;
+}
