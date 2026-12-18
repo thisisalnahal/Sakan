@@ -1,10 +1,12 @@
-﻿using Sakan.BLL.ModelVM;
+using Sakan.BLL.ModelVM;
 using Sakan.BLL.ModelVM.Hosting;
 using Sakan.BLL.ModelVM.Properties;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
 using Sakan.BLL.Helper;
+using Sakan.DAL.Enums.Listing;
 using Sakan.DAL.Enums.Property;
+using Sakan.DAL.Enums.RentalUnit;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -44,7 +46,7 @@ namespace Sakan.BLL.Service.Implementation
                         Governorate = p.PropertyAddress?.Governorate,
                         UnitsCount = p.RentalUnits.Count,
                         IsActive = p.IsActive,
-                        ApprovalStatus = p.ApprovalStatus.ToString() // NEW
+                        ApprovalStatus = p.ApprovalStatus.ToString()
                     }).ToList()
                 };
 
@@ -73,7 +75,7 @@ namespace Sakan.BLL.Service.Implementation
                     RentalMode = p.RentalMode.ToString(),
                     GenderPreference = p.GenderPreference?.ToString(),
                     IsActive = p.IsActive,
-                    ApprovalStatus = p.ApprovalStatus.ToString(), // NEW
+                    ApprovalStatus = p.ApprovalStatus.ToString(),
                     HasActiveBookings = _repo.HasActiveBookings(p.Id),
                     CanAddUnit = p.RentalMode == RentalMode.SeparateRooms || !p.RentalUnits.Any(),
 
@@ -95,18 +97,7 @@ namespace Sakan.BLL.Service.Implementation
                         AdditionalDetails = p.PropertyAddress.AdditionalDetails
                     },
 
-                    Units = p.RentalUnits.Select(u => new HostUnitRowVM
-                    {
-                        Id = u.Id,
-                        Name = u.Name,
-                        UnitType = u.UnitType.ToString(),
-                        MaxGuests = u.MaxGuests,
-                        Bedrooms = u.Bedrooms,
-                        Bathrooms = u.Bathrooms,
-                        FurnishingStatus = u.FurnishingStatus.ToString(),
-                        IsActive = u.IsActive,
-                        Amenities = u.UnitAmenities.Select(ua => ua.Amenity.Name).ToList()
-                    }).ToList(),
+                    Units = p.RentalUnits.Select(ToUnitRow).ToList(),
 
                     SharedSpaces = p.SharedSpaces.Select(s => new HostSpaceVM
                     {
@@ -206,11 +197,20 @@ namespace Sakan.BLL.Service.Implementation
         }
 
 
-        public (bool Success, string Message, int Data) Create(HostPropertyFormVM model, string hostId)
+        public (bool Success, string Message, int Data, int? UnitId) Create(HostPropertyFormVM model, string hostId)
         {
             var error = Validate(model, out var type, out var mode, out var gender);
             if (error != null)
-                return (false, error, 0);
+                return (false, error, 0, null);
+
+            // A property rented as a whole has exactly one unit, so it is created together with the property.
+            RentalUnit? unit = null;
+            if (mode == RentalMode.EntireProperty)
+            {
+                var unitError = BuildWholePropertyUnit(model, out unit);
+                if (unitError != null)
+                    return (false, unitError, 0, null);
+            }
 
             var now = DateTime.UtcNow;
 
@@ -223,7 +223,7 @@ namespace Sakan.BLL.Service.Implementation
                 RentalMode = mode,
                 GenderPreference = gender,
                 IsActive = true,
-                ApprovalStatus = PropertyApprovalStatus.Pending, // NEW: waits for the admin
+                ApprovalStatus = PropertyApprovalStatus.Pending,
                 CreatedAt = now,
                 UpdatedAt = now,
                 PropertyAddress = new PropertyAddress(),
@@ -232,13 +232,20 @@ namespace Sakan.BLL.Service.Implementation
                     .ToList()
             };
 
+            if (unit != null)
+                property.RentalUnits = new List<RentalUnit> { unit };
+
             ApplyAddress(property.PropertyAddress, model);
 
             var result = _repo.CreateProperty(property);
             if (result.HasError)
-                return (false, result.Error ?? "Could not save the property.", 0);
+                return (false, result.Error ?? "Could not save the property.", 0, null);
 
-            return (true, "Property sent for admin approval. You can add its units now; it will appear in listings after approval.", property.Id); // MODIFIED message
+            var message = unit != null
+                ? "Property saved and sent for admin approval. Now describe your listing."
+                : "Property saved and sent for admin approval. Now add your first room.";
+
+            return (true, message, property.Id, unit?.Id);
         }
 
         public (bool Success, string Message) Update(HostPropertyFormVM model, string hostId)
@@ -295,6 +302,70 @@ namespace Sakan.BLL.Service.Implementation
             return (true, isActive ? "Property activated." : "Property deactivated.");
         }
 
+
+        private static HostUnitRowVM ToUnitRow(RentalUnit u)
+        {
+            var listing = u.Listing;
+            var hasPrices = listing != null && listing.Prices.Any();
+            var hasImages = listing != null && listing.Images.Any();
+            var isLive = listing != null && listing.Status == ListingStatus.Published;
+
+            var nextStep = listing == null ? "Listing"
+                : !hasPrices ? "Pricing"
+                : !hasImages ? "Photos"
+                : isLive ? "Live"
+                : "Review";
+
+            return new HostUnitRowVM
+            {
+                Id = u.Id,
+                Name = u.Name,
+                UnitType = u.UnitType.ToString(),
+                MaxGuests = u.MaxGuests,
+                Bedrooms = u.Bedrooms,
+                Bathrooms = u.Bathrooms,
+                FurnishingStatus = u.FurnishingStatus.ToString(),
+                IsActive = u.IsActive,
+                Amenities = u.UnitAmenities.Select(ua => ua.Amenity.Name).ToList(),
+                ListingId = listing?.Id ?? 0,
+                ListingStatusName = listing?.Status.ToString(),
+                NextStep = nextStep,
+                StepsDone = (listing != null ? 1 : 0) + (hasPrices ? 1 : 0) + (hasImages ? 1 : 0) + (isLive ? 1 : 0),
+                StepsTotal = 4
+            };
+        }
+
+        private static string? BuildWholePropertyUnit(HostPropertyFormVM m, out RentalUnit? unit)
+        {
+            unit = null;
+
+            if (!m.MaxGuests.HasValue || m.MaxGuests.Value < 1)
+                return "Enter the maximum number of guests.";
+
+            if (!Enum.TryParse(m.FurnishingStatus, true, out FurnishingStatus furnishing) || !Enum.IsDefined(furnishing))
+                return "Choose a furnishing status.";
+
+            unit = new RentalUnit
+            {
+                Name = Truncate(m.Title.Trim(), 100),
+                UnitType = UnitType.EntireProperty,
+                Description = Truncate(m.Description.Trim(), 2000),
+                MaxGuests = m.MaxGuests.Value,
+                Bedrooms = m.Bedrooms,
+                Bathrooms = m.Bathrooms,
+                AreaSqm = m.AreaSqm,
+                FurnishingStatus = furnishing,
+                IsActive = true,
+                UnitAmenities = new List<UnitAmenity>()
+            };
+
+            return null;
+        }
+
+        private static string Truncate(string value, int max)
+        {
+            return value.Length <= max ? value : value.Substring(0, max);
+        }
 
         private static string? Validate(HostPropertyFormVM m, out PropertyType type, out RentalMode mode, out GenderPreference? gender)
         {
@@ -373,6 +444,7 @@ namespace Sakan.BLL.Service.Implementation
             model.PropertyTypes = Enum.GetNames<PropertyType>().ToList();
             model.RentalModes = Enum.GetNames<RentalMode>().ToList();
             model.Genders = Enum.GetNames<GenderPreference>().ToList();
+            model.FurnishingOptions = Enum.GetNames<FurnishingStatus>().ToList();
             model.Amenities = _amenities.GetPaged(null, true, 1, 500).Items
                 .Select(a => new AmenityChoiceVM
                 {

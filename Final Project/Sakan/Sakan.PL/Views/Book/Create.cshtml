@@ -1,11 +1,17 @@
 ﻿@model BookCreateVM
 @using Sakan.BLL.ModelVM.Bookings
+@using Sakan.BLL.Helper
+@using Sakan.DAL.Enums.ListingPrice
 @{
     ViewData["Title"] = "Book your stay";
     var nights = (Model.Form.CheckOutDate.Date - Model.Form.CheckInDate.Date).Days;
+    var durationLabel = Model.Form.Units + " " + RentalPlan.UnitLabel(Model.Form.RentalType, Model.Form.Units);
+    var stayLabel = Model.Form.RentalType == PricingPeriod.Daily ? durationLabel : durationLabel + ", " + nights + " nights";
     var listingReturnUrl = Url.Action("Details", "Explore", new
     {
         id = Model.Form.ListingId,
+        period = Model.Form.RentalType,
+        units = Model.Form.Units,
         checkIn = Model.Form.CheckInDate.ToString("yyyy-MM-dd"),
         checkOut = Model.Form.CheckOutDate.ToString("yyyy-MM-dd"),
         guests = Model.Form.NumberOfGuests
@@ -22,7 +28,7 @@
                     <h2 class="h5 mb-2">@Model.ListingTitle</h2>
                     <div class="sk-muted">
                         @Model.Form.CheckInDate.ToString("ddd d MMM yyyy") &rarr; @Model.Form.CheckOutDate.ToString("ddd d MMM yyyy")
-                        (@nights nights) &middot; @Model.Form.NumberOfGuests guest(s)
+                        (@stayLabel) &middot; @Model.Form.NumberOfGuests guest(s)
                     </div>
                 </div>
             </div>
@@ -38,7 +44,7 @@
                     <div class="card-body">
                         <h3 class="h6 mb-3">Price details</h3>
                         <div class="d-flex justify-content-between mb-2">
-                            <span>Total rental (@Model.Quote.Nights nights)</span>
+                            <span>Total rental (@durationLabel)</span>
                             <partial name="_Price" model="Model.Quote.BaseAmount" />
                         </div>
                         @if (Model.InstallmentCount > 1)
@@ -72,8 +78,9 @@
                 <form asp-action="Create" method="post">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="ListingId" value="@Model.Form.ListingId" />
+                    <input type="hidden" name="RentalType" value="@Model.Form.RentalType" />
+                    <input type="hidden" name="Units" value="@Model.Form.Units" />
                     <input type="hidden" name="CheckInDate" value="@Model.Form.CheckInDate.ToString("yyyy-MM-dd")" />
-                    <input type="hidden" name="CheckOutDate" value="@Model.Form.CheckOutDate.ToString("yyyy-MM-dd")" />
                     <input type="hidden" name="NumberOfGuests" value="@Model.Form.NumberOfGuests" />
 
                     @if (Model.PaymentMethods.Count == 0)

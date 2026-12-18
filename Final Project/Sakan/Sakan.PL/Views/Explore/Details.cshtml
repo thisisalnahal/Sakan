@@ -8,6 +8,15 @@
     var tomorrow = todayDate.AddDays(1).ToString("yyyy-MM-dd");
     var primaryImages = Model.ImageIds;
     var lowestPrice = Model.Prices.OrderBy(p => p.Amount).FirstOrDefault()?.Amount ?? 0m;
+
+    var priceMap = Model.Prices.GroupBy(p => p.Period).ToDictionary(g => g.Key, g => g.First().Amount);
+    var hasDates = Model.CheckIn.HasValue && Model.CheckOut.HasValue;
+    var defaultPeriod = Model.SelectedPeriod != null && priceMap.ContainsKey(Model.SelectedPeriod) ? Model.SelectedPeriod
+        : hasDates && priceMap.ContainsKey("Daily") ? "Daily"
+        : priceMap.ContainsKey("Monthly") ? "Monthly"
+        : priceMap.Keys.FirstOrDefault() ?? "Daily";
+    var initialUnits = Model.SelectedUnits
+        ?? (hasDates && defaultPeriod == "Daily" ? (Model.CheckOut!.Value - Model.CheckIn!.Value).Days : 1);
 }
 
 <div class="sk-detail-layout">
@@ -90,6 +99,27 @@
             </div>
         </section>
 
+        @if (Model.Amenities.Count > 0)
+        {
+            <section class="card sk-detail-section">
+                <div class="card-body">
+                    <span class="sk-section-kicker">Amenities</span>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        @foreach (var amenity in Model.Amenities)
+                        {
+                            <span class="sk-role">
+                                @if (!string.IsNullOrWhiteSpace(amenity.Icon))
+                                {
+                                    <i class="bi @amenity.Icon"></i>
+                                }
+                                @amenity.Name
+                            </span>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+
         @if (Model.Host != null)
         {
             <section class="card sk-detail-section">
@@ -167,11 +197,23 @@
                                <form id="bookingForm" asp-controller="Book" asp-action="Create" method="get"
                       data-blocked="@System.Text.Json.JsonSerializer.Serialize(Model.BlockedNights)">
                     <input type="hidden" name="listingId" value="@Model.Id" />
+                    <input type="hidden" name="period" id="period" value="@defaultPeriod" />
+                    <input type="hidden" name="units" id="units" value="@initialUnits" />
+
+                    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Rental type">
+                        @foreach (var p in priceMap)
+                        {
+                            <input type="radio" class="btn-check" name="periodChoice" id="p-@p.Key" value="@p.Key" @(p.Key == defaultPeriod ? "checked" : "") />
+                            <label class="btn btn-outline-primary btn-sm" for="p-@p.Key">@p.Key</label>
+                        }
+                    </div>
+
                     <div class="mb-3">
                         <label class="form-label" for="checkIn">Check-in</label>
                         <input id="checkIn" name="checkIn" type="text" autocomplete="off" placeholder="yyyy-mm-dd" value="@Model.CheckIn?.ToString("yyyy-MM-dd")" class="form-control" required />
                     </div>
-                    <div class="mb-3">
+
+                    <div class="mb-3" id="dailyEnd">
                         <label class="form-label" for="checkOut">Check-out</label>
                         <input id="checkOut" name="checkOut" type="text" autocomplete="off" placeholder="yyyy-mm-dd" value="@Model.CheckOut?.ToString("yyyy-MM-dd")" class="form-control" required />
                     </div>

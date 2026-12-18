@@ -38,6 +38,10 @@ namespace Sakan.BLL.ModelVM.Hosting
 
         public List<int> AmenityIds { get; set; } = new();
 
+        // True when the property is rented as a whole: the unit uses the property's amenities.
+        public bool InheritsPropertyAmenities { get; set; }
+        public List<AmenityChoiceVM> PropertyAmenities { get; set; } = new();
+
         
         public List<string> UnitTypes { get; set; } = new();
         public List<string> FurnishingOptions { get; set; } = new();

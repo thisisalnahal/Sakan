@@ -1,10 +1,11 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sakan.BLL.Helper;
 using Sakan.BLL.ModelVM.Bookings;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Constants;
 using Sakan.DAL.Enums.Listing;
+using Sakan.DAL.Enums.ListingPrice;
 
 namespace Sakan.PL.Controllers
 {
@@ -35,11 +36,15 @@ namespace Sakan.PL.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Create(int listingId, DateTime checkIn, DateTime checkOut, int guests = 1)
+        public async Task<IActionResult> Create(int listingId, PricingPeriod period, DateTime checkIn, int units = 1, int guests = 1)
         {
+            var checkOut = RentalPlan.ComputeCheckOut(period, checkIn, units);
+
             var form = new CreateBookingVM
             {
                 ListingId = listingId,
+                RentalType = period,
+                Units = units,
                 CheckInDate = checkIn,
                 CheckOutDate = checkOut,
                 NumberOfGuests = guests
@@ -86,7 +91,7 @@ namespace Sakan.PL.Controllers
 
             if (vm.QuoteError == null)
             {
-                var quote = await _pricing.Quote(listingId, checkIn, checkOut);
+                var quote = await _pricing.QuotePlan(listingId, period, checkIn, units);
                 if (quote.Success && quote.Data != null)
                 {
                     vm.Quote = quote.Data;
@@ -129,29 +134,28 @@ namespace Sakan.PL.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(CreateBookingVM form)
         {
+            form.CheckOutDate = RentalPlan.ComputeCheckOut(form.RentalType, form.CheckInDate, form.Units);
+
+            IActionResult Back() => RedirectToAction(nameof(Create), new
+            {
+                listingId = form.ListingId,
+                period = form.RentalType,
+                checkIn = form.CheckInDate.ToString("yyyy-MM-dd"),
+                units = form.Units,
+                guests = form.NumberOfGuests
+            });
+
             if (form.PaymentMethodId <= 0)
             {
                 TempData["Error"] = "Please select a payment method with sufficient balance.";
-                return RedirectToAction(nameof(Create), new
-                {
-                    listingId = form.ListingId,
-                    checkIn = form.CheckInDate.ToString("yyyy-MM-dd"),
-                    checkOut = form.CheckOutDate.ToString("yyyy-MM-dd"),
-                    guests = form.NumberOfGuests
-                });
+                return Back();
             }
 
-            var quote = await _pricing.Quote(form.ListingId, form.CheckInDate, form.CheckOutDate);
+            var quote = await _pricing.QuotePlan(form.ListingId, form.RentalType, form.CheckInDate, form.Units);
             if (!quote.Success || quote.Data == null)
             {
                 TempData["Error"] = quote.Message;
-                return RedirectToAction(nameof(Create), new
-                {
-                    listingId = form.ListingId,
-                    checkIn = form.CheckInDate.ToString("yyyy-MM-dd"),
-                    checkOut = form.CheckOutDate.ToString("yyyy-MM-dd"),
-                    guests = form.NumberOfGuests
-                });
+                return Back();
             }
 
             var paymentMethods = _paymentMethods.GetMine(CurrentUserId);
@@ -162,13 +166,7 @@ namespace Sakan.PL.Controllers
             if (selectedMethod == null)
             {
                 TempData["Error"] = "Please select an active payment method.";
-                return RedirectToAction(nameof(Create), new
-                {
-                    listingId = form.ListingId,
-                    checkIn = form.CheckInDate.ToString("yyyy-MM-dd"),
-                    checkOut = form.CheckOutDate.ToString("yyyy-MM-dd"),
-                    guests = form.NumberOfGuests
-                });
+                return Back();
             }
 
             var initialInstallment = BookingInstallmentCalculator.FirstInstallmentAmount(
@@ -177,13 +175,7 @@ namespace Sakan.PL.Controllers
             if (selectedMethod.Balance < amountDueNow)
             {
                 TempData["Error"] = "The selected payment method has insufficient balance for the first installment and security deposit.";
-                return RedirectToAction(nameof(Create), new
-                {
-                    listingId = form.ListingId,
-                    checkIn = form.CheckInDate.ToString("yyyy-MM-dd"),
-                    checkOut = form.CheckOutDate.ToString("yyyy-MM-dd"),
-                    guests = form.NumberOfGuests
-                });
+                return Back();
             }
 
             var result = await _commands.Create(CurrentUserId, form);
@@ -191,13 +183,7 @@ namespace Sakan.PL.Controllers
             if (!result.Success)
             {
                 TempData["Error"] = result.Message;
-                return RedirectToAction(nameof(Create), new
-                {
-                    listingId = form.ListingId,
-                    checkIn = form.CheckInDate.ToString("yyyy-MM-dd"),
-                    checkOut = form.CheckOutDate.ToString("yyyy-MM-dd"),
-                    guests = form.NumberOfGuests
-                });
+                return Back();
             }
 
             TempData["Success"] = result.Message;

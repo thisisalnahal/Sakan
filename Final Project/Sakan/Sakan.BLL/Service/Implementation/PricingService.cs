@@ -1,8 +1,10 @@
-﻿using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Options;
+using Sakan.BLL.Helper;
 using Sakan.BLL.ModelVM.Profiles;
 using Sakan.BLL.Options;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Enums.Listing;
+using Sakan.DAL.Enums.ListingPrice;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -48,11 +50,59 @@ namespace Sakan.BLL.Service.Implementation
             var quote = new PriceQuoteVM
             {
                 Nights = nights,
+                CheckOut = checkOutDate.Date,
                 BaseAmount = rental.Rental,
                 SecurityDepositAmount = listing.SecurityDepositAmount,
                 CommissionRate = rate,
                 CommissionAmount = Math.Round(rental.Rental * rate, 2),
                 TotalAmount = rental.Rental + listing.SecurityDepositAmount,
+                Currency = listing.Currency
+            };
+
+            return Result(true, "", quote);
+        }
+
+        public Task<(bool Success, string Message, PriceQuoteVM? Data)> QuotePlan(int listingId, PricingPeriod period, DateTime checkInDate, int units)
+        {
+            if (units < 1 || units > RentalPlan.MaxUnits)
+                return Result(false, "Invalid rental duration.", null);
+
+            var checkOut = RentalPlan.ComputeCheckOut(period, checkInDate, units);
+            var nights = (checkOut.Date - checkInDate.Date).Days;
+
+            var listingResult = _listingRepo.GetDetails(listingId);
+            if (!listingResult.Success || listingResult.Data == null)
+                return Result(false, listingResult.Message, null);
+
+            var listing = listingResult.Data;
+
+            if (listing.Status != ListingStatus.Published)
+                return Result(false, "This listing is not available for booking.", null);
+
+            var price = listing.Prices.FirstOrDefault(p => p.PricingPeriod == period);
+            if (price == null)
+                return Result(false, $"This listing does not offer {period} rentals.", null);
+
+            if (listing.MinStayDays.HasValue && nights < listing.MinStayDays.Value)
+                return Result(false, $"Minimum stay is {listing.MinStayDays} nights.", null);
+
+            if (listing.MaxStayDays.HasValue && nights > listing.MaxStayDays.Value)
+                return Result(false, $"Maximum stay is {listing.MaxStayDays} nights.", null);
+
+            var rental = Math.Round(price.Price * units, 2);
+            var rate = _options.Value.CommissionRate;
+
+            var quote = new PriceQuoteVM
+            {
+                Nights = nights,
+                RentalType = period,
+                Units = units,
+                CheckOut = checkOut,
+                BaseAmount = rental,
+                SecurityDepositAmount = listing.SecurityDepositAmount,
+                CommissionRate = rate,
+                CommissionAmount = Math.Round(rental * rate, 2),
+                TotalAmount = rental + listing.SecurityDepositAmount,
                 Currency = listing.Currency
             };
 
