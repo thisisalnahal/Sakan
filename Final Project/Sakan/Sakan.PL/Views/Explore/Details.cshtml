@@ -194,7 +194,8 @@
                     <span class="small sk-muted">From <strong>@MoneyFormat.Egp(lowestPrice, Model.Currency)</strong></span>
                 </div>
 
-                <form asp-controller="Book" asp-action="Create" method="get">
+                               <form id="bookingForm" asp-controller="Book" asp-action="Create" method="get"
+                      data-blocked="@System.Text.Json.JsonSerializer.Serialize(Model.BlockedNights)">
                     <input type="hidden" name="listingId" value="@Model.Id" />
                     <input type="hidden" name="period" id="period" value="@defaultPeriod" />
                     <input type="hidden" name="units" id="units" value="@initialUnits" />
@@ -208,26 +209,14 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label" for="checkIn">Start date</label>
-                        <input id="checkIn" name="checkIn" type="date" min="@today" value="@Model.CheckIn?.ToString("yyyy-MM-dd")" class="form-control" required />
+                        <label class="form-label" for="checkIn">Check-in</label>
+                        <input id="checkIn" name="checkIn" type="text" autocomplete="off" placeholder="yyyy-mm-dd" value="@Model.CheckIn?.ToString("yyyy-MM-dd")" class="form-control" required />
                     </div>
 
                     <div class="mb-3" id="dailyEnd">
                         <label class="form-label" for="checkOut">Check-out</label>
-                        <input id="checkOut" type="date" min="@tomorrow" value="@Model.CheckOut?.ToString("yyyy-MM-dd")" class="form-control" />
+                        <input id="checkOut" name="checkOut" type="text" autocomplete="off" placeholder="yyyy-mm-dd" value="@Model.CheckOut?.ToString("yyyy-MM-dd")" class="form-control" required />
                     </div>
-
-                    <div class="mb-3" id="stepper" hidden>
-                        <label class="form-label">Duration</label>
-                        <div class="input-group">
-                            <button type="button" class="btn btn-outline-secondary" id="unitsMinus">-</button>
-                            <input type="text" id="unitsView" class="form-control text-center" readonly />
-                            <button type="button" class="btn btn-outline-secondary" id="unitsPlus">+</button>
-                        </div>
-                        <div class="form-text" id="limitsHint"></div>
-                    </div>
-
-                    <div class="small sk-muted mb-3" id="summary" aria-live="polite"></div>
 
                     <div class="mb-4">
                         <label class="form-label" for="guests">Guests</label>
@@ -240,110 +229,11 @@
     </aside>
 </div>
 
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" />
+}
+
 @section Scripts {
-    <script>
-        (function () {
-            // Display only: the server recomputes the end date, price, limits and availability.
-            var prices = @Json.Serialize(priceMap);
-            var minDays = @(Model.MinStayDays?.ToString() ?? "null");
-            var maxDays = @(Model.MaxStayDays?.ToString() ?? "null");
-            var currency = '@Model.Currency';
-            var todayStr = '@today';
-            var CAP = { Weekly: 12, Monthly: 11, Quarterly: 3, Yearly: 1 };
-            var unitName = { Daily: 'night', Weekly: 'week', Monthly: 'month', Quarterly: 'quarter', Yearly: 'year' };
-            var units = @initialUnits;
-
-            function $(id) { return document.getElementById(id); }
-            function parse(v) { return v ? new Date(v + 'T00:00:00Z') : null; }
-            function fmt(d) { return d.toISOString().slice(0, 10); }
-
-            // Same behavior as .NET AddMonths: 31 Jan + 1 month = 28 Feb.
-            function addMonths(d, n) {
-                var t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
-                var last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
-                t.setUTCDate(Math.min(d.getUTCDate(), last));
-                return t;
-            }
-
-            function addUnits(type, d, n) {
-                switch (type) {
-                    case 'Daily': return new Date(d.getTime() + n * 864e5);
-                    case 'Weekly': return new Date(d.getTime() + 7 * n * 864e5);
-                    case 'Monthly': return addMonths(d, n);
-                    case 'Quarterly': return addMonths(d, 3 * n);
-                    default: return addMonths(d, 12 * n);
-                }
-            }
-
-            function nightsFor(type, d, n) { return Math.round((addUnits(type, d, n) - d) / 864e5); }
-
-            // Stepper bounds derived from the listing's min/max stay for the chosen start date.
-            function limits(type, start) {
-                var min = 1, max = CAP[type];
-                while (min < max && minDays != null && nightsFor(type, start, min) < minDays) min++;
-                while (max > min && maxDays != null && nightsFor(type, start, max) > maxDays) max--;
-                return { min: min, max: max };
-            }
-
-            function render() {
-                var type = $('period').value;
-                var picked = parse($('checkIn').value);
-                var start = picked || parse(todayStr);
-                var daily = type === 'Daily';
-                $('dailyEnd').hidden = !daily;
-                $('stepper').hidden = daily;
-                $('checkOut').required = daily;
-                $('summary').textContent = '';
-
-                if (daily) {
-                    if (!picked) return;
-                    var endDate = parse($('checkOut').value);
-                    if (!endDate || endDate <= start) return;
-                    units = Math.round((endDate - start) / 864e5);
-                } else {
-                    // Without a picked start date, today is used only to compute the stepper bounds.
-                    var lim = limits(type, start);
-                    units = Math.min(Math.max(units, lim.min), lim.max);
-                    $('unitsView').value = units + ' ' + unitName[type] + (units > 1 ? 's' : '');
-                    $('unitsMinus').disabled = units <= lim.min;
-                    $('unitsPlus').disabled = units >= lim.max;
-
-                    var range = lim.min === lim.max ? ('exactly ' + lim.min) : (lim.min + ' to ' + lim.max);
-                    var limitText = (minDays != null ? minDays : 1) + (maxDays != null ? ' to ' + maxDays : '+') + ' nights';
-                    $('limitsHint').textContent = 'Allowed: ' + range + ' ' + unitName[type] + (lim.max > 1 ? 's' : '')
-                        + ' (listing stay limits: ' + limitText + ').';
-                }
-                $('units').value = units;
-
-                if (!picked) return;
-                var end = addUnits(type, start, units);
-                var total = (prices[type] * units).toLocaleString('en-US');
-                $('summary').textContent = fmt(start) + ' -> ' + fmt(end) + ' (' + units + ' ' + unitName[type] + (units > 1 ? 's' : '') + ') | '
-                    + units + ' x ' + prices[type] + ' = ' + total + ' ' + currency;
-            }
-
-            document.querySelectorAll('input[name="periodChoice"]').forEach(function (r) {
-                r.addEventListener('change', function () {
-                    $('period').value = r.value;
-                    units = 1;
-                    render();
-                });
-            });
-
-            $('checkIn').addEventListener('change', function () {
-                var start = parse($('checkIn').value);
-                if (start) {
-                    var next = fmt(addUnits('Daily', start, 1));
-                    $('checkOut').min = next;
-                    if ($('checkOut').value && $('checkOut').value < next) $('checkOut').value = next;
-                }
-                render();
-            });
-            $('checkOut').addEventListener('change', render);
-            $('unitsMinus').addEventListener('click', function () { units--; render(); });
-            $('unitsPlus').addEventListener('click', function () { units++; render(); });
-
-            render();
-        })();
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+    <script src="~/js/booking-calendar.js" asp-append-version="true"></script>
 }

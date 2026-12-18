@@ -13,6 +13,7 @@ namespace Sakan.DAL.Repositories.Abstraction
             BookingStatus? status, string? guestId, DateTime? fromUtc, DateTime? toUtc, int page, int pageSize);
 
         (bool Success, string Message, bool Data) HasConflict(int rentalUnitId, DateTime startUtc, DateTime endUtc);
+        (bool Success, string Message, List<(DateTime Start, DateTime End)> Data) GetBlockingRanges(int rentalUnitId, DateTime fromUtc);
         (bool Success, string Message, bool Data) HasConfirmedConflict(int rentalUnitId, DateTime startUtc, DateTime endUtc, int excludedBookingId);
 
         (bool Success, string Message) ChangeStatus(int bookingId, BookingStatus expectedOld, BookingStatus newStatus, string? changedById, string? reason, DateTime nowUtc);

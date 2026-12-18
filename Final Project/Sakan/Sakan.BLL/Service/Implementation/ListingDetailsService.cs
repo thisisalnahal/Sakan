@@ -157,6 +157,10 @@ namespace Sakan.BLL.Service.Implementation
                 await FillResidents(vm, property.Id, unit.Id, property.RentalMode == RentalMode.SeparateRooms, vm.CheckIn, vm.CheckOut);
                 await FillBookingCard(vm, listing, unit.Id, property, userId);
 
+                var blocked = _availability.GetBlockedNights(unit.Id);
+                if (blocked.Success)
+                    vm.BlockedNights = blocked.Data;
+
                 return (true, string.Empty, vm);
             }
             catch (Exception ex)

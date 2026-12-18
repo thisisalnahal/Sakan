@@ -14,6 +14,7 @@ namespace Sakan.DAL.Repositories.Abstraction
 
         (bool Success, string Message, bool Data) HasOverlap(int rentalUnitId, DateTime startUtc, DateTime endUtc);
 
+        (bool Success, string Message, List<(DateTime Start, DateTime End)> Data) GetRanges(int rentalUnitId, DateTime fromUtc);
         (bool Success, string Message) Add(AvailabilityBlock block);
 
         (bool Success, string Message) Remove(AvailabilityBlock block);
