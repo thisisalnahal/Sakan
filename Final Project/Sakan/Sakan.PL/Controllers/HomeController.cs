@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Sakan.BLL.ModelVM.Listings;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.PL.Models;
 using System.Diagnostics;
@@ -16,11 +17,14 @@ namespace Sakan.PL.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var (ok, message, featured) = await _explore.GetFeatured(6);
+            // Three featured places sit over the hero, and eight more fill the grid below it.
+            var (ok, message, listings) = await _explore.GetFeatured(11);
             if (!ok)
                 TempData["Error"] = message;
 
-            ViewData["FeaturedListings"] = featured;
+            var all = listings ?? new List<ListingCardVM>();
+            ViewData["FeaturedListings"] = all.Take(3).ToList();
+            ViewData["MoreListings"] = all.Skip(3).Take(8).ToList();
             return View();
         }
 

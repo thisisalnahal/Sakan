@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.Entities;
 
@@ -63,6 +63,9 @@ namespace Sakan.DAL.DataBase
         public DbSet<UserReview> UserReviews { get; set; }
         public DbSet<ListingReview> ListingReviews { get; set; }
 
+        // Wishlist (favorites)
+        public DbSet<Wishlist> Wishlists => Set<Wishlist>();
+        public DbSet<Favorite> Favorites => Set<Favorite>();
         // Notifications
         public DbSet<Notification> Notifications { get; set; }
     }

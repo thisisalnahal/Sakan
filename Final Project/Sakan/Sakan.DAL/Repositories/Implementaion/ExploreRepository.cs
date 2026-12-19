@@ -46,7 +46,12 @@ namespace Sakan.DAL.Repositories.Implementaion
 
         public List<ExploreRow> GetFeatured(int count)
         {
-            return ToRows(Ordered(Filtered(new ExploreFilter())).Take(count));
+            
+            var rows = Ordered(Filtered(new ExploreFilter()))
+                .OrderByDescending(c => Db.ListingReviews.Count(r => r.Booking.ListingId == c.L.Id))
+                .Take(count);
+
+            return ToRows(rows);
         }
 
         public ImageAccessRow? GetImageAccess(int imageId)
@@ -177,6 +182,7 @@ namespace Sakan.DAL.Repositories.Implementaion
                     .OrderBy(p => Array.IndexOf(PeriodOrder, p.PricingPeriod))
                     .FirstOrDefault();
                 row.FromPrice = best?.Price;
+                row.FromPeriod = best?.PricingPeriod;
 
                 var image = images
                     .Where(i => i.ListingId == row.ListingId)

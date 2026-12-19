@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Sakan.DAL.Enums.ApplicationUser;
 
 namespace Sakan.DAL.Entities
@@ -18,5 +18,9 @@ namespace Sakan.DAL.Entities
         public DateTime? CreatedAt { get; set; }
         public DateTime? ModifiedAt { get; set; }
         public DateTime? DeletedAt { get; set; }
+
+        // Navigation Properties
+        public ICollection<Wishlist> Wishlists { get; set; } = new List<Wishlist>();
+        public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
     }
 }

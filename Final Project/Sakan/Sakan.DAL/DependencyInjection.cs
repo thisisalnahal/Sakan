@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,6 +57,7 @@ namespace Sakan.DAL
             services.AddScoped<IBookingRepository, BookingRepository>();
             services.AddScoped<IBookingInstallmentRepository, BookingInstallmentRepository>();
             services.AddScoped<IListingRepository, ListingRepository>();
+            services.AddScoped<IFavoriteRepository, FavoriteRepository>();
 
 
             // ----- M4 (add your repos here) -----

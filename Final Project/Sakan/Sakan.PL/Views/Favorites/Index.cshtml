@@ -1,0 +1,35 @@
+@model List<Sakan.BLL.ModelVM.Listings.ListingCardVM>
+
+@{
+    ViewData["Title"] = "Wishlist";
+}
+
+<section class="sk-home-section">
+    <div class="sk-section-heading">
+        <div>
+            <span class="sk-section-kicker">Saved for later</span>
+            <h2>Your wishlist</h2>
+            <p class="sk-section-sub">The places you tapped the heart on. Tap it again to take one out.</p>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Explore" asp-action="Index">Find more places <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    @if (Model == null || Model.Count == 0)
+    {
+        <div class="sk-wishlist-empty">
+            <partial name="_EmptyState" model="@("Nothing saved yet. Tap the heart on any place and it lands here.")" />
+            <a class="btn btn-primary btn-lg" asp-controller="Explore" asp-action="Index">Browse places <i class="bi bi-arrow-right"></i></a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var listing in Model)
+            {
+                <div class="col-sm-6 col-xl-4">
+                    <partial name="_ListingCard" model="listing" />
+                </div>
+            }
+        </div>
+    }
+</section>

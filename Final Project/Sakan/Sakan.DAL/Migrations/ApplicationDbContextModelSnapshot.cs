@@ -820,6 +820,40 @@ namespace Sakan.DAL.Migrations
                     b.ToTable("DisputeResolutions");
                 });
 
+            modelBuilder.Entity("Sakan.DAL.Entities.Favorite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ListingId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("WishlistId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ListingId");
+
+                    b.HasIndex("WishlistId");
+
+                    b.HasIndex("UserId", "ListingId")
+                        .IsUnique();
+
+                    b.ToTable("Favorites");
+                });
+
             modelBuilder.Entity("Sakan.DAL.Entities.FinancialTransaction", b =>
                 {
                     b.Property<int>("Id")
@@ -1834,6 +1868,37 @@ namespace Sakan.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sakan.DAL.Entities.Wishlist", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Wishlists");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -2099,6 +2164,33 @@ namespace Sakan.DAL.Migrations
                     b.Navigation("Admin");
 
                     b.Navigation("Dispute");
+                });
+
+            modelBuilder.Entity("Sakan.DAL.Entities.Favorite", b =>
+                {
+                    b.HasOne("Sakan.DAL.Entities.Listing", "Listing")
+                        .WithMany("Favorites")
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sakan.DAL.Entities.ApplicationUser", "User")
+                        .WithMany("Favorites")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Sakan.DAL.Entities.Wishlist", "Wishlist")
+                        .WithMany("Favorites")
+                        .HasForeignKey("WishlistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Listing");
+
+                    b.Navigation("User");
+
+                    b.Navigation("Wishlist");
                 });
 
             modelBuilder.Entity("Sakan.DAL.Entities.FinancialTransaction", b =>
@@ -2451,11 +2543,29 @@ namespace Sakan.DAL.Migrations
                     b.Navigation("Reviewer");
                 });
 
+            modelBuilder.Entity("Sakan.DAL.Entities.Wishlist", b =>
+                {
+                    b.HasOne("Sakan.DAL.Entities.ApplicationUser", "User")
+                        .WithMany("Wishlists")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Sakan.DAL.Entities.Amenity", b =>
                 {
                     b.Navigation("PropertyAmenities");
 
                     b.Navigation("UnitAmenities");
+                });
+
+            modelBuilder.Entity("Sakan.DAL.Entities.ApplicationUser", b =>
+                {
+                    b.Navigation("Favorites");
+
+                    b.Navigation("Wishlists");
                 });
 
             modelBuilder.Entity("Sakan.DAL.Entities.Booking", b =>
@@ -2520,6 +2630,8 @@ namespace Sakan.DAL.Migrations
                 {
                     b.Navigation("Bookings");
 
+                    b.Navigation("Favorites");
+
                     b.Navigation("Images");
 
                     b.Navigation("Prices");
@@ -2550,6 +2662,11 @@ namespace Sakan.DAL.Migrations
                     b.Navigation("Listing");
 
                     b.Navigation("UnitAmenities");
+                });
+
+            modelBuilder.Entity("Sakan.DAL.Entities.Wishlist", b =>
+                {
+                    b.Navigation("Favorites");
                 });
 #pragma warning restore 612, 618
         }

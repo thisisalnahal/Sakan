@@ -115,6 +115,14 @@
                 <input asp-for="PostalCode" class="form-control" />
             </div>
 
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4 sk-location-form">
+    <div class="card-header fw-semibold">Location link</div>
+    <div class="card-body">
+        <div class="row g-3">
             <div class="col-12">
                 @* the saved location is kept here (hidden) so it is not lost if the form is shown again *@
                 <input type="hidden" asp-for="Latitude" />
@@ -125,7 +133,7 @@
                 <span asp-validation-for="MapLink" class="text-danger"></span>
                 <div class="form-text">
                     Open your property in Google Maps, press Share, copy the link and paste it here.
-                    Guests see the exact map only after their booking is confirmed.
+                    Guests see the exact location only after their booking is confirmed.
                 </div>
                 @if (Model.Latitude != 0 || Model.Longitude != 0)
                 {

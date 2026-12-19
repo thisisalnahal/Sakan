@@ -1,0 +1,74 @@
+@model Sakan.BLL.ModelVM.Listings.FavoriteButtonVM
+
+<div class="sk-fav">
+    @if (Model.IsAuthenticated)
+    {
+        <form method="post" asp-controller="Favorites" asp-action="Toggle" class="sk-fav__form">
+            <input type="hidden" name="id" value="@Model.ListingId" />
+            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+            <button type="submit" class="sk-fav__btn @(Model.IsFavorite ? "is-on" : "")"
+                    aria-pressed="@(Model.IsFavorite ? "true" : "false")"
+                    aria-label="@(Model.IsFavorite ? "Remove this place from your wishlist" : "Save this place to your wishlist")"
+                    title="@(Model.IsFavorite ? "Saved" : "Save")">
+                <i class="bi @(Model.IsFavorite ? "bi-heart-fill" : "bi-heart")"></i>
+            </button>
+        </form>
+    }
+    else
+    {
+        <a class="sk-fav__btn sk-fav__btn--guest" asp-controller="Account" asp-action="Login"
+           asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)"
+           aria-label="Log in to save this place to your wishlist" title="Save">
+            <i class="bi bi-heart"></i>
+        </a>
+    }
+</div>
+
+@if (Context.Items["sk.fav.script"] == null)
+{
+    Context.Items["sk.fav.script"] = true;
+    <script>
+        (function () {
+            if (window.skFavoriteBound) { return; }
+            window.skFavoriteBound = true;
+
+            document.addEventListener('submit', function (e) {
+                var form = e.target;
+                if (!form.classList || !form.classList.contains('sk-fav__form')) { return; }
+                e.preventDefault();
+
+                var btn = form.querySelector('.sk-fav__btn');
+                if (!btn || btn.disabled) { return; }
+                btn.disabled = true;
+
+                fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: { 'X-Requested-With': 'fetch' }
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (!data || !data.success) { throw new Error((data && data.message) || 'Could not save'); }
+
+                    btn.classList.toggle('is-on', data.isFavorite);
+                    btn.setAttribute('aria-pressed', data.isFavorite ? 'true' : 'false');
+                    btn.setAttribute('title', data.isFavorite ? 'Saved' : 'Save');
+
+                    var icon = btn.querySelector('i');
+                    if (icon) {
+                        icon.classList.toggle('bi-heart-fill', data.isFavorite);
+                        icon.classList.toggle('bi-heart', !data.isFavorite);
+                    }
+
+                    if (!data.isFavorite && window.location.pathname.toLowerCase().indexOf('/favorites') === 0) {
+                        window.location.reload();
+                    }
+                })
+                .catch(function () { window.location.reload(); })
+                .then(function () { btn.disabled = false; });
+            });
+        })();
+    </script>
+}
+
+

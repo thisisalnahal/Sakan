@@ -74,25 +74,32 @@
 
         @if (!string.IsNullOrWhiteSpace(Model.Area))
         {
-            <section class="card sk-detail-section">
+            <section class="card sk-detail-section sk-detail-card sk-location">
                 <div class="card-body">
                     <span class="sk-section-kicker">Location</span>
-                    <p class="mt-3 mb-0"><i class="bi bi-geo-alt"></i> @Model.Area</p>
+                    <p class="mt-3 mb-2"><i class="bi bi-geo-alt"></i> @Model.Area</p>
+                    <a class="sk-location__link" target="_blank" rel="noopener"
+                       href="https://www.google.com/maps/search/?api=1&amp;query=@Uri.EscapeDataString(Model.Area)">
+                        <i class="bi bi-geo-alt"></i>
+                        <span>View on Google Maps</span>
+                        <i class="bi bi-arrow-up-right sk-location__arrow"></i>
+                    </a>
+                    <p class="small sk-muted mt-2 mb-0">The exact address is shared after your booking is confirmed.</p>
                 </div>
             </section>
         }
 
-        <section class="card sk-detail-section">
+        <section class="card sk-detail-section sk-detail-card">
             <div class="card-body">
                 <span class="sk-section-kicker">About this place</span>
                 <p class="mt-3 mb-0">@Model.Description</p>
             </div>
         </section>
 
-        <section class="card sk-detail-section">
+        <section class="card sk-detail-section sk-detail-card">
             <div class="card-body">
                 <span class="sk-section-kicker">Stay details</span>
-                <dl class="sk-kv mt-3">
+                <dl class="sk-kv sk-kv--grid mt-3">
                     <dt>Unit</dt><dd>@(string.IsNullOrWhiteSpace(Model.UnitName) ? "-" : Model.UnitName)</dd>
                     <dt>Approval</dt><dd>@(Model.RequiresHostApproval ? "Host approval required" : "Instant booking")</dd>
                     <dt>Cancellation policy</dt><dd>@(string.IsNullOrWhiteSpace(Model.PolicyName) ? "-" : Model.PolicyName)</dd>
@@ -102,28 +109,28 @@
 
         @if (Model.Amenities.Count > 0)
         {
-            <section class="card sk-detail-section">
+            <section class="card sk-detail-section sk-detail-card">
                 <div class="card-body">
                     <span class="sk-section-kicker">Amenities</span>
-                    <div class="d-flex flex-wrap gap-2 mt-3">
+                    <ul class="sk-amenity-grid mt-3">
                         @foreach (var amenity in Model.Amenities)
                         {
-                            <span class="sk-role">
+                            <li>
                                 @if (!string.IsNullOrWhiteSpace(amenity.Icon))
                                 {
                                     <i class="bi @amenity.Icon"></i>
                                 }
-                                @amenity.Name
-                            </span>
+                                <span>@amenity.Name</span>
+                            </li>
                         }
-                    </div>
+                    </ul>
                 </div>
             </section>
         }
 
         @if (Model.Host != null)
         {
-            <section class="card sk-detail-section">
+            <section class="card sk-detail-section sk-detail-card">
                 <div class="card-body">
                     <span class="sk-section-kicker">Hosted by</span>
                     <div class="d-flex align-items-center gap-3 mt-3">
@@ -146,7 +153,7 @@
 
         @if (Model.Residents.Count > 0)
         {
-            <section class="card sk-detail-section">
+            <section class="card sk-detail-section sk-detail-card">
                 <div class="card-body">
                     <span class="sk-section-kicker">Current residents</span>
                     <div class="d-flex flex-wrap gap-2 mt-3">
@@ -159,8 +166,8 @@
             </section>
         }
 
-        <section class="card sk-detail-section">
-            <div class="card-body d-flex align-items-center justify-content-between">
+        <section class="card sk-detail-section sk-detail-card">
+            <div class="card-body d-flex align-items-center justify-content-between sk-detail-rating">
                 <span class="sk-section-kicker">Listing rating</span>
                 <partial name="_StarRating" model="Model.Rating" />
             </div>
@@ -168,14 +175,14 @@
 
         @if (Model.Prices.Count > 0)
         {
-            <section class="card sk-detail-section">
+            <section class="card sk-detail-section sk-detail-card">
                 <div class="card-body">
                     <span class="sk-section-kicker">Prices</span>
                     <div class="row g-3 mt-1">
                         @foreach (var price in Model.Prices)
                         {
                             <div class="col-sm-6">
-                                <div class="sk-detail-price">
+                                <div class="sk-detail-price sk-detail-price--pill">
                                     <span>@price.Period</span>
                                     <strong>@MoneyFormat.Egp(price.Amount, Model.Currency)</strong>
                                     <small class="sk-muted d-block">
@@ -191,7 +198,7 @@
         }
     </div>
 
-    <aside class="sk-detail-booking">
+    <aside class="sk-detail-booking sk-detail-aside">
         <div class="card">
             <div class="card-body">
                 <div class="d-flex align-items-baseline justify-content-between mb-3">

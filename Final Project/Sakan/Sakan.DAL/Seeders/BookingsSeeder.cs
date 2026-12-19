@@ -1,4 +1,4 @@
-﻿using Sakan.DAL.DataBase;
+using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.ApplicationUser;
 using Sakan.DAL.Enums.AvailabilityBlock;
@@ -15,6 +15,97 @@ namespace Sakan.DAL.Seeders
     // Needs M2 data first (rental units and cancellation policies) and M1 users (host1, guest1..3).
     internal static class BookingsSeeder
     {
+        // Each listing gets its own primary photo and a gallery that mixes room types: a bedroom
+        // with a bathroom and a terrace, never two shots of the same kind of room. No two galleries
+        // share a primary, so one page of the grid never repeats a photo. Every file in
+        // wwwroot/img/seed is used exactly once - add a row here when you add photos.
+        // Real names for the demo places, in the order the units are created:
+        // Nasr City flat, four Dokki rooms, five hotel rooms, the Sheikh Zayed villa,
+        // the Zamalek studio, the Tanta house.
+        private static readonly string[] SeedTitles =
+        {
+            "Two-bedroom flat five minutes from City Stars",
+            "Single room with a desk in our Dokki flat",
+            "Double room with a balcony near Cairo University",
+            "Semi-furnished single room in Dokki",
+            "Quiet double room with a desk and a balcony",
+            "Double room with a city view on the Corniche",
+            "Sea-view double room in Stanley",
+            "Family room two minutes from Stanley beach",
+            "Triple room with a balcony over the corniche",
+            "Corner double room looking down the corniche",
+            "Villa with a private pool in Beverly Hills",
+            "Studio with a kitchenette in Zamalek",
+            "Family house near the centre of Tanta"
+        };
+
+        private static readonly string[] SeedDescriptions =
+        {
+            "A bright two-bedroom apartment with a living room and a kitchen, close to City Stars and public transport.",
+            "A single room with a desk and a wardrobe, in a shared flat with a kitchen, a living room and a bathroom.",
+            "A double room with its own balcony, in a shared flat a short walk from Cairo University.",
+            "A semi-furnished single room in a shared flat, with a shared kitchen and bathroom.",
+            "A quiet double room with a desk and a private balcony, in the same shared flat.",
+            "A double room with a city view, in a hotel on the corniche with breakfast downstairs.",
+            "A double room facing the sea, with a seating corner and breakfast downstairs.",
+            "A family room that sleeps four, two minutes from Stanley beach.",
+            "A triple room with a balcony over the corniche, good for friends travelling together.",
+            "A corner double room with windows on two sides and a view down the corniche.",
+            "Four bedrooms, a garden and a private pool, inside a gated compound in Sheikh Zayed.",
+            "An open-plan studio with a kitchenette and a small balcony, in the middle of Zamalek.",
+            "A three-bedroom family house in a quiet street near the centre of Tanta."
+        };
+
+        // What each place really costs, in the same order as SeedTitles: the villa and the
+        // sea-view rooms at the top, shared single rooms at the bottom, and no ladder in
+        // listing order. A nightly rate and a monthly rate, because both are real here.
+        private static readonly decimal[] SeedDailyPrices =
+        {
+            1400m, 450m, 650m, 400m, 700m, 900m, 1600m, 1800m, 1250m, 1100m, 6500m, 1900m, 1050m
+        };
+
+        private static readonly decimal[] SeedMonthlyPrices =
+        {
+            22000m, 5500m, 7500m, 5000m, 8500m, 11000m, 19000m, 21000m, 15000m, 13000m, 85000m, 24000m, 12000m
+        };
+
+        private static readonly string[][] SeedGalleries =
+        {
+            // The first photo in each row is the card's primary image, so it has to show what the
+            // title promises. Later photos mix room types to fill the gallery.
+            new[] { "seed/room-9.jpg",  "seed/room-4.jpg",  "seed/room-24.jpg" },   // flat by City Stars: living with the city at dusk
+            new[] { "seed/room-17.jpg", "seed/room-25.jpg" },                       // single room, desk and chair (Draft)
+            new[] { "seed/room-7.jpg",  "seed/room-1.jpg"  },                       // double room, then the glass door onto the balcony
+            new[] { "seed/room-11.jpg", "seed/room-12.jpg" },                       // plain single room, shared bathroom (Suspended)
+            new[] { "seed/room-13.jpg", "seed/room-3.jpg" },                        // quiet double room, then the green terrace
+            new[] { "seed/room-18.jpg", "seed/room-27.jpg" },                       // room with the big window, then the view
+            new[] { "seed/room-22.jpg", "seed/room-14.jpg" },                       // sea view first, then the sitting area
+            new[] { "seed/room-5.jpg",  "seed/room-2.jpg"  },                       // family room, then the bathroom
+            new[] { "seed/room-23.jpg", "seed/room-21.jpg" },                       // the triple room, then the balcony over the corniche
+            new[] { "seed/room-8.jpg",  "seed/room-19.jpg" },                       // corner room by the window
+            new[] { "seed/room-26.jpg", "seed/room-16.jpg", "seed/room-10.jpg" },   // the villa: pool terrace, living, TV room
+            new[] { "seed/room-6.jpg",  "seed/room-20.jpg" },                       // studio: the kitchenette, then the sitting corner
+            new[] { "seed/room-15.jpg" }                                            // family house: the garden at night
+        };
+
+        private static List<ListingImage> SeedGallery(int index)
+        {
+            var gallery = SeedGalleries[index % SeedGalleries.Length];
+            var images = new List<ListingImage>();
+
+            for (int i = 0; i < gallery.Length; i++)
+            {
+                images.Add(new ListingImage
+                {
+                    StorageKey = gallery[i],
+                    DisplayOrder = i + 1,
+                    IsPrimary = i == 0
+                });
+            }
+
+            return images;
+        }
+
         public static void Run(ApplicationDbContext db)
         {
             var context = db;
@@ -71,18 +162,21 @@ namespace Sakan.DAL.Seeders
             var listings = new List<Listing>();
             for (int i = 0; i < unitIds.Count; i++)
             {
+                // Two listings stay out of the public grid so the host screens have a Draft and a
+                // Suspended example. They are pinned to fixed positions, not the end of the list, so
+                // adding units keeps every other listing published.
                 var status = ListingStatus.Published;
-                if (unitIds.Count >= 2 && i == unitIds.Count - 1)
-                    status = ListingStatus.Suspended;
-                else if (unitIds.Count >= 3 && i == unitIds.Count - 2)
+                if (i == 1)
                     status = ListingStatus.Draft;
+                else if (i == 3)
+                    status = ListingStatus.Suspended;
 
                 listings.Add(new Listing
                 {
                     RentalUnitId = unitIds[i],
                     CancellationPolicyId = policyIds[i % policyIds.Count],
-                    Title = $"Sample Listing {i + 1}",
-                    Description = $"Seed description for listing {i + 1}",
+                    Title = SeedTitles[i % SeedTitles.Length],
+                    Description = SeedDescriptions[i % SeedDescriptions.Length],
                     Currency = "EGP",
                     SecurityDepositAmount = 500m,
                     MinStayDays = 1,
@@ -96,14 +190,10 @@ namespace Sakan.DAL.Seeders
                     UpdatedAt = now,
                     Prices = new List<ListingPrice>
                     {
-                        new ListingPrice { PricingPeriod = PricingPeriod.Daily, Price = 400m + 100m * i },
-                        new ListingPrice { PricingPeriod = PricingPeriod.Monthly, Price = 8000m + 1500m * i }
+                        new ListingPrice { PricingPeriod = PricingPeriod.Daily, Price = SeedDailyPrices[i % SeedDailyPrices.Length] },
+                        new ListingPrice { PricingPeriod = PricingPeriod.Monthly, Price = SeedMonthlyPrices[i % SeedMonthlyPrices.Length] }
                     },
-                    Images = new List<ListingImage>
-                    {
-                        new ListingImage { StorageKey = "seed/room-1.jpg", DisplayOrder = 1, IsPrimary = true },
-                        new ListingImage { StorageKey = "seed/room-2.jpg", DisplayOrder = 2, IsPrimary = false }
-                    }
+                    Images = SeedGallery(i)
                 });
             }
 

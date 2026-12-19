@@ -12,7 +12,7 @@
         }
     </div>
 </div>
-@* NEW: banner placed right before <div class="card mb-4"><div class="card-body"> *@
+@* NEW: banner placed right before <div class="card mb-4 sk-trip-card"><div class="card-body"> *@
 @if (Model.ApprovalStatus != "Approved")
 {
     <div class="alert @(Model.ApprovalStatus == "Rejected" ? "alert-danger" : "alert-info")">
@@ -63,7 +63,7 @@ else
         @foreach (var unit in Model.Units)
         {
             <div class="col-md-6">
-                <div class="card h-100">
+                <div class="card h-100 sk-trip-card">
                     <div class="card-body">
                         <div class="d-flex justify-content-between"><h2 class="h5">@unit.Name</h2><partial name="_StatusBadge" model="@(unit.IsActive ? "Active" : "Inactive")" /></div>
                         <p class="sk-muted small">@unit.UnitType · up to @unit.MaxGuests guests · @unit.Bedrooms bedroom(s) · @unit.Bathrooms bathroom(s)</p>

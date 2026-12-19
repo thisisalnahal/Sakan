@@ -126,6 +126,16 @@ namespace Sakan.BLL.Service.Implementation
             }
         }
 
+        private static string PriceUnitFor(PricingPeriod? period) => period switch
+        {
+            PricingPeriod.Daily => "/ night",
+            PricingPeriod.Weekly => "/ week",
+            PricingPeriod.Monthly => "/ month",
+            PricingPeriod.Quarterly => "/ quarter",
+            PricingPeriod.Yearly => "/ year",
+            _ => string.Empty
+        };
+
         private static ExploreFilter ToCriteria(ExploreFilterVM f)
         {
             return new ExploreFilter
@@ -169,6 +179,7 @@ namespace Sakan.BLL.Service.Implementation
                     Location = BuildLocation(row),
                     ImageUrl = row.PrimaryImageId.HasValue ? $"/ListingImages/Get/{row.PrimaryImageId.Value}" : string.Empty,
                     Price = row.FromPrice ?? 0m,
+                    PriceUnit = PriceUnitFor(row.FromPeriod),
                     Currency = row.Currency,
                     Rating = rating.Data ?? new RatingVM()
                 });

@@ -6,10 +6,31 @@ using Sakan.PL.Hubs;
 
 namespace Sakan.PL
 {
+    public static class SakanDiagnostics
+    {
+        private static string LogPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "sakan-log.txt");
+
+        public static void Reset()
+        {
+            try { File.WriteAllText(LogPath, "Sakan log " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + Environment.NewLine); }
+            catch { }
+        }
+
+        public static void Log(string message)
+        {
+            try { File.AppendAllText(LogPath, message + Environment.NewLine); }
+            catch { }
+            Console.WriteLine(message);
+        }
+    }
+
     public class Program
     {
         public static void Main(string[] args)
         {
+            SakanDiagnostics.Reset();
+
             var builder = WebApplication.CreateBuilder(args);
 
             // Per-developer overrides (git-ignored), e.g. a different connection string.
@@ -35,7 +56,27 @@ namespace Sakan.PL
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
-                app.Services.InitializeDatabase();   // apply migrations + seed roles and admin
+                SakanDiagnostics.Log("connection string: " + (builder.Configuration.GetConnectionString("DefaultConnection") ?? "(null)"));
+
+                try
+                {
+                    app.Services.InitializeDatabase();   // apply migrations + seed roles and admin
+                    SakanDiagnostics.Log("InitializeDatabase: ok");
+                }
+                catch (Exception ex)
+                {
+                    SakanDiagnostics.Log("InitializeDatabase FAILED: " + ex);
+                }
+
+                try
+                {
+                    Sakan.DAL.Seeders.DemoDataSeeder.Run(app.Services);
+                    SakanDiagnostics.Log("DemoDataSeeder: ok");
+                }
+                catch (Exception ex)
+                {
+                    SakanDiagnostics.Log("DemoDataSeeder FAILED: " + ex);
+                }
             }
             else
             {

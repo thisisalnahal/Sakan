@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Property;
@@ -179,7 +179,9 @@ namespace Sakan.DAL.Seeders
                         Unit("Bedroom 2", UnitType.PrivateRoom, "Double room with a balcony.", 2, 1, 0, 18m,
                             FurnishingStatus.Furnished, UA(amenities, "WiFi", "Air conditioning", "Balcony")),
                         Unit("Bedroom 3", UnitType.PrivateRoom, "Single room, semi furnished.", 1, 1, 1, 12m,
-                            FurnishingStatus.SemiFurnished, UA(amenities, "WiFi"))
+                            FurnishingStatus.SemiFurnished, UA(amenities, "WiFi")),
+                        Unit("Bedroom 4", UnitType.PrivateRoom, "Double room with a desk and a private balcony.", 2, 1, 0, 20m,
+                            FurnishingStatus.Furnished, UA(amenities, "WiFi", "Air conditioning", "Balcony"))
                     },
                     SharedSpaces = new List<SharedSpace>
                     {
@@ -226,7 +228,9 @@ namespace Sakan.DAL.Seeders
                         Unit("Room 201", UnitType.HotelRoom, "Family room.", 4, 2, 1, 35m,
                             FurnishingStatus.Furnished, UA(amenities, "WiFi", "Air conditioning", "TV", "Towels")),
                         Unit("Room 202", UnitType.HotelRoom, "Triple room with balcony.", 3, 1, 1, 30m,
-                            FurnishingStatus.Furnished, UA(amenities, "WiFi", "Air conditioning", "TV", "Balcony"))
+                            FurnishingStatus.Furnished, UA(amenities, "WiFi", "Air conditioning", "TV", "Balcony")),
+                        Unit("Room 203", UnitType.HotelRoom, "Double room, corner view of the corniche.", 2, 1, 1, 26m,
+                            FurnishingStatus.Furnished, UA(amenities, "WiFi", "Air conditioning", "TV", "Hair dryer"))
                     },
                     SharedSpaces = new List<SharedSpace>
                     {

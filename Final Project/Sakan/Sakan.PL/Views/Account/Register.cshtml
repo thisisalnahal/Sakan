@@ -4,87 +4,119 @@
 
 @{
     ViewData["Title"] = "Create account";
+    Layout = "_AuthLayout";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-7 col-lg-5">
-        <h1 class="h3 fw-bold mb-4">Create your account</h1>
+<div class="sk-auth__form">
+    <div class="sk-auth__inner sk-auth__inner--wide">
+        <a class="sk-auth__brand sk-auth__brand--ink" asp-controller="Home" asp-action="Index">Sakan </a>
+        <div class="sk-auth__steps">
+            <b class="on">1</b><span>Your role</span>
+            <b>2</b><span>Your details</span>
+        </div>
+
+        <h1 class="sk-auth__title">Create your account</h1>
+        <p class="sk-auth__sub">One account for booking stays and hosting them.</p>
 
         <form asp-action="Register" method="post">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-            <div class="mb-3">
-                <label asp-for="FullName" class="form-label"></label>
-                <input asp-for="FullName" class="form-control" />
-                <span asp-validation-for="FullName" class="text-danger small"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="DisplayName" class="form-label"></label>
-                <input asp-for="DisplayName" class="form-control" />
-                <span asp-validation-for="DisplayName" class="text-danger small"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Email" class="form-label"></label>
-                <input asp-for="Email" class="form-control" autocomplete="email" />
-                <span asp-validation-for="Email" class="text-danger small"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Gender" class="form-label"></label>
-                <select asp-for="Gender" class="form-select" asp-items="Html.GetEnumSelectList<Gender>()">
-                    <option value="">Select gender</option>
-                </select>
-                <span asp-validation-for="Gender" class="text-danger small"></span>
-            </div>
-
-            <div class="mb-3">
+            <div class="mb-2">
                 <label class="form-label d-block">I want to</label>
-                <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" asp-for="Role" value="Guest" id="roleGuest" />
-                    <label class="form-check-label" for="roleGuest">Book places (Guest)</label>
-                </div>
-                <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" asp-for="Role" value="Host" id="roleHost" />
-                    <label class="form-check-label" for="roleHost">List places (Host)</label>
+                <div class="sk-role-cards">
+                    <div class="sk-role-card">
+                        <i class="bi bi-house-door"></i>
+                        <div>
+                            <label class="form-check-label" for="roleGuest">Book places (Guest)</label>
+                            <small>Search stays, request bookings, message hosts.</small>
+                        </div>
+                        <input class="form-check-input" type="radio" asp-for="Role" value="Guest" id="roleGuest" />
+                    </div>
+                    <div class="sk-role-card">
+                        <i class="bi bi-key"></i>
+                        <div>
+                            <label class="form-check-label" for="roleHost">List places (Host)</label>
+                            <small>Publish rooms or apartments and manage requests.</small>
+                        </div>
+                        <input class="form-check-input" type="radio" asp-for="Role" value="Host" id="roleHost" />
+                    </div>
                 </div>
                 <span asp-validation-for="Role" class="text-danger small d-block"></span>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Password" class="form-label"></label>
-                <div class="position-relative">
-                    <input type="password" asp-for="Password" class="form-control pe-5" autocomplete="new-password" />
-                    <button type="button" class="toggle-password btn border-0 bg-transparent text-muted position-absolute top-0 end-0 h-100 px-3 d-flex align-items-center" tabindex="-1" aria-label="Show password">
-                        <i class="bi bi-eye"></i>
-                    </button>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <div class="sk-field">
+                        <i class="bi bi-person sk-field__icon"></i>
+                        <input asp-for="FullName" class="form-control" />
+                    </div>
+                    <span asp-validation-for="FullName" class="text-danger small"></span>
                 </div>
-                <span asp-validation-for="Password" class="text-danger small"></span>
-                <div class="form-text">At least 8 characters, with upper and lower case letters, a number and a symbol.</div>
+
+                <div class="col-sm-6">
+                    <label asp-for="DisplayName" class="form-label"></label>
+                    <div class="sk-field">
+                        <i class="bi bi-at sk-field__icon"></i>
+                        <input asp-for="DisplayName" class="form-control" />
+                    </div>
+                    <span asp-validation-for="DisplayName" class="text-danger small"></span>
+                </div>
+
+                <div class="col-sm-6">
+                    <label asp-for="Email" class="form-label"></label>
+                    <div class="sk-field">
+                        <i class="bi bi-envelope sk-field__icon"></i>
+                        <input asp-for="Email" class="form-control" autocomplete="email" />
+                    </div>
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="col-sm-6">
+                    <label asp-for="Gender" class="form-label"></label>
+                    <select asp-for="Gender" class="form-select" asp-items="Html.GetEnumSelectList<Gender>()">
+                        <option value="">Select gender</option>
+                    </select>
+                    <span asp-validation-for="Gender" class="text-danger small"></span>
+                </div>
+
+                <div class="col-sm-6">
+                    <label asp-for="Password" class="form-label"></label>
+                    <div class="sk-field">
+                        <i class="bi bi-lock sk-field__icon"></i>
+                        <input type="password" asp-for="Password" class="form-control pe-5" autocomplete="new-password" />
+                        <button type="button" class="toggle-password" tabindex="-1" aria-label="Show password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                    <div class="form-text">At least 8 characters, with upper and lower case letters, a number and a symbol.</div>
+                </div>
+
+                <div class="col-sm-6">
+                    <label asp-for="ConfirmPassword" class="form-label"></label>
+                    <div class="sk-field">
+                        <i class="bi bi-lock sk-field__icon"></i>
+                        <input type="password" asp-for="ConfirmPassword" class="form-control pe-5" autocomplete="new-password" />
+                        <button type="button" class="toggle-password" tabindex="-1" aria-label="Show password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                </div>
             </div>
 
-            <div class="mb-4">
-                <label asp-for="ConfirmPassword" class="form-label"></label>
-                <div class="position-relative">
-                    <input type="password" asp-for="ConfirmPassword" class="form-control pe-5" autocomplete="new-password" />
-                    <button type="button" class="toggle-password btn border-0 bg-transparent text-muted position-absolute top-0 end-0 h-100 px-3 d-flex align-items-center" tabindex="-1" aria-label="Show password">
-                        <i class="bi bi-eye"></i>
-                    </button>
-                </div>
-                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
-            </div>
-
-            <button type="submit" class="btn btn-dark rounded-pill w-100 py-2">Create account</button>
+            <button type="submit" class="btn btn-primary w-100 mt-4">Create account <i class="bi bi-arrow-right"></i></button>
         </form>
 
-        <p class="text-center text-muted mt-4 mb-0">
-            Already have an account? <a asp-action="Login">Log in</a>
-        </p>
+        <div class="sk-auth__foot">
+            <span>Already have an account? <a asp-action="Login">Log in</a></span>
+            <span><i class="bi bi-shield-check"></i> ID checked after sign-up</span>
+        </div>
     </div>
 </div>
 
-@* toggle password *@
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>

@@ -1,0 +1,45 @@
+@*
+    Auth layout for the Direction A login / register screens.
+    New file: it exists only to give those two pages a full-bleed split panel.
+    It loads exactly the same assets as _Layout.cshtml, in the same order.
+*@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Sakan</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="sk-body">
+    <main class="sk-auth" role="main">
+        @RenderBody()
+
+        <aside class="sk-auth__panel">
+            <div class="sk-auth__panel-inner">
+                <h2 class="sk-auth__headline">A room that feels like yours, from the very first night.</h2>
+                <div class="sk-auth__photo">
+                    <img src="~/img/photos/auth-bedroom.jpg" alt="A warm, furnished bedroom with a made bed and daylight" />
+                </div>
+                <div class="sk-auth__proof">
+                    <div><i class="bi bi-patch-check"></i><span><strong>Verified stays.</strong> Hosts and listings are checked before they go live.</span></div>
+                    <div><i class="bi bi-wallet2"></i><span><strong>Clear money.</strong> Rent, deposit and commission are shown before you confirm.</span></div>
+                    <div><i class="bi bi-chat-dots"></i><span><strong>One place for everything.</strong> Booking, messages, payments and reports.</span></div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

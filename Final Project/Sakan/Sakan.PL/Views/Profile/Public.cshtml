@@ -8,8 +8,8 @@
 
 <div class="row justify-content-center">
     <div class="col-lg-6">
-        <div class="card">
-            <div class="card-body text-center py-5">
+        <div class="card sk-profile-public">
+            <div class="card-body text-center py-5 sk-profile-public__body">
                 @if (!string.IsNullOrEmpty(Model.ProfileImageKey))
                 {
                     <img class="sk-photo mb-3" src="@Url.Action("Photo", "Profile", new { id = Model.UserId })" alt="@Model.DisplayName" />
