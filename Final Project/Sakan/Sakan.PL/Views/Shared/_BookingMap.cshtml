@@ -15,6 +15,10 @@
     var frame = new Sakan.BLL.ModelVM.MapFrameVM
     {
         Src = Sakan.BLL.Helper.MapEmbed.EmbedSrc((double)Model.Latitude, (double)Model.Longitude, map.ExactZoom, map),
+        Latitude = hasCoordinates ? (double?)Model.Latitude : null,
+        Longitude = hasCoordinates ? (double?)Model.Longitude : null,
+        Zoom = map.ExactZoom,
+        IsApproximate = false,
         Title = string.IsNullOrWhiteSpace(addressLine)
             ? "Map showing the exact location of this stay"
             : "Map showing the exact location: " + addressLine,

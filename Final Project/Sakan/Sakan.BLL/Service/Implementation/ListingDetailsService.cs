@@ -294,10 +294,16 @@ namespace Sakan.BLL.Service.Implementation
 
             var latitude = MapEmbed.Soften((double)address.Latitude, _map.AreaPrecision);
             var longitude = MapEmbed.Soften((double)address.Longitude, _map.AreaPrecision);
+            var hasPoint = MapEmbed.HasCoordinates((decimal)latitude, (decimal)longitude);
 
             return new MapFrameVM
             {
                 Src = MapEmbed.EmbedSrc(latitude, longitude, _map.AreaZoom, _map),
+                Latitude = hasPoint ? latitude : null,
+                Longitude = hasPoint ? longitude : null,
+                Zoom = _map.AreaZoom,
+                IsApproximate = true,
+                AreaRadiusMeters = MapEmbed.AreaRadiusMeters(_map.AreaPrecision),
                 Title = string.IsNullOrWhiteSpace(area)
                     ? "Map of the area around this place"
                     : "Map of the area around " + area,

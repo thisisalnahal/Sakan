@@ -1,11 +1,19 @@
-﻿@model Sakan.BLL.ModelVM.MapFrameVM
+@model Sakan.BLL.ModelVM.MapFrameVM
+@using System.Globalization
+@using Microsoft.Extensions.Options
+@using Sakan.BLL.Options
+@inject IOptions<MapOptions> MapOptionsAccessor
 @{
-    // The frame is a plain Google Maps embed: no script, no key, no new dependency.
-    // The box keeps its size from CSS while the frame loads, and the fallback sits underneath
-    // the frame, so a blocked frame leaves the area text readable instead of a blank hole.
+    // With a Geoapify key the box is a Leaflet map (circle before a booking, pin after it).
+    // Without one it is the plain embedded frame, so the page never depends on a key being set.
+    // The box keeps its size from CSS while the map loads, and the fallback sits underneath it,
+    // so a blocked map leaves the area text readable instead of a blank hole.
+    var options = MapOptionsAccessor.Value;
+    var live = options.HasInteractiveMap && Model.HasPoint;
+    var invariant = CultureInfo.InvariantCulture;
 }
 
-@if (Model.HasMap)
+@if (live || Model.HasMap)
 {
     @* The map's own stylesheet, so no shared CSS file has to change. *@
     <link rel="stylesheet" href="~/css/map.css" asp-append-version="true" />
@@ -18,13 +26,36 @@
                 <span class="sk-map__fallback-area">@Model.AreaText</span>
             }
         </div>
-        <iframe class="sk-map__frame"
-                src="@Model.Src"
-                title="@Model.Title"
-                loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade"
-                allowfullscreen></iframe>
+        @if (live)
+        {
+            <div class="sk-map__canvas"
+                 data-sakan-map
+                 role="application"
+                 aria-label="@Model.Title"
+                 data-lat="@(Model.Latitude!.Value.ToString(invariant))"
+                 data-lng="@(Model.Longitude!.Value.ToString(invariant))"
+                 data-zoom="@Model.Zoom"
+                 data-approx="@(Model.IsApproximate ? "true" : "false")"
+                 data-radius="@Model.AreaRadiusMeters"
+                 data-key="@options.GeoapifyApiKey"
+                 data-style="@options.TileStyle"></div>
+        }
+        else
+        {
+            <iframe class="sk-map__frame"
+                    src="@Model.Src"
+                    title="@Model.Title"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    allowfullscreen></iframe>
+        }
     </div>
+
+    @if (live)
+    {
+        <script src="~/js/sakan-maps.js" asp-append-version="true" defer></script>
+        <script src="~/js/map-view.js" asp-append-version="true" defer></script>
+    }
 }
 
 @if (!string.IsNullOrWhiteSpace(Model.LinkUrl))

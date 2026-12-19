@@ -49,6 +49,15 @@
     border: 0
 }
 
+/* The Leaflet map fills the box and covers the fallback once it has painted. */
+.sk-map__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0
+}
+
 /* Narrow cards are tall enough to pan in when the box is a little squarer. */
 @media (max-width:575.98px) {
     .sk-map {

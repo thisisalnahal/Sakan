@@ -465,7 +465,7 @@ namespace Sakan.BLL.Service.Implementation
             if (!MapEmbed.HasCoordinates(m.Latitude, m.Longitude))
             {
                 // With a map key configured the host picks the place on the map, so it is required.
-                return string.IsNullOrWhiteSpace(_map.Value.BrowserApiKey)
+                return string.IsNullOrWhiteSpace(_map.Value.GeoapifyApiKey)
                     ? null
                     : "Pick the property's location on the map.";
             }

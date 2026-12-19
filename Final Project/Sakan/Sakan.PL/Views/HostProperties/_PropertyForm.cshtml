@@ -7,7 +7,7 @@
 @model HostPropertyFormVM
 @{
     var mapOptions = MapOptionsAccessor.Value;
-    var hasMapKey = !string.IsNullOrWhiteSpace(mapOptions.BrowserApiKey);
+    var hasMapKey = mapOptions.HasInteractiveMap;
     var hasSavedLocation = Model.Latitude != 0 || Model.Longitude != 0;
 }
 
@@ -144,15 +144,21 @@
             {
                 <div class="col-12">
                     <div id="hostLocation"
-                         data-key="@mapOptions.BrowserApiKey"
-                         data-map-id="@mapOptions.MapId"
+                         data-key="@mapOptions.GeoapifyApiKey"
+                         data-style="@mapOptions.TileStyle"
                          data-language="@mapOptions.Language"
                          data-lat="@Model.Latitude.ToString(CultureInfo.InvariantCulture)"
                          data-lng="@Model.Longitude.ToString(CultureInfo.InvariantCulture)">
-                        <span class="form-label d-block">Search for the property's address</span>
-                        <div id="placeSearch" class="mb-3"></div>
+                        <div class="position-relative mb-3">
+                            <label class="form-label" for="placeSearch">Search for the property's address</label>
+                            <input id="placeSearch" type="search" class="form-control" autocomplete="off"
+                                   placeholder="Street, building or area"
+                                   role="combobox" aria-expanded="false" aria-controls="placeResults" aria-autocomplete="list" />
+                            <ul id="placeResults" class="list-group position-absolute w-100 shadow-sm" role="listbox"
+                                style="z-index: 1050; max-height: 260px; overflow-y: auto;" hidden></ul>
+                        </div>
                         <div id="hostMap" style="height: 340px; border-radius: .5rem;" role="application"
-                             aria-label="Map. Drag the pin to the exact entrance of the property."></div>
+                             aria-label="Map. Click the map or drag the pin to the exact entrance of the property."></div>
                         <div id="hostLocationStatus" class="form-text mt-2" aria-live="polite">
                             @(hasSavedLocation
                                 ? "A location is saved. Search again or drag the pin to change it."
@@ -202,6 +208,7 @@
 
 @if (hasMapKey)
 {
+    <script src="~/js/sakan-maps.js" asp-append-version="true" defer></script>
     <script src="~/js/host-location.js" asp-append-version="true" defer></script>
 }
 

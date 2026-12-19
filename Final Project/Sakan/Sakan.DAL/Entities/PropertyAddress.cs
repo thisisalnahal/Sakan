@@ -16,8 +16,8 @@ public class PropertyAddress
     public decimal Latitude { get; set; }
     public decimal Longitude { get; set; }
 
-    // Google place ID of the place the host picked on the map. Place IDs may be stored; the
-    // rest of the Google place data is not stored, it is read again when it is needed.
+    // ID of the place the host picked on the map (Geoapify place_id). It is only a reference:
+    // the place data itself is read again when it is needed.
     public string? PlaceId { get; set; }
     public string? AdditionalDetails { get; set; }
 

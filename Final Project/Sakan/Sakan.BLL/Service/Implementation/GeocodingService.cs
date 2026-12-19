@@ -26,48 +26,48 @@ namespace Sakan.BLL.Service.Implementation
             if (latitude < 21.5m || latitude > 31.9m || longitude < 24.5m || longitude > 37.0m)
                 return (false, "The location must be inside Egypt.");
 
-            var key = _options.Value.ServerApiKey;
+            var key = _options.Value.GeoapifyServerKey;
             if (string.IsNullOrWhiteSpace(key))
                 return (true, string.Empty);
 
             try
             {
-                var url = "https://maps.googleapis.com/maps/api/geocode/json?latlng="
-                    + latitude.ToString(CultureInfo.InvariantCulture) + ","
-                    + longitude.ToString(CultureInfo.InvariantCulture)
-                    + "&result_type=country&key=" + Uri.EscapeDataString(key);
+                var url = "https://api.geoapify.com/v1/geocode/reverse?lat="
+                    + latitude.ToString(CultureInfo.InvariantCulture)
+                    + "&lon=" + longitude.ToString(CultureInfo.InvariantCulture)
+                    + "&format=json&apiKey=" + Uri.EscapeDataString(key);
 
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 using var response = Client.Send(request);
+
+                // Quota, key problems or an outage are our problem, not the host's.
                 if (!response.IsSuccessStatusCode)
                     return (true, string.Empty);
 
                 using var stream = response.Content.ReadAsStream();
                 using var document = JsonDocument.Parse(stream);
-                var root = document.RootElement;
 
-                var status = root.TryGetProperty("status", out var statusElement) ? statusElement.GetString() : null;
-                if (status == "ZERO_RESULTS")
-                    return (false, "That point is not on land in Egypt. Move the pin.");
-
-                // Any other non-OK status (quota, key restriction, ...) is our problem, not the host's.
-                if (status != "OK" || !root.TryGetProperty("results", out var results))
+                if (!document.RootElement.TryGetProperty("results", out var results)
+                    || results.ValueKind != JsonValueKind.Array)
                     return (true, string.Empty);
 
+                // Much of Egypt is desert with nothing mapped nearby, so "no result" proves
+                // nothing and is accepted. Only a result that names another country is refused.
                 foreach (var result in results.EnumerateArray())
                 {
-                    if (!result.TryGetProperty("address_components", out var components))
+                    if (!result.TryGetProperty("country_code", out var code))
                         continue;
 
-                    foreach (var component in components.EnumerateArray())
-                    {
-                        if (component.TryGetProperty("short_name", out var shortName)
-                            && shortName.GetString() == "EG")
-                            return (true, string.Empty);
-                    }
+                    var countryCode = code.GetString();
+                    if (string.IsNullOrWhiteSpace(countryCode))
+                        continue;
+
+                    return string.Equals(countryCode, "eg", StringComparison.OrdinalIgnoreCase)
+                        ? (true, string.Empty)
+                        : (false, "The location must be inside Egypt.");
                 }
 
-                return (false, "The location must be inside Egypt.");
+                return (true, string.Empty);
             }
             catch (Exception)
             {

@@ -25,6 +25,19 @@ namespace Sakan.BLL.Helper
             return Math.Round(value, Math.Clamp(decimals, 0, 6), MidpointRounding.AwayFromZero);
         }
 
+        // Radius of the circle drawn around a softened point, so the circle roughly covers the
+        // grid cell the real point was rounded into.
+        public static int AreaRadiusMeters(int precision)
+        {
+            return Math.Clamp(precision, 0, 6) switch
+            {
+                0 => 50000,
+                1 => 8000,
+                2 => 800,
+                _ => 150
+            };
+        }
+
         // Null when the coordinates are unusable, so the caller renders the area text and the
         // link instead of an empty frame.
         public static string? EmbedSrc(double latitude, double longitude, int zoom, MapOptions options)
@@ -32,7 +45,7 @@ namespace Sakan.BLL.Helper
             if (!HasCoordinates((decimal)latitude, (decimal)longitude))
                 return null;
 
-            var key = options.EffectiveEmbedKey;
+            var key = options.EmbedApiKey;
             var keyed = !string.IsNullOrWhiteSpace(key);
             var template = keyed ? options.KeyedEmbedUrlTemplate : options.EmbedUrlTemplate;
             if (string.IsNullOrWhiteSpace(template))
