@@ -22,7 +22,7 @@
 
 .sk-notif-menu { width: 22rem; max-width: calc(100vw - 1.5rem); padding: 0; overflow: hidden; border-radius: 1rem; }
 .sk-notif-head { display: flex; align-items: center; justify-content: space-between; padding: .8rem 1rem; border-bottom: 1px solid var(--sk-border); }
-.sk-notif-readall { border: 0; background: none; padding: 0; font-size: .8rem; font-weight: 600; color: var(--sk-success); }
+.sk-notif-readall { border: 0; background: none; padding: 0; font-size: .8rem; font-weight: 600; color: var(--sk-ink); }
 .sk-notif-readall:hover { text-decoration: underline; }
 .sk-notif-list { max-height: 24rem; overflow-y: auto; }
 .sk-notif-empty { padding: 1.5rem 1rem; text-align: center; color: var(--sk-muted); font-size: .88rem; }
@@ -59,13 +59,3 @@
 .sk-notif-page .sk-notif-item { padding: 1rem 1.25rem; }
 .sk-notif-page .sk-notif-title { font-size: .95rem; }
 .sk-notif-page .sk-notif-text { font-size: .9rem; }
-
-/* The quiet line that says what the live connection is doing. Hidden while it is healthy. */
-.sk-chat-state {
-    position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
-    z-index: 1080; max-width: calc(100vw - 1.5rem);
-    padding: .4rem .9rem; border-radius: 999px;
-    background: var(--sk-ink); color: #fff; font-size: .78rem; font-weight: 600;
-    box-shadow: var(--sk-shadow-2);
-}
-.sk-chat-state[hidden] { display: none; }

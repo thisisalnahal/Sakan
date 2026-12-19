@@ -23,6 +23,13 @@
     --sk-ink: #1d1b19;
     --sk-muted: #5f615c;
     --sk-border: #e9e4dd;
+    /* Re-homed from the retired second :root block. These names are still
+       referenced by live rules; the values are now the charcoal palette. */
+    --sk-pine: #1c1d1b;
+    --sk-green-600: #5f615c;
+    --sk-green-100: #efeae4;
+    --sk-gold: #c08a2e;
+    --sk-radius-input: .625rem;
     --sk-radius-card: 1.25rem;
     --sk-shadow-1: 0 1px 2px rgba(28,29,27,.04), 0 10px 28px -14px rgba(28,29,27,.14);
     --sk-shadow-2: 0 2px 4px rgba(28,29,27,.05), 0 18px 40px -16px rgba(28,29,27,.22);
@@ -202,8 +209,15 @@ a {
 }
 
 :focus-visible {
-    outline: 2px solid var(--sk-primary);
+    outline: 2px solid var(--sk-ink);
     outline-offset: 2px;
+}
+
+/* The ink ring is drawn outside the element, on the page surface, so it stays
+   visible on ink buttons. On the two ink surfaces it needs the accent instead. */
+.sk-auth__panel :focus-visible,
+.sk-hero-full :focus-visible {
+    outline-color: var(--sk-accent);
 }
 
 .btn {
@@ -845,7 +859,7 @@ body.sk-body {
     }
 
 .sk-status--positive {
-    --sk-dot: #6b8c0a;
+    --sk-dot: var(--sk-success);
 }
 
 .sk-status--attention {
@@ -1088,7 +1102,7 @@ body.sk-body {
     }
 
     .table .badge:is(.text-bg-success,.bg-success)::before {
-        background: #6b8c0a;
+        background: var(--sk-success);
     }
 
     .table .badge:is(.text-bg-warning,.bg-warning)::before {
@@ -1233,7 +1247,7 @@ body.sk-body {
 
 .sk-eyebrow,
 .sk-section-kicker {
-    color: var(--sk-success-dark);
+    color: var(--sk-muted);
     font-size: .72rem;
     font-weight: 800;
     letter-spacing: .08em;
@@ -1988,63 +2002,8 @@ body.sk-body {
     cursor: not-allowed;
 }
 
-:root, [data-bs-theme="light"] {
-    --sk-primary: #14453a;
-    --sk-pine: #0c231c;
-    --sk-green-600: #1d6b52;
-    --sk-green-100: #dcefe4;
-    --sk-accent: #d8f343;
-    --sk-accent-dark: #b9d21f;
-    --sk-success: #1d6b52;
-    --sk-success-dark: #14453a;
-    --sk-warning: #c07a2c;
-    --sk-warning-dark: #a3631f;
-    --sk-danger: #a8452a;
-    --sk-danger-dark: #8a3720;
-    --sk-neutral: #6f6d66;
-    --sk-neutral-dark: #4b4a45;
-    --sk-neutral-soft: #f1ece3;
-    --sk-bg: #faf7f2;
-    --sk-ink: #1c1d1b;
-    --sk-muted: #6f6d66;
-    --sk-border: #e7e1d6;
-    --sk-gold: #c08a2e;
-    --sk-radius-card: 1.125rem;
-    --sk-radius-input: .625rem;
-    --sk-shadow-1: 0 1px 2px rgba(28,29,27,.05), 0 12px 28px -18px rgba(28,29,27,.18);
-    --sk-shadow-2: 0 2px 6px rgba(28,29,27,.06), 0 22px 44px -22px rgba(28,29,27,.26);
-    --bs-primary: #14453a;
-    --bs-primary-rgb: 20,69,58;
-    --bs-primary-text-emphasis: #14453a;
-    --bs-primary-bg-subtle: #dcefe4;
-    --bs-primary-border-subtle: #bcdccb;
-    --bs-success: #1d6b52;
-    --bs-success-rgb: 29,107,82;
-    --bs-success-text-emphasis: #14453a;
-    --bs-success-bg-subtle: #dcefe4;
-    --bs-success-border-subtle: #bcdccb;
-    --bs-warning: #c07a2c;
-    --bs-warning-rgb: 192,122,44;
-    --bs-warning-text-emphasis: #7a4510;
-    --bs-warning-bg-subtle: #fbead5;
-    --bs-warning-border-subtle: #eecfa6;
-    --bs-danger: #a8452a;
-    --bs-danger-rgb: 168,69,42;
-    --bs-danger-text-emphasis: #7c3018;
-    --bs-danger-bg-subtle: #f8e3d9;
-    --bs-danger-border-subtle: #e9c2b1;
-    --bs-link-color: #14453a;
-    --bs-link-color-rgb: 20,69,58;
-    --bs-link-hover-color: #1d6b52;
-    --bs-link-hover-color-rgb: 29,107,82;
-    --bs-border-color: #e7e1d6;
-    --bs-border-radius: .75rem;
-    --bs-border-radius-lg: 1.125rem;
-    --bs-focus-ring-color: rgba(216,243,67,.55);
-}
-
 body.sk-body {
-    background: radial-gradient(900px 460px at 6% -10%,rgba(29,107,82,.07),transparent 62%), radial-gradient(760px 420px at 100% 0%,rgba(216,243,67,.10),transparent 58%),var(--sk-bg);
+    background: radial-gradient(900px 460px at 6% -10%,rgba(28,29,27,.05),transparent 62%), radial-gradient(760px 420px at 100% 0%,rgba(216,243,67,.10),transparent 58%),var(--sk-bg);
     background-attachment: fixed;
 }
 
@@ -2109,7 +2068,7 @@ main.container {
 }
 
     .sk-navbar .nav-link:hover {
-        background: rgba(20,69,58,.07);
+        background: rgba(28,29,27,.06);
         color: var(--sk-primary)
     }
 
@@ -2181,7 +2140,7 @@ main.container {
 .sk-status--progress {
     background: var(--sk-green-100);
     color: var(--sk-pine);
-    border-color: #c6e0d2
+    border-color: var(--sk-border)
 }
 
 .sk-status--neutral {
@@ -2213,7 +2172,7 @@ main.container {
         content: "";
         position: absolute;
         inset: 0;
-        background: radial-gradient(420px 300px at 88% 2%,rgba(216,243,67,.16),transparent 70%), radial-gradient(520px 420px at 6% 96%,rgba(29,107,82,.55),transparent 70%)
+        background: radial-gradient(420px 300px at 88% 2%,rgba(216,243,67,.16),transparent 70%), radial-gradient(520px 420px at 6% 96%,rgba(216,243,67,.10),transparent 70%)
     }
 
 .sk-auth__panel-inner {
@@ -2379,7 +2338,7 @@ main.container {
         place-items: center;
         font-size: .75rem;
         font-weight: 800;
-        background: rgba(20,69,58,.1);
+        background: rgba(28,29,27,.08);
         color: var(--sk-primary)
     }
 
@@ -2427,7 +2386,7 @@ main.container {
     }
 
         .sk-field .toggle-password:hover {
-            background: rgba(20,69,58,.07);
+            background: rgba(28,29,27,.06);
             color: var(--sk-primary)
         }
 
@@ -2489,7 +2448,7 @@ main.container {
 
     .sk-role-card:has(.form-check-input:checked) {
         border-color: var(--sk-primary);
-        background: rgba(29,107,82,.05);
+        background: rgba(28,29,27,.04);
         box-shadow: inset 0 0 0 1px var(--sk-primary)
     }
 
@@ -2917,7 +2876,7 @@ main.container {
 
 .sk-next {
     background: var(--sk-green-100);
-    border: 1px solid #c6e0d2;
+    border: 1px solid var(--sk-border);
     border-radius: 1rem;
     color: var(--sk-pine);
     padding: 1.1rem 1.25rem
@@ -2987,7 +2946,7 @@ main.container {
     }
 
 .sk-profile-hero {
-    background: linear-gradient(135deg,#fff 0%,#fdfbf7 55%,#f3f7f2 100%)
+    background: linear-gradient(135deg,#fff 0%,#fdfbf7 55%,#efeae4 100%)
 }
 
     .sk-profile-hero .sk-profile-head {
@@ -3025,7 +2984,7 @@ main.container {
     margin: 0 auto;
     border-radius: 1.25rem;
     overflow: hidden;
-    background: radial-gradient(120% 90% at 50% -10%,rgba(29,107,82,.08),transparent 60%),#fff
+    background: radial-gradient(120% 90% at 50% -10%,rgba(28,29,27,.05),transparent 60%),#fff
 }
 
 .sk-profile-public__body .sk-avatar-xl, .sk-profile-public__body .sk-photo {
@@ -3180,7 +3139,7 @@ main.container {
         }
 
         .sk-conv__side .badge.bg-success::before {
-            background: #1d6b52
+            background: var(--sk-success)
         }
 
         .sk-conv__side .badge.bg-secondary::before {
@@ -3473,7 +3432,7 @@ main.container > form.card.card-body {
     }
 
         .nav-tabs .nav-link:hover {
-            background: rgba(20,69,58,.06);
+            background: rgba(28,29,27,.05);
             color: var(--sk-primary);
             border: 0
         }
@@ -3708,7 +3667,7 @@ main.container > form.card.card-body {
         }
 
         .admin-shell .admin-sidebar .nav-link:hover {
-            background: rgba(20,69,58,.06);
+            background: rgba(28,29,27,.05);
             color: var(--sk-primary)
         }
 
@@ -4088,7 +4047,7 @@ main.container > form.card.card-body {
 }
 
 .sk-home-hero__visual {
-    background: linear-gradient(180deg,rgba(28,29,27,.02),rgba(12,35,28,.42)), url('/img/photos/hero-sea-living.jpg') center/cover no-repeat
+    background: linear-gradient(180deg,rgba(28,29,27,.02),rgba(28,29,27,.42)), url('/img/photos/hero-sea-living.jpg') center/cover no-repeat
 }
 
 @media (min-width:992px) {
@@ -4164,7 +4123,7 @@ body {
     position: absolute;
     inset: 0;
     z-index: 1;
-    background: linear-gradient(90deg,rgba(9,26,21,.78) 0%,rgba(9,26,21,.42) 46%,rgba(9,26,21,.06) 78%,rgba(9,26,21,.18) 100%), linear-gradient(180deg,rgba(9,26,21,.62) 0%,rgba(9,26,21,.22) 34%,rgba(9,26,21,.62) 70%,rgba(9,26,21,.9) 100%)
+    background: linear-gradient(90deg,rgba(20,21,19,.78) 0%,rgba(20,21,19,.42) 46%,rgba(20,21,19,.06) 78%,rgba(20,21,19,.18) 100%), linear-gradient(180deg,rgba(20,21,19,.62) 0%,rgba(20,21,19,.22) 34%,rgba(20,21,19,.62) 70%,rgba(20,21,19,.9) 100%)
 }
 
 .sk-hero-full::after {
