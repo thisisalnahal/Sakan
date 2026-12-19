@@ -1,0 +1,57 @@
+/* Embedded map (Views/Shared/_MapFrame.cshtml). Its own file so the map work never touches
+   site.css. Linked from the partial, so every page that shows a map gets it without a
+   change to _Layout or to the admin and host booking pages that share _BookingMap. */
+
+/* The box takes its height from the ratio, so the card does not move while the frame loads. */
+.sk-map {
+    position: relative;
+    margin-top: .9rem;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: 1px solid var(--sk-border);
+    border-radius: .9rem;
+    background: var(--sk-neutral-soft);
+    isolation: isolate
+}
+
+/* Sits under the frame: a frame that is blocked or never paints leaves this text, not a hole. */
+.sk-map__fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem;
+    padding: 1rem;
+    text-align: center;
+    font-size: .82rem;
+    line-height: 1.35;
+    color: var(--sk-muted)
+}
+
+    .sk-map__fallback > i {
+        font-size: 1.25rem;
+        color: var(--sk-ink)
+    }
+
+.sk-map__fallback-area {
+    font-weight: 600;
+    color: var(--sk-ink)
+}
+
+.sk-map__frame {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0
+}
+
+/* Narrow cards are tall enough to pan in when the box is a little squarer. */
+@media (max-width:575.98px) {
+    .sk-map {
+        aspect-ratio: 4 / 3
+    }
+}

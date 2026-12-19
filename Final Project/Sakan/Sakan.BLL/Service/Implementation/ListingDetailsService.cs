@@ -1,5 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Sakan.BLL.Helper;
+using Sakan.BLL.Options;
 using Sakan.BLL.ModelVM;
 using Sakan.BLL.ModelVM.Explore;
 using Sakan.BLL.ModelVM.Profiles;
@@ -28,6 +30,7 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IPricingService _pricing;
         private readonly IAvailabilityService _availability;
         private readonly IReviewQueryService _reviews;
+        private readonly MapOptions _map;
         private readonly ILogger<ListingDetailsService> _logger;
 
         public ListingDetailsService(
@@ -36,6 +39,7 @@ namespace Sakan.BLL.Service.Implementation
             IPricingService pricing,
             IAvailabilityService availability,
             IReviewQueryService reviews,
+            IOptions<MapOptions> map,
             ILogger<ListingDetailsService> logger)
         {
             _repo = repo;
@@ -43,6 +47,7 @@ namespace Sakan.BLL.Service.Implementation
             _pricing = pricing;
             _availability = availability;
             _reviews = reviews;
+            _map = map.Value;
             _logger = logger;
         }
 
@@ -157,6 +162,8 @@ namespace Sakan.BLL.Service.Implementation
                         })
                         .ToList()
                 };
+
+                vm.Map = BuildAreaMap(address, vm.Area);
 
                 var validDates = checkIn.HasValue && checkOut.HasValue && checkOut.Value.Date > checkIn.Value.Date;
                 if (validDates)
@@ -275,6 +282,29 @@ namespace Sakan.BLL.Service.Implementation
                 && vm.BlockedReason == null
                 && vm.Quote != null
                 && vm.IsAvailable != false;
+        }
+
+        // Before a booking is confirmed the guest sees the neighbourhood, not the door: the point
+        // is rounded onto a coarse grid (Map:AreaPrecision, 2 decimals is about 1 km) and shown
+        // wide (Map:AreaZoom), so neither the page nor the frame URL carries the exact address.
+        private MapFrameVM? BuildAreaMap(PropertyAddress? address, string area)
+        {
+            if (address == null)
+                return null;
+
+            var latitude = MapEmbed.Soften((double)address.Latitude, _map.AreaPrecision);
+            var longitude = MapEmbed.Soften((double)address.Longitude, _map.AreaPrecision);
+
+            return new MapFrameVM
+            {
+                Src = MapEmbed.EmbedSrc(latitude, longitude, _map.AreaZoom, _map),
+                Title = string.IsNullOrWhiteSpace(area)
+                    ? "Map of the area around this place"
+                    : "Map of the area around " + area,
+                AreaText = area,
+                LinkUrl = string.IsNullOrWhiteSpace(area) ? null : MapEmbed.OpenUrl(area),
+                Caption = "The exact address is shared after your booking is confirmed."
+            };
         }
 
         private static string BuildArea(PropertyAddress? a)

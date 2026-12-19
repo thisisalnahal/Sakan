@@ -1,4 +1,4 @@
-using Sakan.DAL;
+﻿using Sakan.DAL;
 using Sakan.BLL;
 using Sakan.BLL.Options;
 using Sakan.PL.Services;
@@ -45,6 +45,7 @@ namespace Sakan.PL
             builder.Services.AddBusinessLogic();                  // BLL services
             builder.Services.Configure<PlatformOptions>(builder.Configuration.GetSection(PlatformOptions.SectionName));
             builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+            builder.Services.Configure<MapOptions>(builder.Configuration.GetSection(MapOptions.SectionName));
             builder.Services.AddHostedService<MaintenanceHostedService>();
 
             builder.Services.AddAntiforgery(options =>

@@ -1,15 +1,29 @@
-﻿@model Sakan.BLL.ModelVM.Properties.ExactAddressVM
-@using System.Globalization
+@model Sakan.BLL.ModelVM.Properties.ExactAddressVM
+@using Microsoft.Extensions.Options
+@using Sakan.BLL.Options
+@inject IOptions<MapOptions> MapOptionsAccessor
 @{
-    // The app stores the coordinates only (the host's pasted link is parsed on save),
-    // so the location is shown as a link that opens Google Maps, never an embedded map.
-    var lat = Model.Latitude.ToString(CultureInfo.InvariantCulture);
-    var lng = Model.Longitude.ToString(CultureInfo.InvariantCulture);
-    var openUrl = "https://www.google.com/maps/search/?api=1&query=" + lat + "," + lng;
+    // This partial is the confirmed-booking view of the address, so it may pin the exact door.
+    // The frame URL comes from MapEmbed + configuration, never from the markup, so a real
+    // Google Maps Embed API key can be added in appsettings without touching this file.
+    var map = MapOptionsAccessor.Value;
     var streetLine = string.Join(" ", new[] { Model.BuildingNumber, Model.Street }
         .Where(x => !string.IsNullOrWhiteSpace(x)));
     var addressLine = string.Join(", ", new[] { streetLine, Model.District, Model.City, Model.Governorate, Model.Country }
         .Where(x => !string.IsNullOrWhiteSpace(x)));
+    var hasCoordinates = Sakan.BLL.Helper.MapEmbed.HasCoordinates(Model.Latitude, Model.Longitude);
+    var frame = new Sakan.BLL.ModelVM.MapFrameVM
+    {
+        Src = Sakan.BLL.Helper.MapEmbed.EmbedSrc((double)Model.Latitude, (double)Model.Longitude, map.ExactZoom, map),
+        Title = string.IsNullOrWhiteSpace(addressLine)
+            ? "Map showing the exact location of this stay"
+            : "Map showing the exact location: " + addressLine,
+        AreaText = addressLine,
+        // The pin link needs the coordinates; without them the address text still opens a search.
+        LinkUrl = hasCoordinates
+            ? Sakan.BLL.Helper.MapEmbed.OpenUrl((double)Model.Latitude, (double)Model.Longitude)
+            : Sakan.BLL.Helper.MapEmbed.OpenUrl(addressLine)
+    };
 }
 
 <div class="card mb-3 sk-location">
@@ -25,10 +39,6 @@
         {
             <p class="small sk-muted mb-2">@Model.AdditionalDetails</p>
         }
-        <a class="sk-location__link" href="@openUrl" target="_blank" rel="noopener">
-            <i class="bi bi-geo-alt"></i>
-            <span>View on Google Maps</span>
-            <i class="bi bi-arrow-up-right sk-location__arrow"></i>
-        </a>
+        <partial name="_MapFrame" model="frame" />
     </div>
 </div>

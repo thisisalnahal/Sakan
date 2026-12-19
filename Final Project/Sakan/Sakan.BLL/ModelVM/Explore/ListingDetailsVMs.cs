@@ -49,6 +49,11 @@ namespace Sakan.BLL.ModelVM.Explore
         public string Currency { get; set; } = "EGP";
         
         public string Area { get; set; } = string.Empty;
+
+        // The map for the location card, built by the service. Before a booking is confirmed it
+        // holds a softened point, never the exact door; null when there is no address at all.
+        public MapFrameVM? Map { get; set; }
+
         public string PropertyTitle { get; set; } = string.Empty;
         public string PropertyType { get; set; } = string.Empty;
         public string RentalMode { get; set; } = string.Empty;

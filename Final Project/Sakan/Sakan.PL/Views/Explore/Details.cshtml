@@ -1,4 +1,4 @@
-@model Sakan.BLL.ModelVM.Explore.ListingDetailsVM
+﻿@model Sakan.BLL.ModelVM.Explore.ListingDetailsVM
 @using Sakan.BLL.Helper
 @using Sakan.DAL.Enums.ListingPrice
 
@@ -72,19 +72,31 @@
             </div>
         }
 
-        @if (!string.IsNullOrWhiteSpace(Model.Area))
+        @if (!string.IsNullOrWhiteSpace(Model.Area) || Model.Map != null)
         {
             <section class="card sk-detail-section sk-detail-card sk-location">
                 <div class="card-body">
                     <span class="sk-section-kicker">Location</span>
-                    <p class="mt-3 mb-2"><i class="bi bi-geo-alt"></i> @Model.Area</p>
-                    <a class="sk-location__link" target="_blank" rel="noopener"
-                       href="https://www.google.com/maps/search/?api=1&amp;query=@Uri.EscapeDataString(Model.Area)">
-                        <i class="bi bi-geo-alt"></i>
-                        <span>View on Google Maps</span>
-                        <i class="bi bi-arrow-up-right sk-location__arrow"></i>
-                    </a>
-                    <p class="small sk-muted mt-2 mb-0">The exact address is shared after your booking is confirmed.</p>
+                    @if (!string.IsNullOrWhiteSpace(Model.Area))
+                    {
+                        <p class="mt-3 mb-2"><i class="bi bi-geo-alt"></i> @Model.Area</p>
+                    }
+                    @if (Model.Map != null)
+                    {
+                        @* Neighbourhood only: the service already softened the point, and the frame
+                           falls back to the area text when there is nothing to draw. *@
+                        <partial name="_MapFrame" model="Model.Map" />
+                    }
+                    else
+                    {
+                        <a class="sk-location__link" target="_blank" rel="noopener"
+                           href="https://www.google.com/maps/search/?api=1&amp;query=@Uri.EscapeDataString(Model.Area)">
+                            <i class="bi bi-geo-alt"></i>
+                            <span>View on Google Maps</span>
+                            <i class="bi bi-arrow-up-right sk-location__arrow"></i>
+                        </a>
+                        <p class="small sk-muted mt-2 mb-0">The exact address is shared after your booking is confirmed.</p>
+                    }
                 </div>
             </section>
         }

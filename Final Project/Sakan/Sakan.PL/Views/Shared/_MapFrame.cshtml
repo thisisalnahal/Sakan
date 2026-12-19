@@ -1,0 +1,42 @@
+﻿@model Sakan.BLL.ModelVM.MapFrameVM
+@{
+    // The frame is a plain Google Maps embed: no script, no key, no new dependency.
+    // The box keeps its size from CSS while the frame loads, and the fallback sits underneath
+    // the frame, so a blocked frame leaves the area text readable instead of a blank hole.
+}
+
+@if (Model.HasMap)
+{
+    @* The map's own stylesheet, so no shared CSS file has to change. *@
+    <link rel="stylesheet" href="~/css/map.css" asp-append-version="true" />
+    <div class="sk-map">
+        <div class="sk-map__fallback" aria-hidden="true">
+            <i class="bi bi-map"></i>
+            <span>Map preview is not available right now.</span>
+            @if (!string.IsNullOrWhiteSpace(Model.AreaText))
+            {
+                <span class="sk-map__fallback-area">@Model.AreaText</span>
+            }
+        </div>
+        <iframe class="sk-map__frame"
+                src="@Model.Src"
+                title="@Model.Title"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen></iframe>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.LinkUrl))
+{
+    <a class="sk-location__link" href="@Model.LinkUrl" target="_blank" rel="noopener">
+        <i class="bi bi-geo-alt"></i>
+        <span>@Model.LinkText</span>
+        <i class="bi bi-arrow-up-right sk-location__arrow"></i>
+    </a>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.Caption))
+{
+    <p class="small sk-muted mt-2 mb-0">@Model.Caption</p>
+}

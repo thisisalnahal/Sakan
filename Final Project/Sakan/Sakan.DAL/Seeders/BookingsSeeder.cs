@@ -179,8 +179,6 @@ namespace Sakan.DAL.Seeders
                     Description = SeedDescriptions[i % SeedDescriptions.Length],
                     Currency = "EGP",
                     SecurityDepositAmount = 500m,
-                    MinStayDays = 1,
-                    MaxStayDays = 90,
                     CheckInTime = new TimeOnly(14, 0),
                     CheckOutTime = new TimeOnly(12, 0),
                     RequiresHostApproval = i % 2 == 0,
@@ -190,8 +188,8 @@ namespace Sakan.DAL.Seeders
                     UpdatedAt = now,
                     Prices = new List<ListingPrice>
                     {
-                        new ListingPrice { PricingPeriod = PricingPeriod.Daily, Price = SeedDailyPrices[i % SeedDailyPrices.Length] },
-                        new ListingPrice { PricingPeriod = PricingPeriod.Monthly, Price = SeedMonthlyPrices[i % SeedMonthlyPrices.Length] }
+                        new ListingPrice { PricingPeriod = PricingPeriod.Daily, Price = SeedDailyPrices[i % SeedDailyPrices.Length], MinUnits = 1, MaxUnits = 90 },
+                        new ListingPrice { PricingPeriod = PricingPeriod.Monthly, Price = SeedMonthlyPrices[i % SeedMonthlyPrices.Length], MinUnits = 1, MaxUnits = 12 }
                     },
                     Images = SeedGallery(i)
                 });
