@@ -62,5 +62,13 @@ namespace Sakan.PL.Hubs
             await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(bookingId));
             return true;
         }
+
+        /// <summary>
+        /// "Is typing" ping. It only reaches the other side of the booking, because the only way
+        /// into that group is JoinBooking above.
+        /// </summary>
+        public Task Typing(int bookingId)
+          => Clients.OthersInGroup(GroupName(bookingId)).SendAsync("UserTyping", bookingId);
+
     }
 }

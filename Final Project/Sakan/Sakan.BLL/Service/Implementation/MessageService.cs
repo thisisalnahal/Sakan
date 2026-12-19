@@ -339,12 +339,8 @@ namespace Sakan.BLL.Service.Implementation
             var sender = isHost ? booking.Listing.RentalUnit.Property.Host : booking.Guest;
             var senderName = NameOf(sender);
             var preview = Preview(content);
-            var listing = booking.Listing.Title;
-
             var title = unread > 1 ? $"{unread} new messages" : "New message";
-            var body = string.IsNullOrWhiteSpace(senderName)
-                ? $"You have a new message about \"{listing}\" (booking #{booking.Id}): {preview}"
-                : $"{senderName} about \"{listing}\": {preview}";
+            var body = string.IsNullOrWhiteSpace(senderName) ? preview : $"{senderName}: {preview}";
 
             await _notifications.NotifyOrRefresh(recipientId, NotificationType.NewMessage, title, body, ThreadLink(booking.Id));
         }

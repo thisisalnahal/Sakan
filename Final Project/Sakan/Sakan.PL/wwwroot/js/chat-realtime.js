@@ -197,6 +197,11 @@
 
     connection.on("ConversationUpdated", applyUpdate);
 
+    connection.on("UserTyping", function (bookingId) {
+        document.dispatchEvent(new CustomEvent("sk:typing", { detail: { bookingId: bookingId } }));
+    });
+
+
     function invokeJoin(id) {
         return connection.invoke("JoinBooking", id)
             .then(function (allowed) { return allowed !== false; })
@@ -273,6 +278,12 @@
     window.skChat = {
         connection: connection,
         join: join,
+        typing: function (bookingId) {
+            var id = parseInt(bookingId, 10) || 0;
+            if (!id) return;
+            if (connection.state !== signalR.HubConnectionState.Connected) return;
+            connection.invoke("Typing", id).catch(function () { });
+        },
         refreshCounters: refreshCounters,
         setMessagesBadge: setMessagesBadge,
         state: function () { return document.documentElement.getAttribute("data-chat-state"); },

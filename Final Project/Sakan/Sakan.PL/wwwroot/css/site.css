@@ -3244,6 +3244,19 @@ main.container {
     .sk-thread #messageList > .text-end .small.text-muted {
         text-align: right
     }
+    .sk-thread #messageList > .sk-grouped {
+        margin-top: -.5rem
+    }
+
+    .sk-thread #messageList .sk-day {
+        margin: 1.1rem 0 .7rem;
+        text-align: center;
+        font-size: .7rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--sk-muted, #6b7280)
+    }
 
 .sk-composer {
     position: sticky;

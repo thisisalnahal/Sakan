@@ -166,7 +166,14 @@
 
         connection.on('ReceiveNotification', function (notification, unreadCount) {
             setBadge(typeof unreadCount === 'number' ? unreadCount : currentCount() + 1);
-            showToast(notification);
+
+            // The reader is already on that conversation: the message itself is the notification.
+            var onThatThread = notification && notification.link &&
+                window.location.pathname.toLowerCase().indexOf(String(notification.link).toLowerCase()) === 0;
+
+            if (!onThatThread)
+                showToast(notification);
+
 
             // If the bell is open, show the new item at the top right away.
             if (list && list.closest('.dropdown-menu').classList.contains('show')) {

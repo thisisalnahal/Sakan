@@ -40,16 +40,35 @@
     }
     else
     {
+        
+            string? prevSender = null;
+            string? prevDay = null;
+        
         @foreach (var m in Model.Messages)
         {
-            <div class="mb-2 @(m.IsMine ? "text-end" : "")" data-message-id="@m.Id">
-                <div class="small text-muted">@m.SenderName &middot; @m.SentAtDisplay</div>
+            var day = m.SentAt.ToCairo().ToString("dddd d MMMM");
+            if (day != prevDay)
+            {
+                <div class="sk-day">@day</div>
+                prevDay = day;
+                prevSender = null;
+            }
+
+            var first = prevSender != m.SenderId;
+            prevSender = m.SenderId;
+
+            <div class="mb-2 @(m.IsMine ? "text-end" : "") @(first ? "" : "sk-grouped")" data-message-id="@m.Id" data-sender="@m.SenderId">
+                @if (first)
+                {
+                    <div class="small text-muted">@m.SenderName &middot; @m.SentAt.ToCairo().ToString("HH:mm")</div>
+                }
                 <div class="d-inline-block p-2 rounded bg-light">@m.Content</div>
             </div>
         }
     }
 </div>
 
+    <div id="typingIndicator" class="small text-muted mb-2" style="display:none;">@Model.OtherPartyName is typing...</div>
 @* Only counts messages that arrived while the reader was away from the newest one. *@
 <button type="button" id="newMessages" class="sk-thread-jump" aria-live="polite" hidden>
     <span id="newMessagesCount">0</span>&nbsp;<span id="newMessagesLabel">new messages</span>
@@ -124,6 +143,32 @@ else
             const jumpCount = document.getElementById("newMessagesCount");
             const jumpLabel = document.getElementById("newMessagesLabel");
             const tokenInput = form ? form.querySelector('input[name="__RequestVerificationToken"]') : null;
+            // ---- typing ------------------------------------------------------
+            const typingBox = document.getElementById("typingIndicator");
+            let typingTimer = null;
+            let lastTypingSent = 0;
+
+            function showTyping() {
+                if (!typingBox) return;
+                typingBox.style.display = "block";
+                clearTimeout(typingTimer);
+                typingTimer = setTimeout(function () { typingBox.style.display = "none"; }, 3000);
+            }
+
+            document.addEventListener("sk:typing", function (e) {
+                if (!e.detail || Number(e.detail.bookingId) !== bookingId) return;
+                showTyping();
+            });
+
+            if (input) {
+                input.addEventListener("input", function () {
+                    const now = Date.now();
+                    if (now - lastTypingSent < 1500) return;
+                    lastTypingSent = now;
+                    if (window.skChat) window.skChat.typing(bookingId);
+                });
+            }
+
 
             let emptyState = document.getElementById("threadEmpty");
             const known = {};      // message ids already on the page
@@ -148,15 +193,19 @@ else
             }
 
             // Same markup the server rendered, so an appended message looks like the rest.
-            function messageHtml(m) {
+            function messageHtml(m, first) {
                 const mine = isMine(m) ? " text-end" : "";
                 const who = isMine(m) ? "You" : (m.senderName || "");
-                const when = m.sentAtDisplay || new Date(m.sentAt).toLocaleString();
-                return '<div class="mb-2' + mine + '" data-message-id="' + m.id + '">' +
-                    '<div class="small text-muted">' + escapeHtml(who) + ' &middot; ' + escapeHtml(when) + '</div>' +
+                const when = new Date(m.sentAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+                const meta = first
+                    ? '<div class="small text-muted">' + escapeHtml(who) + ' &middot; ' + escapeHtml(when) + '</div>'
+                    : '';
+                return '<div class="mb-2' + mine + (first ? '' : ' sk-grouped') + '" data-message-id="' + m.id + '" data-sender="' + escapeHtml(m.senderId || '') + '">' +
+                    meta +
                     '<div class="d-inline-block p-2 rounded bg-light">' + escapeHtml(m.content) + '</div>' +
                     '</div>';
             }
+
 
             // Returns false when the message is already on the page: a message that arrives both by
             // push and in the send response, or twice by push, is only ever added once.
@@ -170,10 +219,12 @@ else
                     emptyState = null;
                 }
 
-                list.insertAdjacentHTML("beforeend", messageHtml(m));
+                const last = list.lastElementChild;
+                const first = !last || last.getAttribute("data-sender") !== String(m.senderId || "");
+
+                list.insertAdjacentHTML("beforeend", messageHtml(m, first));
                 return true;
             }
-
             // ---- scrolling ---------------------------------------------------
             // The composer sticks to the bottom of the thread, so "at the newest message" means the
             // end of the list sits just above the composer, not that the page is scrolled to its end.
