@@ -118,34 +118,7 @@
     }
 </div>
 <div class="row g-4">
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header fw-semibold">Shared spaces</div>
-            <div class="card-body">
-                @if (!Model.SharedSpaces.Any())
-                {
-                    <p class="text-muted mb-0">No shared spaces.</p>
-                }
-                else
-                {
-                    <ul class="list-unstyled mb-0">
-                        @foreach (var s in Model.SharedSpaces)
-                        {
-                            <li class="mb-2">
-                                <span class="fw-semibold">@s.Name</span>
-                                <span class="text-muted small">@s.SpaceType</span>
-                                @if (!string.IsNullOrWhiteSpace(s.Description))
-                                {
-                                    <div class="small">@s.Description</div>
-                                }
-                            </li>
-                        }
-                    </ul>
-                }
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
+    <div class="col-12">
         <div class="card h-100">
             <div class="card-header fw-semibold">Property amenities</div>
             <div class="card-body">

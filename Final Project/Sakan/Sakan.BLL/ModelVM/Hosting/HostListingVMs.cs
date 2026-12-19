@@ -70,10 +70,23 @@ namespace Sakan.BLL.ModelVM.Hosting
         public int? MaxUnits { get; set; }
     }
 
+    // One row of the rental-options form: a rental type the host offers (or not) with its price and stay limits.
+    public class PriceInputVM
+    {
+        public string Period { get; set; } = string.Empty;
+        public bool Offered { get; set; }
+        public decimal? Price { get; set; }
+        public int? MinUnits { get; set; }
+        public int? MaxUnits { get; set; }
+    }
+
     public class HostListingPricesVM : HostListingPageVM
     {
         public List<PriceRowVM> Items { get; set; } = new();
         public List<string> Periods { get; set; } = new();
+
+        // What the host just typed, shown again when saving failed so nothing is lost.
+        public List<PriceInputVM>? Draft { get; set; }
     }
 
     public class ImageRowVM

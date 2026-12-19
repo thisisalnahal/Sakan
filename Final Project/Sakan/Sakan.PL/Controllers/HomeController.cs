@@ -17,15 +17,39 @@ namespace Sakan.PL.Controllers
 
         public async Task<IActionResult> Index()
         {
-            // Three featured places sit over the hero, and eight more fill the grid below it.
-            var (ok, message, listings) = await _explore.GetFeatured(11);
+            // Guest favourites (most reviewed) sit over the hero. The grid below it holds the newest
+            // places, one full row of four or two, never repeating a featured one.
+            var (ok, message, featured) = await _explore.GetFeatured(3);
             if (!ok)
                 TempData["Error"] = message;
 
-            var all = listings ?? new List<ListingCardVM>();
-            ViewData["FeaturedListings"] = all.Take(3).ToList();
-            ViewData["MoreListings"] = all.Skip(3).Take(8).ToList();
+            var featuredList = featured ?? new List<ListingCardVM>();
+            var (latestOk, _, latest) = await _explore.GetLatest(8, featuredList.Select(f => f.Id));
+
+            var latestList = latest ?? new List<ListingCardVM>();
+            // Only whole rows of four look tidy, so a trailing partial row is dropped.
+            if (latestList.Count > 4 && latestList.Count % 4 != 0)
+                latestList = latestList.Take(latestList.Count - latestList.Count % 4).ToList();
+
+            ViewData["FeaturedListings"] = featuredList;
+            ViewData["MoreListings"] = latestList;
+            ViewData["HomeAreas"] = DescribeAreas(_explore.GetAvailableGovernorates());
             return View();
+        }
+
+        // "Cairo, Giza and Alexandria" built from the governorates that really have places.
+        private static string DescribeAreas(List<string> governorates)
+        {
+            var names = governorates
+                .Where(g => !string.IsNullOrWhiteSpace(g))
+                .Select(g => g.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (names.Count == 0) return string.Empty;
+            if (names.Count == 1) return names[0];
+            if (names.Count > 4) return string.Join(", ", names.Take(3)) + " and more";
+            return string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
         }
 
         public IActionResult Privacy()

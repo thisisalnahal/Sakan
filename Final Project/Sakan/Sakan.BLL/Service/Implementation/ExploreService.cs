@@ -132,6 +132,38 @@ namespace Sakan.BLL.Service.Implementation
             }
         }
 
+        public async Task<(bool Success, string Message, List<ListingCardVM>? Data)> GetLatest(int count, IEnumerable<int> excludeListingIds)
+        {
+            try
+            {
+                if (count < 1) count = 8;
+                var exclude = (excludeListingIds ?? Enumerable.Empty<int>()).ToHashSet();
+                var rows = _repo.SearchTop(new ExploreFilter(), count + exclude.Count)
+                    .Where(r => !exclude.Contains(r.ListingId))
+                    .Take(count)
+                    .ToList();
+                return (true, string.Empty, await ToCards(rows));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Loading latest listings failed.");
+                return (false, UserMessages.GenericError, null);
+            }
+        }
+
+        public List<string> GetAvailableGovernorates()
+        {
+            try
+            {
+                return _properties.GetExploreGovernorates();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Loading governorates failed.");
+                return new List<string>();
+            }
+        }
+
         private static string PriceUnitFor(PricingPeriod? period) => period switch
         {
             PricingPeriod.Daily => "/ night",
