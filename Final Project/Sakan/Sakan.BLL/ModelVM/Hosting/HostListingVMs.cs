@@ -21,6 +21,7 @@ namespace Sakan.BLL.ModelVM.Hosting
     {
         public int ListingId { get; set; } 
         public int RentalUnitId { get; set; }
+        public int PropertyId { get; set; }
         public string? UnitName { get; set; }
         public string? PropertyTitle { get; set; }
         public string? Status { get; set; }
@@ -49,12 +50,6 @@ namespace Sakan.BLL.ModelVM.Hosting
         [Range(typeof(decimal), "0", "10000000")]
         public decimal SecurityDepositAmount { get; set; }
 
-        [Range(1, 3650)]
-        public int? MinStayDays { get; set; }
-
-        [Range(1, 3650)]
-        public int? MaxStayDays { get; set; }
-
         [Required, RegularExpression(@"^([01]\d|2[0-3]):[0-5]\d$", ErrorMessage = "Use the format HH:mm.")]
         public string CheckInTime { get; set; } = "14:00";
 
@@ -71,6 +66,8 @@ namespace Sakan.BLL.ModelVM.Hosting
         public int Id { get; set; }
         public string Period { get; set; } = string.Empty;
         public decimal Amount { get; set; }
+        public int? MinUnits { get; set; }
+        public int? MaxUnits { get; set; }
     }
 
     public class HostListingPricesVM : HostListingPageVM

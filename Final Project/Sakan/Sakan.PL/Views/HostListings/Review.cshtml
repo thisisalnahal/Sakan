@@ -42,6 +42,17 @@
                 }
             </div>
         </div>
+
+        <div class="card mt-4">
+            <div class="card-header fw-semibold">What is next</div>
+            <div class="card-body d-flex flex-wrap gap-2">
+                @if (Model.CanUnpublish)
+                {
+                    <a class="btn btn-primary" asp-controller="Explore" asp-action="Details" asp-route-id="@Model.ListingId">View live listing</a>
+                }
+                <a class="btn btn-outline-primary" asp-controller="HostProperties" asp-action="Details" asp-route-id="@Model.PropertyId">Back to the property (next room or unit)</a>
+            </div>
+        </div>
     </div>
 
     <div class="col-lg-4">

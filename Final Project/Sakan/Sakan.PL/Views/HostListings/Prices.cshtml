@@ -1,8 +1,10 @@
-﻿@using Sakan.BLL.Helper
+@using System.Globalization
+@using Sakan.BLL.Helper
 @using Sakan.BLL.ModelVM.Hosting
+@using Sakan.DAL.Enums.ListingPrice
 @model HostListingPricesVM
 @{
-    ViewData["Title"] = "Listing prices";
+    ViewData["Title"] = "Rental options";
 }
 
 <partial name="_PageHeader" model="@("Listing")" />
@@ -10,63 +12,86 @@
 
 <div class="row g-4">
     <div class="col-lg-8">
-        <div class="card mb-4">
-            <div class="card-header fw-semibold">Prices</div>
-            @if (!Model.Items.Any())
+        <p class="text-muted">
+            Choose how guests can rent this unit. For each rental type you offer, set the price and how long a guest can
+            stay, counted in that type's own unit (nights, weeks, months...). Guests pick a start date and a duration,
+            and pay the price of the type they chose multiplied by the duration.
+        </p>
+
+        @foreach (var period in Model.Periods)
+        {
+            var type = Enum.Parse<PricingPeriod>(period);
+            var existing = Model.Items.FirstOrDefault(i => i.Period == period);
+            var ceiling = RentalPlan.AbsoluteMaxUnits(type);
+            var singular = RentalPlan.UnitLabel(type, 1);
+            var plural = RentalPlan.UnitLabel(type, 2);
+
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">@period</span>
+                    @if (existing != null)
+                    {
+                        <span class="badge text-bg-success">Offered</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-light border">Not offered</span>
+                    }
+                </div>
+                <div class="card-body">
+                    <form asp-action="SavePrice" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="listingId" value="@Model.ListingId" />
+                        <input type="hidden" name="period" value="@period" />
+
+                        <div class="row g-3">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label" for="price-@period">Price per @singular (EGP)</label>
+                                <input id="price-@period" name="price" type="number" step="any" min="0.01" class="form-control"
+                                       value="@(existing != null ? existing.Amount.ToString("0.##", CultureInfo.InvariantCulture) : "")" required />
+                            </div>
+
+                            <div class="col-6 col-md-4">
+                                <label class="form-label" for="min-@period">Minimum (@plural)</label>
+                                <input id="min-@period" name="minUnits" type="number" min="1" max="@ceiling" class="form-control"
+                                       value="@(existing?.MinUnits ?? 1)" required />
+                            </div>
+
+                            <div class="col-6 col-md-4">
+                                <label class="form-label" for="max-@period">Maximum (@plural)</label>
+                                <input id="max-@period" name="maxUnits" type="number" min="1" max="@ceiling" class="form-control"
+                                       value="@existing?.MaxUnits" placeholder="Up to @ceiling" />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-sm mt-3">
+                            @(existing == null ? "Offer " + period.ToLowerInvariant() + " rentals" : "Save changes")
+                        </button>
+                    </form>
+
+                    @if (existing != null)
+                    {
+                        <form asp-action="DeletePrice" method="post" class="mt-2" data-sk-confirm="Stop offering @period rentals?">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="listingId" value="@Model.ListingId" />
+                            <input type="hidden" name="priceId" value="@existing.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Stop offering @period.ToLowerInvariant() rentals</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="mt-4">
+            @if (Model.Items.Any())
             {
-                <div class="card-body"><partial name="_EmptyState" model="@("No prices yet. Add at least one.")" /></div>
+                <a class="btn btn-primary" asp-action="Images" asp-route-listingId="@Model.ListingId">Next: Photos</a>
             }
             else
             {
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0">
-                        <thead><tr><th>Period</th><th>Price</th><th></th></tr></thead>
-                        <tbody>
-                            @foreach (var p in Model.Items)
-                            {
-                                <tr>
-                                    <td>@p.Period</td>
-                                    <td>@MoneyFormat.Egp(p.Amount)</td>
-                                    <td class="text-end">
-                                        <form asp-action="DeletePrice" method="post" data-sk-confirm="Delete this price?">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="listingId" value="@Model.ListingId" />
-                                            <input type="hidden" name="priceId" value="@p.Id" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                <button type="button" class="btn btn-primary" disabled>Next: Photos</button>
+                <span class="text-muted small ms-2">Offer at least one rental type to continue.</span>
             }
-        </div>
-
-        <div class="card">
-            <div class="card-header fw-semibold">Add or change a price</div>
-            <div class="card-body">
-                <form asp-action="SavePrice" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="listingId" value="@Model.ListingId" />
-                    <div class="row g-3">
-                        <div class="col-12 col-md-6">
-                            <label class="form-label" for="period">Period</label>
-                            <select id="period" name="period" class="form-select" asp-items="@(new SelectList(Model.Periods))"></select>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <label class="form-label" for="price">Price (EGP)</label>
-                            <input id="price" name="price" type="number" step="any" min="0.01" class="form-control" required />
-                        </div>
-                    </div>
-                    <div class="form-text mt-2">
-                        The longest enabled period is used first. Example: with monthly and daily prices, 40 days
-                        are charged as one month plus 10 days. With a monthly price only, 40 days are rejected.
-                        Saving a period that already exists changes its price.
-                    </div>
-                    <button type="submit" class="btn btn-primary mt-3">Save price</button>
-                </form>
-            </div>
         </div>
     </div>
 

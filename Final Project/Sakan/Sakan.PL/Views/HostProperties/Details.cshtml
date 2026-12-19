@@ -71,8 +71,28 @@ else
                         {
                             <p class="small text-muted">@string.Join(", ", unit.Amenities)</p>
                         }
+                        @{
+                            var nextLabel = unit.NextStep switch
+                            {
+                                "Listing" => "Create listing",
+                                "Pricing" => "Continue: add prices",
+                                "Photos" => "Continue: add photos",
+                                "Review" => "Review and publish",
+                                _ => "Manage listing"
+                            };
+                            var nextAction = unit.NextStep switch { "Pricing" => "Prices", "Photos" => "Images", "Review" => "Review", _ => "Edit" };
+                        }
+                        <div class="small text-muted mb-1">Listing setup: @unit.StepsDone of @unit.StepsTotal steps</div>
+                        <progress class="w-100 mb-3" max="@unit.StepsTotal" value="@unit.StepsDone"></progress>
                         <div class="d-flex flex-wrap gap-2">
-                            <a class="btn btn-sm btn-outline-primary" asp-controller="HostListings" asp-action="Edit" asp-route-unitId="@unit.Id">Manage listing</a>
+                            @if (unit.NextStep == "Listing" || unit.NextStep == "Live")
+                            {
+                                <a class="btn btn-sm @(unit.NextStep == "Live" ? "btn-outline-primary" : "btn-primary")" asp-controller="HostListings" asp-action="Edit" asp-route-unitId="@unit.Id">@nextLabel</a>
+                            }
+                            else
+                            {
+                                <a class="btn btn-sm btn-primary" asp-controller="HostListings" asp-action="@nextAction" asp-route-listingId="@unit.ListingId">@nextLabel</a>
+                            }
                             <a class="btn btn-sm btn-outline-secondary" asp-controller="HostUnits" asp-action="Edit" asp-route-id="@unit.Id">Edit unit</a>
                             <form asp-controller="HostUnits" asp-action="SetActive" method="post" data-sk-confirm="@(unit.IsActive ? "Deactivate this unit?" : "Activate this unit?")">
                                 @Html.AntiForgeryToken()

@@ -62,9 +62,9 @@ namespace Sakan.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult SavePrice(int listingId, string period, decimal price)
+        public IActionResult SavePrice(int listingId, string period, decimal price, int? minUnits, int? maxUnits)
         {
-            var result = _listings.SavePrice(listingId, period, price, CurrentUserId);
+            var result = _listings.SavePrice(listingId, period, price, minUnits, maxUnits, CurrentUserId);
             TempData[result.Success ? "Success" : "Error"] = result.Message;
             return RedirectToAction(nameof(Prices), new { listingId });
         }

@@ -3,11 +3,19 @@
     ViewData["Title"] = "Add unit";
 }
 <partial name="_PageHeader" model="@("Add unit")" />
+<partial name="_HostSteps" model="@("Unit")" />
 <form asp-action="Create" method="post">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="PropertyId" />
     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
     <partial name="_UnitForm" model="Model" />
-    <div class="d-flex gap-2 mt-4"><button type="submit" class="btn btn-primary">Save unit</button><a asp-controller="HostProperties" asp-action="Details" asp-route-id="@Model.PropertyId" class="btn btn-outline-secondary">Cancel</a></div>
+    <div class="d-flex flex-wrap gap-2 mt-4">
+        <button type="submit" name="next" value="listing" class="btn btn-primary">Save and continue to listing</button>
+        @if (!Model.InheritsPropertyAmenities)
+        {
+            <button type="submit" name="next" value="another" class="btn btn-outline-primary">Save and add another room</button>
+        }
+        <a asp-controller="HostProperties" asp-action="Details" asp-route-id="@Model.PropertyId" class="btn btn-outline-secondary">Cancel</a>
+    </div>
 </form>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

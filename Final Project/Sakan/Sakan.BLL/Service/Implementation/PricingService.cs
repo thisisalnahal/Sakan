@@ -83,11 +83,14 @@ namespace Sakan.BLL.Service.Implementation
             if (price == null)
                 return Result(false, $"This listing does not offer {period} rentals.", null);
 
-            if (listing.MinStayDays.HasValue && nights < listing.MinStayDays.Value)
-                return Result(false, $"Minimum stay is {listing.MinStayDays} nights.", null);
+            var minUnits = Math.Max(1, price.MinUnits ?? 1);
+            var maxUnits = Math.Min(RentalPlan.AbsoluteMaxUnits(period), price.MaxUnits ?? int.MaxValue);
 
-            if (listing.MaxStayDays.HasValue && nights > listing.MaxStayDays.Value)
-                return Result(false, $"Maximum stay is {listing.MaxStayDays} nights.", null);
+            if (units < minUnits)
+                return Result(false, $"The minimum for {period} rentals is {minUnits} {RentalPlan.UnitLabel(period, minUnits)}.", null);
+
+            if (units > maxUnits)
+                return Result(false, $"The maximum for {period} rentals is {maxUnits} {RentalPlan.UnitLabel(period, maxUnits)}.", null);
 
             var rental = Math.Round(price.Price * units, 2);
             var rate = _options.Value.CommissionRate;

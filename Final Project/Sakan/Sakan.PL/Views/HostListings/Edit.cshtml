@@ -47,25 +47,13 @@
                             <span asp-validation-for="SecurityDepositAmount" class="text-danger"></span>
                         </div>
 
-                        <div class="col-6 col-md-3">
-                            <label asp-for="MinStayDays" class="form-label">Minimum stay (nights)</label>
-                            <input asp-for="MinStayDays" type="number" min="1" class="form-control" />
-                            <span asp-validation-for="MinStayDays" class="text-danger"></span>
-                        </div>
-
-                        <div class="col-6 col-md-3">
-                            <label asp-for="MaxStayDays" class="form-label">Maximum stay (nights)</label>
-                            <input asp-for="MaxStayDays" type="number" min="1" class="form-control" />
-                            <span asp-validation-for="MaxStayDays" class="text-danger"></span>
-                        </div>
-
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md-6">
                             <label asp-for="CheckInTime" class="form-label">Check-in time</label>
                             <input asp-for="CheckInTime" type="time" class="form-control" />
                             <span asp-validation-for="CheckInTime" class="text-danger"></span>
                         </div>
 
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md-6">
                             <label asp-for="CheckOutTime" class="form-label">Check-out time</label>
                             <input asp-for="CheckOutTime" type="time" class="form-control" />
                             <span asp-validation-for="CheckOutTime" class="text-danger"></span>
@@ -81,6 +69,10 @@
 
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary">@(Model.ListingId == 0 ? "Save and continue" : "Save changes")</button>
+                @if (Model.ListingId > 0)
+                {
+                    <a class="btn btn-outline-primary" asp-action="Prices" asp-route-listingId="@Model.ListingId">Next: Pricing</a>
+                }
                 <a class="btn btn-outline-secondary" asp-controller="HostProperties" asp-action="Index">Back to properties</a>
             </div>
         </form>

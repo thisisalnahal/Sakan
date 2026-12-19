@@ -6,6 +6,20 @@ namespace Sakan.BLL.Helper
     {
         public const int MaxUnits = 366;
 
+        // Platform-wide ceiling per rental type. A host's own maximum can only be lower than this.
+        public static int AbsoluteMaxUnits(PricingPeriod type)
+        {
+            return type switch
+            {
+                PricingPeriod.Daily => 365,
+                PricingPeriod.Weekly => 104,
+                PricingPeriod.Monthly => 60,
+                PricingPeriod.Quarterly => 20,
+                PricingPeriod.Yearly => 5,
+                _ => 1
+            };
+        }
+
         public static DateTime ComputeCheckOut(PricingPeriod type, DateTime start, int units)
         {
             units = Math.Clamp(units, 1, MaxUnits);
