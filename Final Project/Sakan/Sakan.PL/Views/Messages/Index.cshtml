@@ -7,29 +7,30 @@
 
 @if (!Model.Any())
 {
-    <partial name="_EmptyState" model='"No conversations yet."' />
+    <div id="skInboxEmpty">
+        <partial name="_EmptyState" model='"No conversations yet."' />
+    </div>
 }
 else
 {
-    <div class="sk-conv">
+    @* data-booking-id and the data-sk hooks are what the live script rewrites: the row keeps its
+       markup, only the preview, the time and the unread count change. *@
+    <div class="sk-conv" id="skInbox">
         @foreach (var item in Model)
         {
-            <a class="sk-conv__item" asp-controller="Messages" asp-action="Thread" asp-route-id="@item.BookingId">
+            <a class="sk-conv__item" data-booking-id="@item.BookingId" asp-controller="Messages" asp-action="Thread" asp-route-id="@item.BookingId">
                 <span class="sk-conv__avatar"><i class="bi bi-person"></i></span>
                 <div class="sk-conv__body">
                     <div class="sk-conv__top">
                         <span class="sk-conv__name">@item.OtherPartyName</span>
-                        <span class="sk-conv__time">@EgyptTime.Format(item.LastMessageAt)</span>
+                        <span class="sk-conv__time" data-sk="time">@item.LastMessageAtDisplay</span>
                     </div>
                     <div class="sk-conv__sub">Booking #@item.BookingId &middot; @item.ListingTitle</div>
-                    <div class="sk-conv__last">@item.LastMessage</div>
+                    <div class="sk-conv__last" data-sk="last">@item.LastMessage</div>
                 </div>
                 <div class="sk-conv__side">
                     <span class="badge @(item.IsOpen ? "bg-success" : "bg-secondary")">@(item.IsOpen ? "Open" : "Closed")</span>
-                    @if (item.UnreadCount > 0)
-                    {
-                        <span class="sk-conv__unread">@item.UnreadCount</span>
-                    }
+                    <span class="sk-conv__unread" data-sk="unread" aria-label="@item.UnreadCount unread messages" @(item.UnreadCount > 0 ? "" : "hidden")>@item.UnreadCount</span>
                 </div>
             </a>
         }

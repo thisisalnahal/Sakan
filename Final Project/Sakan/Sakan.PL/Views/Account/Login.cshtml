@@ -3,71 +3,63 @@
 
 @{
     ViewData["Title"] = "Log in";
+    ViewData["AuthPhoto"] = "bedroom";
     Layout = "_AuthLayout";
 }
 
-<div class="sk-auth__form">
-    <div class="sk-auth__inner">
-<a class="sk-auth__brand sk-auth__brand--ink" asp-controller="Home" asp-action="Index">Sakan</a>
+<h1 class="sk-authtitle" id="auth-title">Welcome back</h1>
+<p class="sk-authlede">Your saved rooms and messages are right where you left them.</p>
 
-        <span class="sk-auth__kicker">Welcome back</span>
-        <h1 class="sk-auth__title">Log in to Sakan</h1>
-        <p class="sk-auth__sub">Your trips, saved places and messages are waiting.</p>
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
 
-        @if (TempData["Success"] != null)
-        {
-            <div class="alert alert-success">@TempData["Success"]</div>
-        }
+<form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="sk-authform">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-        <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-            <div class="mb-3">
-                <label asp-for="Email" class="form-label"></label>
-                <div class="sk-field">
-                    <i class="bi bi-envelope sk-field__icon"></i>
-                    <input asp-for="Email" class="form-control" autocomplete="email" />
-                </div>
-                <span asp-validation-for="Email" class="text-danger small"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Password" class="form-label"></label>
-                <div class="sk-field">
-                    <i class="bi bi-lock sk-field__icon"></i>
-                    <input type="password" asp-for="Password" class="form-control pe-5" autocomplete="current-password" />
-                    <button type="button" class="toggle-password" tabindex="-1" aria-label="Show password">
-                        <i class="bi bi-eye"></i>
-                    </button>
-                </div>
-                <span asp-validation-for="Password" class="text-danger small"></span>
-            </div>
-
-            <div class="sk-auth__row">
-                <div class="form-check">
-                    <input asp-for="RememberMe" class="form-check-input" />
-                    <label asp-for="RememberMe" class="form-check-label"></label>
-                </div>
-                <a asp-action="ForgotPassword" class="small">Forgot your password?</a>
-            </div>
-
-            <button type="submit" class="btn btn-primary w-100">Log in <i class="bi bi-arrow-right"></i></button>
-        </form>
-
-        <div class="sk-auth__divider">New to Sakan?</div>
-
-        <a asp-action="Register" class="btn btn-outline-secondary w-100"><i class="bi bi-person-plus"></i> Create an account</a>
-
-        <div class="sk-auth__note mt-4">
-            <i class="bi bi-shield-check"></i>
-            <span>Sakan never asks for your password outside this page. Bookings are protected from the first payment to the last night.</span>
+    <div class="sk-authfield">
+        <label asp-for="Email" class="form-label"></label>
+        <div class="sk-authfield__wrap">
+            <input asp-for="Email" class="form-control" autocomplete="email" />
         </div>
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
 
-        <div class="sk-auth__foot">
-            <span>&copy; 2026 Sakan &middot; Cairo, Egypt</span>
-            <span>Privacy &middot; Terms &middot; Help</span>
+    <div class="sk-authfield">
+        <div class="sk-authlabelrow">
+            <label asp-for="Password" class="form-label"></label>
+            <a asp-action="ForgotPassword" class="sk-authlink sk-authlink--small">Forgot your password?</a>
+        </div>
+        <div class="sk-authfield__wrap">
+            <input type="password" asp-for="Password" class="form-control" autocomplete="current-password" />
+            <button type="button" class="toggle-password" tabindex="-1" aria-label="Show password">
+                <i class="bi bi-eye"></i>
+            </button>
+        </div>
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+
+    <div class="sk-authrow">
+        <div class="form-check">
+            <input asp-for="RememberMe" class="form-check-input" />
+            <label asp-for="RememberMe" class="form-check-label"></label>
         </div>
     </div>
+
+    <button type="submit" class="sk-authbtn">Log in</button>
+
+    <p class="sk-authswitch">New to Sakan? <a asp-action="Register" class="sk-authlink">Create an account</a></p>
+</form>
+
+<p class="sk-authquiet">
+    <i class="bi bi-lock" aria-hidden="true"></i>
+    <span>Sakan never asks for your password outside this page.</span>
+</p>
+
+<div class="sk-authfoot">
+    <span>&copy; 2026 Sakan &middot; Cairo, Egypt</span>
+    <span>Privacy &middot; Terms &middot; Help</span>
 </div>
 
 

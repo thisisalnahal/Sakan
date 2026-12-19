@@ -1,8 +1,28 @@
 @*
-    Auth layout for the Direction A login / register screens.
-    New file: it exists only to give those two pages a full-bleed split panel.
-    It loads exactly the same assets as _Layout.cshtml, in the same order.
+    Auth layout for the Login and Register screens (design "Option B").
+
+    One canvas: a full-bleed photo with a scrim, the brand top-left, the form
+    card centred on top and the trust pill underneath. It loads exactly the same
+    assets as _Layout.cshtml, in the same order, plus ~/css/auth.css.
+
+    The photo is chosen per page by the view, through ViewData:
+        ViewData["AuthPhoto"]     = "living-room" (Register) | "bedroom" (Login)
+        ViewData["AuthCardClass"] = "sk-authcard--wide" for the two-column form
+    Anything other than those two keys falls back to the bedroom photo.
+
+    Only the Login and Register views use this layout; every other page keeps
+    _Layout.cshtml.
 *@
+@{
+    var photoKey = ViewData["AuthPhoto"] as string;
+    if (photoKey != "living-room" && photoKey != "bedroom")
+    {
+        photoKey = "bedroom";
+    }
+
+    var photoUrl = Url.Content($"~/img/auth/{photoKey}.jpg");
+    var cardClass = ViewData["AuthCardClass"] as string;
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,25 +36,25 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body class="sk-body">
-    <main class="sk-auth" role="main">
-        @RenderBody()
+<body class="sk-body sk-authpage sk-authpage--@photoKey" style="--sk-auth-photo:url('@photoUrl')">
+    <div class="sk-authpage__scrim" aria-hidden="true"></div>
 
-        <aside class="sk-auth__panel">
-            <div class="sk-auth__panel-inner">
-                <h2 class="sk-auth__headline">A room that feels like yours, from the very first night.</h2>
-                <div class="sk-auth__photo">
-                    <img src="~/img/photos/auth-bedroom.jpg" alt="A warm, furnished bedroom with a made bed and daylight" />
-                </div>
-                <div class="sk-auth__proof">
-                    <div><i class="bi bi-patch-check"></i><span><strong>Verified stays.</strong> Hosts and listings are checked before they go live.</span></div>
-                    <div><i class="bi bi-wallet2"></i><span><strong>Clear money.</strong> Rent, deposit and commission are shown before you confirm.</span></div>
-                    <div><i class="bi bi-chat-dots"></i><span><strong>One place for everything.</strong> Booking, messages, payments and reports.</span></div>
-                </div>
-            </div>
-        </aside>
+    <header class="sk-authpage__bar">
+        <a class="sk-auth__brand" asp-controller="Home" asp-action="Index">Sakan</a>
+    </header>
+
+    <main class="sk-authpage__stage" role="main">
+        <section class="sk-authcard @cardClass" aria-labelledby="auth-title">
+            @RenderBody()
+        </section>
+
+        <p class="sk-authtrust">
+            <i class="bi bi-shield-check" aria-hidden="true"></i>
+            <span>Verified hosts, clear prices, no booking fees.</span>
+        </p>
     </main>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

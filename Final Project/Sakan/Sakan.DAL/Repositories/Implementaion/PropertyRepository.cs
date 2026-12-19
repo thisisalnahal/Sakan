@@ -73,6 +73,22 @@ namespace Sakan.DAL.Repositories.Implementaion
                 .ToList();
         }
 
+        // The governorate filter on Explore only offers places a guest can actually reach:
+        // an active property an admin has approved. GetGovernorates above stays unfiltered
+        // because the admin and host property lists also need governorates that only have
+        // pending or inactive properties.
+        public List<string> GetExploreGovernorates()
+        {
+            return _db.Set<PropertyAddress>()
+                .Where(a => a.Governorate != null
+                            && a.Property.IsActive
+                            && a.Property.ApprovalStatus == PropertyApprovalStatus.Approved)
+                .Select(a => a.Governorate!)
+                .Distinct()
+                .OrderBy(g => g)
+                .ToList();
+        }
+
         public int Count(bool? isActive = null)
         {
             return isActive.HasValue

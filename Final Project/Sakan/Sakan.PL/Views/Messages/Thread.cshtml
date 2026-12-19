@@ -1,6 +1,8 @@
 @model MessageThreadVM
+@using System.Security.Claims
 @{
     ViewData["Title"] = Model.OtherPartyName;
+    var me = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3 sk-thread-head">
@@ -22,7 +24,8 @@
     </div>
 </div>
 
-<div class="sk-thread">
+@* The SignalR client itself comes from the layout: one include per page. *@
+<div class="sk-thread" id="skThread" data-booking-id="@Model.BookingId" data-me="@me">
 @if (!string.IsNullOrWhiteSpace(Model.ExactAddress))
 {
     <div class="alert alert-info sk-thread-address">Exact address: @Model.ExactAddress</div>
@@ -31,25 +34,38 @@
 <div id="messageList" class="mb-3">
     @if (!Model.Messages.Any())
     {
-        <partial name="_EmptyState" model='"No messages yet. Say hello."' />
+        <div id="threadEmpty">
+            <partial name="_EmptyState" model='"No messages yet. Say hello."' />
+        </div>
     }
     else
     {
         @foreach (var m in Model.Messages)
         {
-            <div class="mb-2 @(m.IsMine ? "text-end" : "")">
-                <div class="small text-muted">@m.SenderName · @EgyptTime.Format(m.SentAt)</div>
+            <div class="mb-2 @(m.IsMine ? "text-end" : "")" data-message-id="@m.Id">
+                <div class="small text-muted">@m.SenderName &middot; @m.SentAtDisplay</div>
                 <div class="d-inline-block p-2 rounded bg-light">@m.Content</div>
             </div>
         }
     }
 </div>
+
+@* Only counts messages that arrived while the reader was away from the newest one. *@
+<button type="button" id="newMessages" class="sk-thread-jump" aria-live="polite" hidden>
+    <span id="newMessagesCount">0</span>&nbsp;<span id="newMessagesLabel">new messages</span>
+    <i class="bi bi-arrow-down" aria-hidden="true"></i>
+</button>
+
 @if (Model.IsOpen)
 {
-    <form asp-controller="Messages" asp-action="Send" asp-route-id="@Model.BookingId" method="post" class="d-flex gap-2 sk-composer">
+    <div id="composerError" class="alert alert-danger py-2 px-3 small mb-2 d-none" role="alert"></div>
+
+    <form id="composer" asp-controller="Messages" asp-action="Send" asp-route-id="@Model.BookingId" method="post"
+          class="d-flex gap-2 sk-composer" data-sk-no-loading>
         @Html.AntiForgeryToken()
-        <input name="content" class="form-control" placeholder="Write a message" autocomplete="off" />
-        <button type="submit" class="btn btn-primary">Send</button>
+        <input id="composerInput" name="content" class="form-control" placeholder="Write a message" autocomplete="off"
+               aria-label="Write a message" aria-describedby="composerError" />
+        <button id="composerSend" type="submit" class="btn btn-primary">Send</button>
     </form>
 }
 else
@@ -59,11 +75,65 @@ else
 
 </div>
 
+@section Styles {
+    <style>
+        .sk-thread-jump {
+            position: sticky;
+            bottom: 5.25rem;
+            z-index: 3;
+            display: flex;
+            width: max-content;
+            margin: 0 auto .6rem;
+            padding: .4rem .9rem;
+            border: 1px solid var(--sk-primary);
+            border-radius: 999px;
+            background: var(--sk-primary);
+            color: #fff;
+            font-size: .8rem;
+            font-weight: 600;
+            box-shadow: var(--sk-shadow-2)
+        }
+
+            .sk-thread-jump:hover {
+                filter: brightness(.96)
+            }
+
+            .sk-thread-jump[hidden] {
+                display: none
+            }
+    </style>
+}
+
 @section Scripts {
-    <script src="~/signalr/signalr.min.js"></script>
     <script>
         (function () {
-            const bookingId = @Model.BookingId;
+            const root = document.getElementById("skThread");
+            if (!root) return;
+
+            const bookingId = parseInt(root.getAttribute("data-booking-id"), 10) || 0;
+            const me = @Json.Serialize(me);
+
+            const list = document.getElementById("messageList");
+            if (!list) return;
+
+            const form = document.getElementById("composer");
+            const input = document.getElementById("composerInput");
+            const sendButton = document.getElementById("composerSend");
+            const errorBox = document.getElementById("composerError");
+            const jump = document.getElementById("newMessages");
+            const jumpCount = document.getElementById("newMessagesCount");
+            const jumpLabel = document.getElementById("newMessagesLabel");
+            const tokenInput = form ? form.querySelector('input[name="__RequestVerificationToken"]') : null;
+
+            let emptyState = document.getElementById("threadEmpty");
+            const known = {};      // message ids already on the page
+            let pending = 0;       // messages that arrived while the reader was away from the newest one
+            let sending = false;
+            let markingRead = false;
+
+            list.querySelectorAll("[data-message-id]").forEach(function (node) {
+                known[node.getAttribute("data-message-id")] = true;
+            });
 
             function escapeHtml(text) {
                 const div = document.createElement("div");
@@ -71,52 +141,270 @@ else
                 return div.innerHTML;
             }
 
-            function render(messages) {
-                const box = document.getElementById("messageList");
-                if (!box) return;
-
-                if (!messages || messages.length === 0) {
-                    box.innerHTML = '<div class="text-muted">No messages yet. Say hello.</div>';
-                    return;
-                }
-
-                box.innerHTML = messages.map(function (m) {
-                    const mine = m.isMine ? "text-end" : "";
-                    const when = new Date(m.sentAt).toLocaleString();
-                    return '<div class="mb-2 ' + mine + '">' +
-                        '<div class="small text-muted">' + escapeHtml(m.senderName) + ' · ' + escapeHtml(when) + '</div>' +
-                        '<div class="d-inline-block p-2 rounded bg-light">' + escapeHtml(m.content) + '</div>' +
-                        '</div>';
-                }).join("");
-
-                if (box.lastElementChild) {
-                    box.lastElementChild.scrollIntoView({ block: "nearest" });
-                }
+            // A message the server rendered for this reader carries isMine; a pushed message is the
+            // same for both sides and carries the sender's id instead.
+            function isMine(m) {
+                return m.isMine === true || (!!m.senderId && m.senderId === me);
             }
 
-            function onNewMessage(id) {
-                if (id !== bookingId) return;
-                fetch("/Messages/Items?id=" + bookingId)
-                    .then(function (response) { return response.json(); })
-                    .then(function (messages) { render(messages); })
+            // Same markup the server rendered, so an appended message looks like the rest.
+            function messageHtml(m) {
+                const mine = isMine(m) ? " text-end" : "";
+                const who = isMine(m) ? "You" : (m.senderName || "");
+                const when = m.sentAtDisplay || new Date(m.sentAt).toLocaleString();
+                return '<div class="mb-2' + mine + '" data-message-id="' + m.id + '">' +
+                    '<div class="small text-muted">' + escapeHtml(who) + ' &middot; ' + escapeHtml(when) + '</div>' +
+                    '<div class="d-inline-block p-2 rounded bg-light">' + escapeHtml(m.content) + '</div>' +
+                    '</div>';
+            }
+
+            // Returns false when the message is already on the page: a message that arrives both by
+            // push and in the send response, or twice by push, is only ever added once.
+            function append(m) {
+                const id = String(m.id);
+                if (known[id]) return false;
+                known[id] = true;
+
+                if (emptyState) {
+                    emptyState.remove();
+                    emptyState = null;
+                }
+
+                list.insertAdjacentHTML("beforeend", messageHtml(m));
+                return true;
+            }
+
+            // ---- scrolling ---------------------------------------------------
+            // The composer sticks to the bottom of the thread, so "at the newest message" means the
+            // end of the list sits just above the composer, not that the page is scrolled to its end.
+            function composerGap() {
+                const composer = document.querySelector(".sk-composer");
+                return composer ? composer.getBoundingClientRect().height + 16 : 16;
+            }
+
+            function atLatest() {
+                return list.getBoundingClientRect().bottom - window.innerHeight <= composerGap() + 8;
+            }
+
+            function scrollToLatest(smooth) {
+                const delta = list.getBoundingClientRect().bottom - window.innerHeight + composerGap() + 8;
+                if (delta <= 0) return;
+                window.scrollTo({ top: window.scrollY + delta, behavior: smooth ? "smooth" : "auto" });
+            }
+
+            function showJump() {
+                if (!jump) return;
+
+                // Unhide first, then write the text: the count is announced from a visible live region.
+                jump.hidden = false;
+                jumpCount.textContent = String(pending);
+                jumpLabel.textContent = pending === 1 ? "new message" : "new messages";
+            }
+
+            function clearJump() {
+                pending = 0;
+                if (!jump) return;
+                jump.hidden = true;
+                jumpCount.textContent = "0";
+            }
+
+            if (jump) {
+                jump.addEventListener("click", function () {
+                    clearJump();
+                    scrollToLatest(true);
+
+                    // The button is gone now; keep keyboard users in the composer.
+                    if (input) {
+                        try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+                    }
+                });
+            }
+
+            let scrollTicking = false;
+            window.addEventListener("scroll", function () {
+                if (scrollTicking) return;
+                scrollTicking = true;
+
+                requestAnimationFrame(function () {
+                    scrollTicking = false;
+                    if (pending > 0 && atLatest()) clearJump();
+                });
+            }, { passive: true });
+
+            // ---- errors ------------------------------------------------------
+            function setError(text) {
+                if (!errorBox) return;
+                errorBox.textContent = text;
+                errorBox.classList.remove("d-none");
+            }
+
+            function clearError() {
+                if (!errorBox) return;
+                errorBox.textContent = "";
+                errorBox.classList.add("d-none");
+            }
+
+            function setSending(busy) {
+                sending = busy;
+                if (!sendButton) return;
+                sendButton.disabled = busy;
+                sendButton.classList.toggle("is-loading", busy);
+            }
+
+            // ---- read state --------------------------------------------------
+            // Only for a thread that is open and being looked at: a message that arrives while the
+            // reader is away stays unread, which is what the badge and the bell should say.
+            function markRead() {
+                if (!form || !tokenInput || markingRead) return;
+                if (document.visibilityState && document.visibilityState !== "visible") return;
+
+                markingRead = true;
+                const body = new FormData();
+                body.set("__RequestVerificationToken", tokenInput.value);
+
+                fetch("/Messages/MarkRead/" + bookingId, {
+                    method: "POST",
+                    headers: { "X-Requested-With": "XMLHttpRequest" },
+                    body: body,
+                    credentials: "same-origin"
+                })
+                    .catch(function () { })
+                    .then(function () { markingRead = false; });
+            }
+
+            // ---- sending -----------------------------------------------------
+            if (form) {
+                form.addEventListener("submit", function (e) {
+                    e.preventDefault();
+                    if (sending) return;                       // a second submit while the first is in flight
+
+                    const text = input ? input.value.trim() : "";
+                    if (!text) {
+                        setError("Write a message first.");
+                        if (input) input.focus();
+                        return;
+                    }
+
+                    clearError();
+                    setSending(true);
+
+                    const body = new FormData(form);
+                    body.set("content", text);
+
+                    fetch(form.action, {
+                        method: "POST",
+                        headers: { "X-Requested-With": "XMLHttpRequest" },
+                        body: body,
+                        credentials: "same-origin"
+                    })
+                        .then(function (response) {
+                            // A 400 is an expired antiforgery token, and a redirect means the sign-in
+                            // cookie is gone: both are a session that ended, not a bad message.
+                            if (response.redirected || response.status === 400 || response.status === 401) {
+                                throw { session: true };
+                            }
+
+                            if (!response.ok) {
+                                return response.json().then(function (data) {
+                                    throw { userMessage: (data && data.error) || "" };
+                                }, function () {
+                                    throw { userMessage: "" };
+                                });
+                            }
+
+                            return response.json();
+                        })
+                        .then(function (data) {
+                            if (!data || !data.ok || !data.message) {
+                                throw { userMessage: "" };
+                            }
+
+                            append(data.message);
+
+                            // Only clear the box if it still holds what was sent: text typed while
+                            // the request was in flight must not be thrown away.
+                            if (input && input.value.trim() === text) input.value = "";
+                            if (input) input.focus();
+
+                            clearJump();
+                            scrollToLatest(false);
+                        })
+                        .catch(function (error) {
+                            if (error && error.session) {
+                                setError("Your session expired, so the message was not sent. Your text is still here: sign in again in another tab, then press Send.");
+                            } else {
+                                setError((error && error.userMessage) || "Your message was not sent. Your text is still here, press Send to try again.");
+                            }
+                        })
+                        .then(function () {
+                            setSending(false);
+                        });
+                });
+            }
+
+            // ---- live updates ------------------------------------------------
+            // The full thread, used after a reconnect: it returns everything that arrived while the
+            // connection was down, and append() drops whatever the page already has.
+            function refresh() {
+                return fetch("/Messages/Items?id=" + bookingId, { headers: { "X-Requested-With": "XMLHttpRequest" } })
+                    .then(function (response) { return response.ok ? response.json() : null; })
+                    .then(function (messages) {
+                        if (!messages || !messages.length) return;
+
+                        const wasAtLatest = atLatest();
+                        let added = 0;
+
+                        messages.forEach(function (m) {
+                            if (append(m)) added++;
+                        });
+
+                        if (added === 0) return;
+
+                        if (wasAtLatest) {
+                            clearJump();
+                            scrollToLatest(false);
+                        } else {
+                            pending += added;
+                            showJump();
+                        }
+                    })
                     .catch(function () { });
             }
 
-            const connection = new signalR.HubConnectionBuilder()
-                .withUrl("/chatHub")
-                .withAutomaticReconnect()
-                .build();
+            function onMessage(m) {
+                if (!m || Number(m.bookingId) !== bookingId) return;
 
-            connection.on("NewMessage", onNewMessage);
+                const wasAtLatest = atLatest();
+                if (!append(m)) return;                        // already on the page
 
-            connection.start()
-                .then(function () { return connection.invoke("JoinBooking", bookingId); })
-                .catch(function () { });
+                if (wasAtLatest) {
+                    clearJump();
+                    scrollToLatest(false);
+                } else {
+                    pending += 1;
+                    showJump();
+                }
 
-            const list = document.getElementById("messageList");
-            if (list) {
-                list.scrollTop = list.scrollHeight;
+                // The reader is looking at the newest message, so the conversation is read.
+                if (wasAtLatest && !isMine(m)) markRead();
             }
+
+            document.addEventListener("sk:message", function (e) { onMessage(e.detail); });
+            document.addEventListener("sk:chat-reconnected", function () { refresh(); });
+            document.addEventListener("visibilitychange", function () {
+                if (document.visibilityState === "visible" && atLatest() && pending > 0) {
+                    clearJump();
+                    markRead();
+                }
+            });
+
+            // One shared connection per page, owned by chat-realtime.js: joining here also re-joins
+            // after a dropped connection, and the counters resync with it.
+            if (window.skChat) window.skChat.join(bookingId);
+
+            // Open at the newest message. A restored scroll position would fight that.
+            if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+            requestAnimationFrame(function () { scrollToLatest(false); });
         })();
     </script>
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Sakan.BLL.Helper;
 using Sakan.BLL.ModelVM.Accounts;
 using Sakan.BLL.Service.Abstraction;
@@ -17,6 +18,7 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IOtpService _otp;
         private readonly IEmailService _email;
         private readonly ILogger<AuthService> _logger;
+        private readonly IdentityOptions _identityOptions;
 
         public AuthService(
             UserManager<ApplicationUser> userManager,
@@ -24,7 +26,8 @@ namespace Sakan.BLL.Service.Implementation
             ITransactionManager transactions,
             IOtpService otp,
             IEmailService email,
-            ILogger<AuthService> logger)
+            ILogger<AuthService> logger,
+            IOptions<IdentityOptions> identityOptions)
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -32,6 +35,7 @@ namespace Sakan.BLL.Service.Implementation
             _otp = otp;
             _email = email;
             _logger = logger;
+            _identityOptions = identityOptions.Value;
         }
 
         public async Task<(bool Success, string Message)> Register(RegisterVM vm)
@@ -111,7 +115,18 @@ namespace Sakan.BLL.Service.Implementation
                 if (user == null)
                     return (false, "Invalid email or password.", false, false);
 
-                if (!await _userManager.CheckPasswordAsync(user, vm.Password))
+                // Check the password through the sign-in manager, not UserManager.CheckPasswordAsync:
+                // only this path records the failed attempt, so Identity's lockout can fire. It does
+                // not sign the user in; the cookie is issued below once the account passes the gates.
+                var check = await _signInManager.CheckPasswordSignInAsync(user, vm.Password, lockoutOnFailure: true);
+
+                if (check.IsLockedOut)
+                {
+                    _logger.LogWarning("Login refused for {Email}: the account is locked out after repeated failed attempts", vm.Email);
+                    return (false, LockedOutMessage(), false, false);
+                }
+
+                if (!check.Succeeded)
                     return (false, "Invalid email or password.", false, false);
 
                 if (!user.IsActive)
@@ -123,9 +138,7 @@ namespace Sakan.BLL.Service.Implementation
                     return (false, "Please verify your email first. " + sendMessage, false, true);
                 }
 
-                var result = await _signInManager.PasswordSignInAsync(user, vm.Password, vm.RememberMe, lockoutOnFailure: false);
-                if (!result.Succeeded)
-                    return (false, "Invalid email or password.", false, false);
+                await _signInManager.SignInAsync(user, isPersistent: vm.RememberMe);
 
                 var isAdmin = await _userManager.IsInRoleAsync(user, Roles.Admin);
                 return (true, "", isAdmin, false);
@@ -310,6 +323,13 @@ namespace Sakan.BLL.Service.Implementation
         }
 
         // ---------------------------------------------------------------- helpers
+
+        private string LockedOutMessage()
+        {
+            var minutes = (int)Math.Ceiling(_identityOptions.Lockout.DefaultLockoutTimeSpan.TotalMinutes);
+            return $"Too many failed login attempts, so this account is locked for {minutes} minutes. "
+                + "Try again later, or use \"Forgot your password?\" to reset your password.";
+        }
 
         private async Task<(bool Success, string Message)> SendCode(ApplicationUser user, string purpose)
         {

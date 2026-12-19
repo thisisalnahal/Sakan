@@ -81,11 +81,21 @@ namespace Sakan.DAL.Repositories.Implementaion
                       && p.ApprovalStatus == PropApproval.Approved   // NEW: only admin-approved properties
                 select new Candidate { L = l, U = u, P = p, A = a };
 
+            // City and governorate are free text on both sides: the host types them when
+            // creating the property and the guest types them when searching. Equality only
+            // matched a character-for-character copy, so both filters now trim and fold case
+            // before looking for the term inside the stored value.
             if (!string.IsNullOrWhiteSpace(f.Governorate))
-                q = q.Where(x => x.A.Governorate == f.Governorate);
+            {
+                var governorate = f.Governorate.Trim().ToLower();
+                q = q.Where(x => x.A.Governorate != null && x.A.Governorate.ToLower().Contains(governorate));
+            }
 
             if (!string.IsNullOrWhiteSpace(f.City))
-                q = q.Where(x => x.A.City == f.City);
+            {
+                var city = f.City.Trim().ToLower();
+                q = q.Where(x => x.A.City != null && x.A.City.ToLower().Contains(city));
+            }
 
             if (!string.IsNullOrWhiteSpace(f.Location))
             {
@@ -118,9 +128,14 @@ namespace Sakan.DAL.Repositories.Implementaion
             }
 
 
-            if (f.Period.HasValue && (f.MinPrice.HasValue || f.MaxPrice.HasValue))
+            // A price range used to be ignored unless a period was chosen. ListingPrice.Price
+            // is the amount for one unit of that row's own PricingPeriod and nothing in the app
+            // converts between periods, so a range without a period is applied to the Daily row,
+            // which is the price the card already shows as "from" (FillPriceAndImage orders
+            // Daily first and PriceUnitFor maps Daily to "/ night").
+            if (f.MinPrice.HasValue || f.MaxPrice.HasValue)
             {
-                var period = f.Period.Value;
+                var period = f.Period ?? PricingPeriod.Daily;
                 var min = f.MinPrice;
                 var max = f.MaxPrice;
 

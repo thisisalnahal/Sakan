@@ -51,20 +51,26 @@ namespace Sakan.PL.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Send(int id, string content)
         {
-            var (ok, message) = await _messages.Send(CurrentUserId, id, content);
+            var (ok, message, sent) = await _messages.Send(CurrentUserId, id, content);
 
-            if (ok)
+            if (!ok)
             {
-                TempData["Success"] = message;
+                // The composer posts with fetch, so the reason goes back to the page and the typed
+                // text stays in the box. A plain form post keeps the old redirect.
+                if (IsAjax)
+                    return UnprocessableEntity(new { ok = false, error = message });
 
-                // Tell the other side of the conversation that something arrived.
-                await _hub.Clients.Group(ChatHub.GroupName(id)).SendAsync("NewMessage", id);
-            }
-            else
-            {
                 TempData["Error"] = message;
+                return RedirectToAction(nameof(Thread), new { id });
             }
 
+            // Tell the other side of the conversation that something arrived.
+            await _hub.Clients.Group(ChatHub.GroupName(id)).SendAsync("NewMessage", id);
+
+            if (IsAjax)
+                return Json(new { ok = true, message = sent });
+
+            // No JavaScript: the same post still works, it just reloads the thread. No banner.
             return RedirectToAction(nameof(Thread), new { id });
         }
 
@@ -79,5 +85,32 @@ namespace Sakan.PL.Controllers
 
             return Json(data.Messages);
         }
+
+        /// <summary>
+        /// Everything a page needs to resync after a dropped connection: the navbar Messages badge,
+        /// the bell badge and one entry per inbox row.
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> Counters()
+            => Json(await _messages.GetCounters(CurrentUserId));
+
+        /// <summary>
+        /// Marks the conversation read without leaving the page, for the case where the reader is
+        /// looking at the thread while a message arrives. The service pushes the new counters to
+        /// the caller's own tabs, so the badge and the bell drop on their own.
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarkRead(int id)
+        {
+            var (ok, message) = await _messages.MarkRead(CurrentUserId, id);
+
+            if (!ok)
+                return UnprocessableEntity(new { ok = false, error = message });
+
+            return Json(new { ok = true, counters = await _messages.GetCounters(CurrentUserId) });
+        }
+
+        private bool IsAjax => Request.Headers["X-Requested-With"] == "XMLHttpRequest";
     }
 }

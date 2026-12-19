@@ -2,9 +2,12 @@
 
 @if (Model.TotalPages > 1)
 {
+    // A filter like AmenityIds is sent once per selected amenity, so each value has to be
+    // carried over on its own. ToString() on the whole set flattened it to "1,2" and the
+    // filter was lost from page 2 onwards.
     var other = string.Join("&", Context.Request.Query
         .Where(q => q.Key != "page")
-        .Select(q => Uri.EscapeDataString(q.Key) + "=" + Uri.EscapeDataString(q.Value.ToString())));
+        .SelectMany(q => q.Value.Select(v => Uri.EscapeDataString(q.Key) + "=" + Uri.EscapeDataString(v ?? string.Empty))));
     var prefix = "?" + (other == "" ? "" : other + "&") + "page=";
     var first = Math.Max(1, Model.Page - 2);
     var last = Math.Min(Model.TotalPages, Model.Page + 2);

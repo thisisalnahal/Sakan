@@ -8,6 +8,7 @@ namespace Sakan.DAL.Repositories.Abstraction
         (List<Property> Items, int TotalCount) GetPaged(string? governorate, PropertyType? propertyType, bool? isActive, int page, int pageSize, PropertyApprovalStatus? approvalStatus = null); // MODIFIED: new optional filter
         Property? GetDetails(int id);
         List<string> GetGovernorates();
+        List<string> GetExploreGovernorates();
         int Count(bool? isActive = null);
         int CountUnits();
 

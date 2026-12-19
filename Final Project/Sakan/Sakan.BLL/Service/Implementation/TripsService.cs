@@ -70,6 +70,7 @@ ApplicationDbContext db)
                 return (false, "Booking not found.", null);
 
             var b = result.Data;
+            var canCancel = IsCancellable(b.Status, b.CheckIn);
 
             var vm = new TripDetailsVM
             {
@@ -113,13 +114,48 @@ ApplicationDbContext db)
                         ChangedAt = h.ChangedAt
                     }).ToList()
                 },
-                CanCancel = IsCancellable(b.Status, b.CheckIn)
+                CanCancel = canCancel
             };
+
+            // The cancel dialog is the last thing a guest reads before an irreversible action, so it
+            // shows the refund the cancellation itself will apply (the same rule lookup Cancel uses).
+            // No policy means no percentage: the view says so instead of showing a misleading 0%.
+            if (canCancel)
+            {
+                var refund = GetRefundPercentage(b.CancellationPolicyId, b.CheckIn);
+                if (refund.Success)
+                    vm.RefundPercentage = refund.Percentage;
+            }
+
+            // Same gate as MessageService.CanSeeExactAddress: the host's street address and map pin
+            // are only for a confirmed stay. Before that the guest sees the area only.
             var address = _addresses.GetExactAddress(b.Listing.RentalUnit.PropertyId);
-            if (address.Success)
-                vm.Address = address.Data;
+            if (address.Success && address.Data != null)
+            {
+                vm.ShowExactAddress = CanSeeExactAddress(b.Status);
+                vm.Address = vm.ShowExactAddress ? address.Data : AreaOnly(address.Data);
+            }
 
             return (true, "", vm);
+        }
+
+        private static bool CanSeeExactAddress(BookingStatus status)
+        {
+            return status == BookingStatus.Confirmed
+                || status == BookingStatus.CheckedIn
+                || status == BookingStatus.Completed;
+        }
+
+        private static ExactAddressVM AreaOnly(ExactAddressVM address)
+        {
+            return new ExactAddressVM
+            {
+                PropertyId = address.PropertyId,
+                Country = address.Country,
+                City = address.City,
+                Governorate = address.Governorate,
+                District = address.District
+            };
         }
 
         public (bool Success, string Message) Cancel(int bookingId, string guestId)

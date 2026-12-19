@@ -1,4 +1,5 @@
-﻿using Sakan.BLL.Helper;
+﻿using Microsoft.Extensions.Logging;
+using Sakan.BLL.Helper;
 using Sakan.BLL.ModelVM;
 using Sakan.BLL.ModelVM.Explore;
 using Sakan.BLL.ModelVM.Profiles;
@@ -27,19 +28,22 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IPricingService _pricing;
         private readonly IAvailabilityService _availability;
         private readonly IReviewQueryService _reviews;
+        private readonly ILogger<ListingDetailsService> _logger;
 
         public ListingDetailsService(
             IListingDetailsRepository repo,
             IUserProfileService profiles,
             IPricingService pricing,
             IAvailabilityService availability,
-            IReviewQueryService reviews)
+            IReviewQueryService reviews,
+            ILogger<ListingDetailsService> logger)
         {
             _repo = repo;
             _profiles = profiles;
             _pricing = pricing;
             _availability = availability;
             _reviews = reviews;
+            _logger = logger;
         }
 
         public async Task<(bool Success, string Message, ListingDetailsVM? Data)> GetDetails(
@@ -172,7 +176,8 @@ namespace Sakan.BLL.Service.Implementation
             }
             catch (Exception ex)
             {
-                return (false, ex.Message, null);
+                _logger.LogError(ex, "Loading listing details failed.");
+                return (false, UserMessages.GenericError, null);
             }
         }
 

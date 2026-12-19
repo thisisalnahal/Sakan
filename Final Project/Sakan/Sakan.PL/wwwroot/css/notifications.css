@@ -59,3 +59,13 @@
 .sk-notif-page .sk-notif-item { padding: 1rem 1.25rem; }
 .sk-notif-page .sk-notif-title { font-size: .95rem; }
 .sk-notif-page .sk-notif-text { font-size: .9rem; }
+
+/* The quiet line that says what the live connection is doing. Hidden while it is healthy. */
+.sk-chat-state {
+    position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
+    z-index: 1080; max-width: calc(100vw - 1.5rem);
+    padding: .4rem .9rem; border-radius: 999px;
+    background: var(--sk-ink); color: #fff; font-size: .78rem; font-weight: 600;
+    box-shadow: var(--sk-shadow-2);
+}
+.sk-chat-state[hidden] { display: none; }

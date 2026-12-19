@@ -22,7 +22,10 @@ namespace Sakan.PL.ViewComponents
                 return Content(string.Empty);
 
             var unreadCount = await _messages.GetUnreadCount(userId);
-            return unreadCount > 0 ? View(unreadCount) : Content(string.Empty);
+
+            // Rendered even at zero (hidden): the live script needs the element to update when a
+            // message arrives, and a missing element can never start showing a number.
+            return View(unreadCount);
         }
     }
 }

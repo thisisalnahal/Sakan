@@ -1,0 +1,528 @@
+/* ============================================================
+   Sakan — auth pages (Login + Register), design "Option B".
+
+   Loaded by Views/Shared/_AuthLayout.cshtml only, after site.css.
+   Everything below is scoped to .sk-authpage / .sk-authcard, so no
+   other page can be affected. Colours, radii, shadows and easing come
+   from the :root tokens in wwwroot/css/site.css; the only literals are
+   the black scrim used to darken the photo (which has no token) and the
+   white card surface.
+
+   The .sk-auth__brand rules are the app's own (site.css) and are not
+   repeated or overridden here.
+   ============================================================ */
+
+/* ---------- page: full-bleed photo + scrim ---------- */
+
+.sk-authpage {
+    /* scrim alphas; the two photo variants below tune only the top band,
+       which is what sits behind the wordmark */
+    --sk-auth-corner: .55;
+    --sk-auth-top: .62;
+    --sk-auth-up: .46;
+    --sk-auth-mid: .48;
+    --sk-auth-bot: .70;
+    --sk-auth-rad: .10;
+
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #12160f;
+}
+
+/* The photo and its scrim live in one fixed layer, so the darkening always
+   travels with the image and the backdrop does not scroll on tall pages. */
+.sk-authpage__scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-color: #12160f;
+    background-image:
+        radial-gradient(58% 40% at 6% 0%, rgba(12, 16, 9, var(--sk-auth-corner)) 0%, rgba(12, 16, 9, 0) 100%),
+        linear-gradient(180deg, rgba(12, 16, 9, var(--sk-auth-top)) 0%, rgba(12, 16, 9, var(--sk-auth-up)) 28%, rgba(12, 16, 9, var(--sk-auth-mid)) 60%, rgba(12, 16, 9, var(--sk-auth-bot)) 100%),
+        radial-gradient(120% 80% at 50% 46%, rgba(12, 16, 9, var(--sk-auth-rad)) 0%, rgba(12, 16, 9, var(--sk-auth-mid)) 100%),
+        var(--sk-auth-photo);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+/* one photo per page; the file itself is passed in from the view through
+   --sk-auth-photo, these two classes only tune the scrim for that photo */
+.sk-authpage--living-room {
+    --sk-auth-top: .72;
+}
+
+.sk-authpage--bedroom {
+    --sk-auth-top: .74;
+}
+
+/* ---------- brand bar (top-left) ---------- */
+
+.sk-authpage__bar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    padding: 26px clamp(22px, 3.4vw, 48px) 0;
+}
+
+/* ---------- stage + card ---------- */
+
+.sk-authpage__stage {
+    position: relative;
+    z-index: 2;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px clamp(18px, 4vw, 32px) clamp(22px, 4vh, 42px);
+}
+
+.sk-authcard {
+    width: 100%;
+    max-width: 440px;
+    padding: 32px 34px 28px;
+    background: #fff;
+    border: 1px solid rgba(255, 255, 255, .55);
+    border-radius: var(--sk-radius-card);
+    box-shadow:
+        0 2px 6px rgba(10, 14, 8, .16),
+        0 30px 70px -34px rgba(10, 14, 8, .60),
+        0 60px 120px -70px rgba(10, 14, 8, .50);
+}
+
+.sk-authcard--wide {
+    max-width: 640px;
+}
+
+/* ---------- card typography ---------- */
+
+.sk-authtitle {
+    margin: 0;
+    font-size: 33px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -.035em;
+    color: var(--sk-ink);
+}
+
+.sk-authtitle--sm {
+    font-size: 30px;
+}
+
+.sk-authlede {
+    margin: 11px 0 0;
+    max-width: 42ch;
+    font-size: 15.5px;
+    line-height: 1.5;
+    color: var(--sk-muted);
+}
+
+/* ---------- form ---------- */
+
+.sk-authform {
+    margin-top: 24px;
+}
+
+.sk-authfield {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.sk-authfield:last-of-type {
+    margin-bottom: 0;
+}
+
+.sk-authfield__wrap {
+    position: relative;
+}
+
+.sk-authcard .form-label {
+    margin-bottom: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    text-transform: none; /* site.css uppercases every .form-label; the card reads sentence case */
+    color: var(--sk-ink);
+}
+
+.sk-authcard .form-control,
+.sk-authcard .form-select {
+    height: 50px;
+    padding: 0 14px;
+    border: 1.5px solid #8f8a7e; /* --sk-neutral at ~60% towards white, for a 3:1 field edge */
+    border-radius: .75rem;
+    background-color: #fff;
+    color: var(--sk-ink);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    box-shadow: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.sk-authcard .form-select {
+    padding-right: 38px;
+}
+
+.sk-authcard .form-control::placeholder {
+    color: var(--sk-muted);
+}
+
+.sk-authcard .form-control:hover,
+.sk-authcard .form-select:hover {
+    border-color: var(--sk-neutral);
+}
+
+.sk-authcard .form-control:focus,
+.sk-authcard .form-select:focus {
+    border-color: var(--sk-ink);
+    box-shadow: 0 0 0 2px var(--sk-accent), 0 0 0 4px var(--sk-ink);
+    outline: none;
+}
+
+/* invalid field: the message itself is the site.css .text-danger span */
+.sk-authcard .form-control.input-validation-error,
+.sk-authcard .form-select.input-validation-error {
+    border-color: var(--sk-danger);
+}
+
+.sk-authcard .form-control.input-validation-error:focus,
+.sk-authcard .form-select.input-validation-error:focus {
+    box-shadow: 0 0 0 2px var(--sk-danger-bg-subtle, #f8e3d9), 0 0 0 4px var(--sk-danger);
+}
+
+.sk-authcard .form-text {
+    margin-top: 2px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--sk-muted);
+}
+
+/* the summary and the field messages, sized for the card */
+.sk-authcard .field-validation-error,
+.sk-authcard .text-danger.small {
+    display: block;
+    font-size: 12.5px;
+    line-height: 1.4;
+    margin-top: 2px;
+}
+
+/* an empty validation summary must not paint an empty alert box */
+.sk-authcard .validation-summary-valid {
+    display: none;
+}
+
+.sk-authcard .alert {
+    margin-bottom: 14px;
+    padding: 11px 14px;
+    border-radius: .75rem;
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+
+.sk-authcard .alert ul {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+/* password reveal, same markup and script as before */
+.sk-authcard .sk-authfield__wrap .form-control {
+    padding-right: 46px;
+}
+
+.sk-authcard .toggle-password {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    color: var(--sk-muted);
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.sk-authcard .toggle-password:hover {
+    background: var(--sk-neutral-soft);
+    color: var(--sk-ink);
+}
+
+.sk-authcard .toggle-password:focus-visible {
+    outline: 2px solid var(--sk-ink);
+    outline-offset: 1px;
+}
+
+/* ---------- remember me / forgot password row ---------- */
+
+.sk-authlabelrow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sk-authrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 4px 0 18px;
+}
+
+.sk-authrow .form-check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    min-height: 0;
+    padding-left: 0;
+}
+
+.sk-authrow .form-check-input {
+    float: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border-color: #8f8a7e;
+    accent-color: var(--sk-ink);
+}
+
+.sk-authrow .form-check-label {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--sk-ink);
+    cursor: pointer;
+}
+
+/* ---------- button ----------
+   Scoped one level deeper than site.css's .btn / button rules on purpose, and
+   the label is plain white in every state (the dark surface takes white, not
+   the lime accent). */
+
+.sk-authcard .sk-authbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 52px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: .75rem;
+    background: var(--sk-ink);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: -.005em;
+    cursor: pointer;
+    box-shadow: 0 10px 22px -14px rgba(21, 25, 27, .85);
+    transition: background-color .15s ease, transform .05s ease;
+}
+
+.sk-authcard .sk-authbtn:hover,
+.sk-authcard .sk-authbtn:focus,
+.sk-authcard .sk-authbtn:active,
+.sk-authcard .sk-authbtn:focus-visible {
+    color: #ffffff;
+}
+
+.sk-authcard .sk-authbtn:hover {
+    background: #2a2c28;
+}
+
+.sk-authcard .sk-authbtn:active {
+    background: #141614;
+    transform: translateY(1px);
+}
+
+.sk-authcard .sk-authbtn:focus-visible {
+    outline: 3px solid var(--sk-ink);
+    outline-offset: 3px;
+}
+
+/* ---------- links + switch line ---------- */
+
+.sk-authcard a.sk-authlink {
+    color: var(--sk-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+}
+
+.sk-authcard a.sk-authlink--small {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sk-muted);
+    text-decoration-thickness: 1px;
+}
+
+.sk-authcard a.sk-authlink:hover {
+    text-decoration-color: var(--sk-accent-dark);
+    text-decoration-thickness: 3px;
+}
+
+.sk-authcard a.sk-authlink:focus-visible {
+    outline: 3px solid var(--sk-ink);
+    outline-offset: 3px;
+    border-radius: 3px;
+}
+
+.sk-authswitch {
+    margin: 18px 0 0;
+    font-size: 13.5px;
+    color: var(--sk-muted);
+    text-align: center;
+}
+
+/* ---------- quiet footer line + copyright ---------- */
+
+.sk-authquiet {
+    margin: 18px 0 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--sk-muted);
+    text-align: center;
+}
+
+.sk-authquiet i {
+    margin-right: 4px;
+    font-size: .85rem;
+    color: var(--sk-muted);
+}
+
+.sk-authfoot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 10px;
+    margin: 8px 0 0;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--sk-muted);
+    text-align: center;
+}
+
+/* ---------- role picker (Register only) ---------- */
+
+.sk-authcard .sk-role-cards {
+    margin-bottom: 0;
+}
+
+/* fields inside the Bootstrap grid of the register form: the grid gap
+   already separates the rows */
+.sk-authcard .row > [class*="col"] > .sk-authfield {
+    margin-bottom: 0;
+}
+
+.sk-authcard .sk-role-card {
+    border-radius: .75rem;
+    padding: .8rem 2.3rem .8rem .9rem;
+}
+
+.sk-authcard .sk-role-card .form-check-input {
+    border-color: #8f8a7e;
+    accent-color: var(--sk-ink);
+}
+
+.sk-authcard .sk-role-card .form-check-input:checked {
+    background-color: var(--sk-ink);
+    border-color: var(--sk-ink);
+}
+
+.sk-authcard .sk-role-card:has(.form-check-input:checked) {
+    border-color: var(--sk-ink);
+    background: var(--sk-bg);
+    box-shadow: inset 0 0 0 1px var(--sk-ink);
+}
+
+.sk-authlabel {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--sk-ink);
+}
+
+/* ---------- trust pill under the card ---------- */
+
+.sk-authtrust {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 8px 15px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 999px;
+    background: rgba(12, 16, 9, .58);
+    color: #f6f4ec;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: center;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+.sk-authtrust i {
+    flex: 0 0 auto;
+    font-size: .95rem;
+    color: var(--sk-accent);
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 620px) {
+    .sk-authpage__bar {
+        padding-top: 20px;
+    }
+
+    .sk-authpage__stage {
+        padding-top: 10px;
+    }
+
+    .sk-authcard {
+        padding: 26px 22px 24px;
+        border-radius: .9rem;
+    }
+
+    .sk-authtitle {
+        font-size: 28px;
+    }
+
+    .sk-authlede {
+        font-size: 14.5px;
+    }
+
+    .sk-authtrust {
+        font-size: 12px;
+        padding: 7px 12px;
+    }
+}
+
+/* a card taller than the window starts at the top and scrolls, instead of
+   being clipped above the fold */
+@media (max-height: 860px) {
+    .sk-authpage__stage {
+        justify-content: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sk-authpage * {
+        transition: none !important;
+    }
+}

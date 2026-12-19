@@ -1,2 +1,5 @@
 @model int
-<span class="badge rounded-pill bg-danger" aria-label="@Model unread messages">@(Model > 99 ? "99+" : Model)</span>
+@* Always rendered, even at zero: the live script updates this badge in place, and it cannot
+   show a number on a badge that the server left out of the page. *@
+<span id="skMsgBadge" class="badge rounded-pill bg-danger" data-count="@Model"
+      aria-label="@Model unread messages" @(Model > 0 ? "" : "hidden")>@(Model > 99 ? "99+" : Model)</span>

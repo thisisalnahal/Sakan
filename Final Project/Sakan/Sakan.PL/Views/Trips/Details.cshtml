@@ -6,6 +6,9 @@
     var overdueInstallment = b.Installments.FirstOrDefault(i => i.Status == "PastDue");
     var nextInstallment = b.Installments.FirstOrDefault(i => i.Status == "Pending");
     ViewData["Title"] = "Trip #" + b.Id;
+    var cancelConfirm = Model.RefundPercentage.HasValue
+        ? $"Cancel this booking? Refund: {Model.RefundPercentage.Value:0.##}% of the rental amount."
+        : "Cancel this booking? No cancellation policy applies to this booking, so no refund can be calculated.";
 }
 
 <div class="container py-4 sk-trip-page">
@@ -72,9 +75,22 @@
                 }
             </div>
 
-            @if (Model.Address != null && (Model.Address.Latitude != 0 || Model.Address.Longitude != 0))
+            @if (Model.Address != null && Model.ShowExactAddress)
             {
                 <partial name="_BookingMap" model="Model.Address" />
+            }
+            else if (Model.Address != null)
+            {
+                var areaLine = string.Join(", ", new[] { Model.Address.District, Model.Address.City, Model.Address.Governorate }
+                    .Where(x => !string.IsNullOrWhiteSpace(x)));
+                <div class="card mb-3 sk-location">
+                    <div class="card-body">
+                        <span class="sk-section-kicker">Location</span>
+                        <h2 class="h6 mt-2 mb-1">Where you will stay</h2>
+                        <p class="small sk-muted mb-1">@areaLine</p>
+                        <p class="small sk-muted mb-0">The exact address and map appear here once the host confirms your booking.</p>
+                    </div>
+                </div>
             }
 
             <div class="card mb-3 sk-trip-card sk-trip-facts">
@@ -158,7 +174,7 @@
                 @if (Model.CanCancel)
                 {
                     <form asp-action="Cancel" asp-route-id="@b.Id" method="post"
-                          data-sk-confirm="Cancel this booking? Refund: @Model.RefundPercentage.ToString("0.##")% of the rental amount.">
+                          data-sk-confirm="@cancelConfirm">
                         @Html.AntiForgeryToken()
                         <button type="submit" class="btn btn-outline-danger">Cancel booking</button>
                     </form>

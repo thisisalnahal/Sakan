@@ -36,7 +36,18 @@ namespace Sakan.PL.Controllers
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
+            Response.StatusCode = StatusCodes.Status500InternalServerError;
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        }
+
+        // Reached through UseStatusCodePagesWithReExecute: a 404, 403 and so on become a page
+        // that carries the real status code back to the browser.
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult StatusPage(int code = 404)
+        {
+            var status = code is >= 400 and <= 599 ? code : StatusCodes.Status404NotFound;
+            Response.StatusCode = status;
+            return View(status);
         }
     }
 }

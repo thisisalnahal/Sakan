@@ -40,6 +40,7 @@ namespace Sakan.PL
             builder.Services.AddControllersWithViews();
             builder.Services.AddSignalR();
             builder.Services.AddSingleton<Sakan.BLL.Service.Abstraction.INotificationPublisher, SignalRNotificationPublisher>();
+            builder.Services.AddSingleton<Sakan.BLL.Service.Abstraction.IChatEventPublisher, SignalRChatPublisher>();
             builder.Services.AddDataAccess(builder.Configuration);   // DbContext + Identity + repositories
             builder.Services.AddBusinessLogic();                  // BLL services
             builder.Services.Configure<PlatformOptions>(builder.Configuration.GetSection(PlatformOptions.SectionName));

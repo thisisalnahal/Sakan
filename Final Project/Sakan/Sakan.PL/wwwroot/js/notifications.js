@@ -58,6 +58,7 @@
             return;
         badge.dataset.count = count;
         badge.textContent = count > 99 ? '99+' : String(count);
+        badge.setAttribute('aria-label', count + (count === 1 ? ' unread notification' : ' unread notifications'));
         badge.hidden = count <= 0;
     }
 
@@ -176,4 +177,12 @@
 
         connection.start().catch(function () { });
     }
+
+    // The chat script keeps the bell in step with the message counters (a thread that is opened
+    // marks its notification read), so the count and the list can be refreshed from outside.
+    window.skNotifications = {
+        setBadge: setBadge,
+        count: currentCount,
+        refresh: load
+    };
 })();

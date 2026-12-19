@@ -86,6 +86,11 @@
     {
         <script src="~/signalr/signalr.min.js"></script>
         <script src="~/js/notifications.js" asp-append-version="true"></script>
+        @if (User.IsInRole(Sakan.DAL.Constants.Roles.Guest) || User.IsInRole(Sakan.DAL.Constants.Roles.Host))
+        {
+            @* One chat connection per page for the Messages badge, the inbox and the open thread. *@
+            <script src="~/js/chat-realtime.js" asp-append-version="true"></script>
+        }
     }
     @await RenderSectionAsync("Scripts", required: false)
 </body>

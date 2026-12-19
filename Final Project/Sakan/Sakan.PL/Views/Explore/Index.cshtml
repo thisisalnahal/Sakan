@@ -36,6 +36,12 @@
                 <input id="City" name="City" value="@Model.Filter.City" class="form-control" />
             </div>
 
+            <div class="col-12">
+                <label class="form-label" for="Location">Location</label>
+                <input id="Location" name="Location" type="search" value="@Model.Filter.Location"
+                       placeholder="City, district or governorate" class="form-control" />
+            </div>
+
             <div class="col-6">
                 <label class="form-label" for="PropertyType">Property type</label>
                 <select id="PropertyType" name="PropertyType" class="form-select">
@@ -106,11 +112,7 @@
             </div>
 
             <div class="col-12">
-                @if (!string.IsNullOrWhiteSpace(Model.Filter.Location))
-                {
-                    <input type="hidden" name="Location" value="@Model.Filter.Location" />
-                }
-                <div class="form-text">A price range needs a "Price per" period.</div>
+                <div class="form-text">A price range with no "Price per" applies to the nightly price.</div>
             </div>
 
             <div class="col-12">

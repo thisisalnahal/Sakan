@@ -1,4 +1,4 @@
-using Sakan.BLL.ModelVM;
+﻿using Sakan.BLL.ModelVM;
 using Sakan.DAL.Enums.Notifications;
 
 namespace Sakan.BLL.Service.Abstraction
@@ -11,6 +11,14 @@ namespace Sakan.BLL.Service.Abstraction
         /// so call this AFTER the operation's transaction has committed.
         /// </summary>
         Task Notify(string? userId, NotificationType type, string title, string message, string? link = null);
+
+        /// <summary>
+        /// Stores a notification that stands for a whole conversation: while an unread notification of
+        /// this type already points at the same link, it is refreshed (latest title, text and time)
+        /// instead of adding another row, so a burst of messages leaves one entry rather than many.
+        /// Same rules as <see cref="Notify"/>: never throws, and call it after the operation committed.
+        /// </summary>
+        Task NotifyOrRefresh(string? userId, NotificationType type, string title, string message, string? link = null);
 
         Task<int> GetUnreadCount(string userId);
         Task<List<NotificationVM>> GetRecent(string userId, int take = 8);

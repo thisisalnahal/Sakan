@@ -1,4 +1,5 @@
 
+using Microsoft.Extensions.Logging;
 using Sakan.BLL.Helper;
 using Sakan.BLL.ModelVM;
 using Sakan.BLL.ModelVM.Explore;
@@ -21,19 +22,22 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IAmenityRepository _amenities;
         private readonly IAvailabilityService _availability;
         private readonly IReviewQueryService _reviews;
+        private readonly ILogger<ExploreService> _logger;
 
         public ExploreService(
             IExploreRepository repo,
             IPropertyRepository properties,
             IAmenityRepository amenities,
             IAvailabilityService availability,
-            IReviewQueryService reviews)
+            IReviewQueryService reviews,
+            ILogger<ExploreService> logger)
         {
             _repo = repo;
             _properties = properties;
             _amenities = amenities;
             _availability = availability;
             _reviews = reviews;
+            _logger = logger;
         }
 
         public async Task<(bool Success, string Message, ExploreVM? Data)> Search(ExploreFilterVM filter)
@@ -89,7 +93,7 @@ namespace Sakan.BLL.Service.Implementation
                     Notice = notice,
                     Items = await ToCards(rows),
                     Paging = new PagingInfo { Page = page, PageSize = PageSize, TotalCount = total },
-                    Governorates = _properties.GetGovernorates(),
+                    Governorates = _properties.GetExploreGovernorates(),
                     PropertyTypes = Enum.GetNames<PropertyType>().ToList(),
                     UnitTypes = Enum.GetNames<UnitType>().ToList(),
                     Genders = Enum.GetNames<GenderPreference>().ToList(),
@@ -108,7 +112,8 @@ namespace Sakan.BLL.Service.Implementation
             }
             catch (Exception ex)
             {
-                return (false, ex.Message, null);
+                _logger.LogError(ex, "Explore search failed.");
+                return (false, UserMessages.GenericError, null);
             }
         }
 
@@ -122,7 +127,8 @@ namespace Sakan.BLL.Service.Implementation
             }
             catch (Exception ex)
             {
-                return (false, ex.Message, null);
+                _logger.LogError(ex, "Loading featured listings failed.");
+                return (false, UserMessages.GenericError, null);
             }
         }
 

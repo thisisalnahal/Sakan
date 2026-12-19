@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Sakan.BLL.ModelVM;
 using Sakan.BLL.Service.Abstraction;
@@ -61,6 +61,65 @@ namespace Sakan.BLL.Service.Implementation
             }
 
             // Stored. Pushing is best effort: the user also sees it the next time they open the bell.
+            await PushAsync(userId, entity);
+        }
+
+        public async Task NotifyOrRefresh(string? userId, NotificationType type, string title, string message, string? link = null)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return;
+
+            var localLink = IsLocalLink(link) ? Trim(link!, MaxLink) : null;
+
+            Notification? entity = null;
+            try
+            {
+                // One unread entry per conversation: a second message refreshes the row the reader
+                // has not opened yet instead of stacking a row for every single message.
+                if (localLink != null)
+                {
+                    entity = await _context.Notifications.FirstOrDefaultAsync(n => n.UserId == userId
+                        && n.Type == type
+                        && !n.IsRead
+                        && n.Link == localLink);
+                }
+
+                var now = DateTime.UtcNow;
+                if (entity == null)
+                {
+                    entity = new Notification
+                    {
+                        UserId = userId,
+                        Type = type,
+                        IsRead = false
+                    };
+
+                    _context.Notifications.Add(entity);
+                }
+
+                // Refreshed in place: the bell and the list show the newest text at the newest time.
+                entity.Title = Trim(title, MaxTitle);
+                entity.Message = Trim(message, MaxMessage);
+                entity.Link = localLink;
+                entity.CreatedAt = now;
+
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not save a {Type} notification for user {UserId}", type, userId);
+
+                if (entity != null)
+                    _context.Entry(entity).State = EntityState.Detached;
+                return;
+            }
+
+            await PushAsync(userId, entity);
+        }
+
+        // Best effort: the user also sees the notification the next time they open the bell.
+        private async Task PushAsync(string userId, Notification entity)
+        {
             try
             {
                 var unread = await GetUnreadCount(userId);
