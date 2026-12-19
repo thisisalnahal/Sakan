@@ -4,13 +4,20 @@ using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Booking;
+using Sakan.DAL.Enums.Notifications;
 
 namespace Sakan.BLL.Service.Implementation
 {
     internal class UserReviewService : IUserReviewService
     {
         private readonly ApplicationDbContext _db;
-        public UserReviewService(ApplicationDbContext db) => _db = db;
+        private readonly INotificationService _notifications;
+
+        public UserReviewService(ApplicationDbContext db, INotificationService notifications)
+        {
+            _db = db;
+            _notifications = notifications;
+        }
 
         public (bool Success, string Message, RatingVM? Data) GetMine(string userId)
         {
@@ -62,7 +69,15 @@ namespace Sakan.BLL.Service.Implementation
                 });
             }
 
-            try { _db.SaveChanges(); return (true, "Review submitted."); }
+            try
+            {
+                _db.SaveChanges();
+                _notifications.Notify(revieweeId, NotificationType.ReviewReceived,
+                    "You received a new review",
+                    $"A {rating}-star review was left for you on booking #{bookingId}.",
+                    "/Reviews/Mine").GetAwaiter().GetResult();
+                return (true, "Review submitted.");
+            }
             catch (DbUpdateException) { return (false, "Review submission conflicted. Please refresh."); }
         }
 

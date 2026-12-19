@@ -4,6 +4,7 @@ using Sakan.BLL.ModelVM.Finance;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Finance;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -16,13 +17,14 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IFinancialTransactionRepository _txs;
         private readonly IDisputeResolutionReadRepository _disputes;
         private readonly IAuditService _audit;
+        private readonly INotificationService _notifications;
 
         public PayoutService(IHostPayoutRepository payouts, IHostPenaltyRepository penalties,
             IHostPenaltyDeductionRepository deductions, IFinancialTransactionRepository txs,
-            IDisputeResolutionReadRepository disputes, IAuditService audit)
+            IDisputeResolutionReadRepository disputes, IAuditService audit, INotificationService notifications)
         {
             _payouts = payouts; _penalties = penalties; _deductions = deductions;
-            _txs = txs; _disputes = disputes; _audit = audit;
+            _txs = txs; _disputes = disputes; _audit = audit; _notifications = notifications;
         }
 
         public async Task<PayoutIndexVM> GetIndexAsync(string? status, string? type, string? hostQuery, int page)
@@ -120,6 +122,17 @@ namespace Sakan.BLL.Service.Implementation
                 if (adminId is not null)
                     _audit.Log(adminId, "ReleasePayout", nameof(HostPayout), payout.Id.ToString(),
                         $"Net {payout.NetAmount:0.00}, commission {payout.CommissionAmount:0.00}, penalties {totalDeduction:0.00}");
+
+                // The automatic release (adminId == null) is announced by the task after its transaction commits.
+                if (adminId is not null)
+                {
+                    var text = $"A payout of {payout.NetAmount:N2} {payout.Currency} for booking #{payout.BookingId} was released to you.";
+                    if (totalDeduction > 0)
+                        text += $" {totalDeduction:N2} {payout.Currency} was deducted for open penalties.";
+
+                    await _notifications.Notify(payout.HostId, NotificationType.PayoutReleased,
+                        "Payout released", text, "/HostEarnings");
+                }
 
                 return (true, $"Payout released. Net amount: {payout.NetAmount.ToMoney(payout.Currency)}.");
             }

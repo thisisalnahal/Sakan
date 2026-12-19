@@ -5,6 +5,7 @@ using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Booking;
 using Sakan.DAL.Enums.Dispute;
+using Sakan.DAL.Enums.Notifications;
 
 namespace Sakan.BLL.Service.Implementation
 {
@@ -12,9 +13,10 @@ namespace Sakan.BLL.Service.Implementation
     {
         private readonly ApplicationDbContext _db;
         private readonly IFileStorageService _files;
-        public UserTrustService(ApplicationDbContext db, IFileStorageService files)
+        private readonly INotificationService _notifications;
+        public UserTrustService(ApplicationDbContext db, IFileStorageService files, INotificationService notifications)
         {
-            _db = db; _files = files;
+            _db = db; _files = files; _notifications = notifications;
         }
 
         public (bool Success, string Message, List<UserDisputeVM> Data) GetMine(string userId)
@@ -88,6 +90,15 @@ namespace Sakan.BLL.Service.Implementation
                 throw;
             }
 
+            var host = FindParties(vm.BookingId);
+            if (host != null)
+            {
+                Push(host.HostId, NotificationType.DisputeOpened,
+                    "A guest reported an issue",
+                    $"An issue was reported on booking #{vm.BookingId} (\"{host.ListingTitle}\"). Open it to read the details and respond.",
+                    $"/Reports/Details/{dispute.Id}");
+            }
+
             return (true, "Check-in issue reported.");
         }
 
@@ -137,6 +148,11 @@ namespace Sakan.BLL.Service.Implementation
                 throw;
             }
 
+            Push(booking.GuestId, NotificationType.DisputeOpened,
+                "The host filed a damage claim",
+                $"A damage claim of {vm.ClaimedAmount:N2} {booking.Currency} was filed against the security deposit of booking #{vm.BookingId}. Open it to respond.",
+                $"/Reports/Details/{dispute.Id}");
+
             return (true, "Damage claim submitted.");
         }
 
@@ -157,6 +173,13 @@ namespace Sakan.BLL.Service.Implementation
             dispute.RespondedAt = DateTime.UtcNow;
             dispute.Status = DisputeStatus.UnderReview;
             _db.SaveChanges();
+
+            var otherParty = userId == booking.GuestId ? booking.Listing.RentalUnit.Property.HostId : booking.GuestId;
+            Push(otherParty, NotificationType.DisputeOpened,
+                "New response on a dispute",
+                $"The other party responded to dispute #{dispute.Id} on booking #{booking.Id}. An admin will review it.",
+                $"/Reports/Details/{dispute.Id}");
+
             return (true, "Response added.");
         }
 
@@ -207,6 +230,18 @@ namespace Sakan.BLL.Service.Implementation
             return opened.Success && opened.Data != null
                 ? (true, "", opened.Data, evidence.ContentType, evidence.FileName)
                 : (false, opened.Message, null, "", "");
+        }
+
+        private BookingPartiesInfo? FindParties(int bookingId)
+        {
+            try { return BookingParties.FindAsync(_db, bookingId).GetAwaiter().GetResult(); }
+            catch (Exception) { return null; }
+        }
+
+        private void Push(string? userId, NotificationType type, string title, string message, string link)
+        {
+            try { _notifications.Notify(userId, type, title, message, link).GetAwaiter().GetResult(); }
+            catch (Exception) { /* Notifications are best effort. */ }
         }
 
         private static UserDisputeVM ToVM(Dispute d) => new()

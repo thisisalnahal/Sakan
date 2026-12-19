@@ -1,7 +1,9 @@
 ﻿using Sakan.BLL.ModelVM.Properties;
 using Sakan.BLL.ModelVM.Bookings;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.DataBase;
 using Sakan.DAL.Enums.Booking;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 
 
@@ -15,6 +17,8 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IPaymentService _payments;
         private readonly ITransactionManager _transactions;
         private readonly IAddressService _addresses;
+        private readonly INotificationService _notifications;
+        private readonly ApplicationDbContext _db;
 
         public TripsService(
 IBookingRepository bookings,
@@ -22,7 +26,9 @@ IRefundRuleService refundRules,
 BookingStateMachine stateMachine,
 IPaymentService payments,
 ITransactionManager transactions,
-IAddressService addresses)
+IAddressService addresses,
+INotificationService notifications,
+ApplicationDbContext db)
         {
             _bookings = bookings;
             _refundRules = refundRules;
@@ -30,6 +36,8 @@ IAddressService addresses)
             _payments = payments;
             _transactions = transactions;
             _addresses = addresses;
+            _notifications = notifications;
+            _db = db;
         }
         public (bool Success, string Message, List<BookingListItemVM> Data, int TotalCount) GetMyTrips(string guestId, int page, int pageSize)
         {
@@ -147,12 +155,41 @@ IAddressService addresses)
                 }
 
                 tx.Commit();
+                NotifyCancelledByGuest(bookingId, guestId, refund.Percentage);
                 return (true, "Your booking was cancelled.");
             }
             catch (Exception ex)
             {
                 tx.Rollback();
                 return (false, "Could not cancel the booking: " + ex.Message);
+            }
+        }
+
+        private void NotifyCancelledByGuest(int bookingId, string guestId, decimal refundPercentage)
+        {
+            try
+            {
+                var refundText = refundPercentage > 0
+                    ? $"A {refundPercentage:0.##}% refund applies under the cancellation policy."
+                    : "No refund applies under the cancellation policy.";
+
+                _notifications.Notify(guestId, NotificationType.BookingCancelled,
+                    "Booking cancelled",
+                    $"You cancelled booking #{bookingId}. {refundText}",
+                    $"/Trips/Details/{bookingId}").GetAwaiter().GetResult();
+
+                var parties = BookingParties.FindAsync(_db, bookingId).GetAwaiter().GetResult();
+                if (parties == null)
+                    return;
+
+                _notifications.Notify(parties.HostId, NotificationType.BookingCancelled,
+                    "A guest cancelled",
+                    $"Booking #{bookingId} for \"{parties.ListingTitle}\" was cancelled by the guest. The dates are open again.",
+                    $"/HostBookings/Details/{bookingId}").GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                // Notifications are best effort.
             }
         }
 

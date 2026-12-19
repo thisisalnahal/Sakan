@@ -5,6 +5,7 @@ using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Booking;
+using Sakan.DAL.Enums.Notifications;
 
 namespace Sakan.BLL.Service.Implementation
 {
@@ -13,12 +14,15 @@ namespace Sakan.BLL.Service.Implementation
         private readonly ApplicationDbContext _context;
         private readonly IConversationService _conversations;
         private readonly IAddressService _address;
+        private readonly INotificationService _notifications;
 
-        public MessageService(ApplicationDbContext context, IConversationService conversations, IAddressService address)
+        public MessageService(ApplicationDbContext context, IConversationService conversations, IAddressService address,
+            INotificationService notifications)
         {
             _context = context;
             _conversations = conversations;
             _address = address;
+            _notifications = notifications;
         }
 
         public Task<int> GetUnreadCount(string userId)
@@ -137,6 +141,15 @@ namespace Sakan.BLL.Service.Implementation
             if (conversation.Booking.GuestId != userId && !isHost)
                 return (false, "You are not part of this booking");
 
+            // Opening the conversation also clears its "new message" bell notification.
+            var threadLink = ThreadLink(bookingId);
+            var now = DateTime.UtcNow;
+            await _context.Notifications
+                .Where(n => n.UserId == userId && !n.IsRead && n.Link == threadLink)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(n => n.IsRead, true)
+                    .SetProperty(n => n.ReadAt, now));
+
             var unread = await _context.Messages
                 .Where(m => m.ConversationId == conversation.Id && !m.IsRead && m.SenderId != userId)
                 .ToListAsync();
@@ -185,8 +198,25 @@ namespace Sakan.BLL.Service.Implementation
             });
 
             await _context.SaveChangesAsync();
+
+            // One bell entry per conversation until it is read, so a chat burst does not flood the bell.
+            var recipientId = isHost ? booking.GuestId : booking.Listing.RentalUnit.Property.HostId;
+            var link = ThreadLink(bookingId);
+            var alreadyNotified = await _context.Notifications.AnyAsync(n => n.UserId == recipientId
+                && n.Type == NotificationType.NewMessage && !n.IsRead && n.Link == link);
+
+            if (!alreadyNotified)
+            {
+                await _notifications.Notify(recipientId, NotificationType.NewMessage,
+                    "New message",
+                    $"You have a new message about \"{booking.Listing.Title}\" (booking #{bookingId}).",
+                    link);
+            }
+
             return (true, "Sent");
         }
+
+        private static string ThreadLink(int bookingId) => $"/Messages/Thread/{bookingId}";
 
         private static bool CanSeeExactAddress(BookingStatus status)
             => status == BookingStatus.Confirmed

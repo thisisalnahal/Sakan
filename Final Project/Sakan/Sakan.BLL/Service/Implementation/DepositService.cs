@@ -2,8 +2,10 @@
 using Sakan.BLL.ModelVM.Finance;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.Service.Implementation;
+using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Finance;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -16,13 +18,16 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IPaymentMethodRepo _methods;
         private readonly IDisputeResolutionReadRepository _disputes;
         private readonly IAuditService _audit;
+        private readonly INotificationService _notifications;
+        private readonly ApplicationDbContext _db;
 
         public DepositService(ISecurityDepositRepository deposits, IPaymentAuthorizationRepository auth,
             IFinancialTransactionRepository txs, IPaymentMethodRepo methods,
-            IDisputeResolutionReadRepository disputes, IAuditService audit)
+            IDisputeResolutionReadRepository disputes, IAuditService audit,
+            INotificationService notifications, ApplicationDbContext db)
         {
             _deposits = deposits; _auth = auth; _txs = txs; _methods = methods;
-            _disputes = disputes; _audit = audit;
+            _disputes = disputes; _audit = audit; _notifications = notifications; _db = db;
         }
 
         public async Task<DepositIndexVM> GetIndexAsync(string? status, int page)
@@ -102,6 +107,19 @@ namespace Sakan.BLL.Service.Implementation
                 if (adminId is not null)
                     _audit.Log(adminId, "ReleaseDeposit", nameof(SecurityDeposit), deposit.Id.ToString(),
                         $"Booking {deposit.BookingId}, amount {deposit.Amount:0.00}");
+
+                // The automatic release (adminId == null) is announced by the task after its transaction commits.
+                if (adminId is not null && deposit.Amount > 0)
+                {
+                    var parties = await BookingParties.FindAsync(_db, deposit.BookingId);
+                    if (parties != null)
+                    {
+                        await _notifications.Notify(parties.GuestId, NotificationType.DepositReleased,
+                            "Security deposit returned",
+                            $"Your security deposit of {deposit.Amount:N2} {auth.Currency} for booking #{deposit.BookingId} was returned to your payment method.",
+                            $"/Trips/Details/{deposit.BookingId}");
+                    }
+                }
 
                 return (true, "Deposit released.");
             }

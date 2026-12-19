@@ -2,6 +2,7 @@ using Sakan.BLL.ModelVM.Trust;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Dispute;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -12,17 +13,20 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IAuditService _auditService;
         private readonly IDisputeEvidenceRepository _evidenceRepo;
         private readonly IFileStorageService _fileStorage;
+        private readonly INotificationService _notifications;
 
         public DisputeService(
             IDisputeRepository disputeRepo,
             IAuditService auditService,
             IDisputeEvidenceRepository evidenceRepo,
-            IFileStorageService fileStorage)
+            IFileStorageService fileStorage,
+            INotificationService notifications)
         {
             _disputeRepo = disputeRepo;
             _auditService = auditService;
             _evidenceRepo = evidenceRepo;
             _fileStorage = fileStorage;
+            _notifications = notifications;
         }
 
         public (bool Success, string Message, List<DisputeListItemViewModel> Items, int TotalCount) GetPaged(
@@ -151,6 +155,18 @@ namespace Sakan.BLL.Service.Implementation
                 return (false, editMessage ?? "Could not update the dispute");
 
             _auditService.Log(adminId, "TakeForReview", "Dispute", id.ToString(), "Dispute moved to UnderReview");
+
+            try
+            {
+                _notifications.Notify(dispute.ReportedById, NotificationType.DisputeOpened,
+                    "Your report is under review",
+                    $"An admin started reviewing dispute #{id} on booking #{dispute.BookingId}.",
+                    $"/Reports/Details/{id}").GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                // Notifications are best effort.
+            }
 
             return (true, "Dispute is now under review");
         }

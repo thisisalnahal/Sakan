@@ -1,5 +1,6 @@
 ﻿using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Enums.Finance;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -10,11 +11,13 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IDisputeResolutionReadRepository _disputes;
         private readonly IPayoutService _payoutService;
         private readonly ITransactionManager _tm;
+        private readonly INotificationService _notifications;
 
         public ReleasePayoutsTask(IHostPayoutRepository payouts, IDisputeResolutionReadRepository disputes,
-            IPayoutService payoutService, ITransactionManager tm)
+            IPayoutService payoutService, ITransactionManager tm, INotificationService notifications)
         {
             _payouts = payouts; _disputes = disputes; _payoutService = payoutService; _tm = tm;
+            _notifications = notifications;
         }
 
         public string Name => "ReleasePayouts";
@@ -73,6 +76,13 @@ namespace Sakan.BLL.Service.Implementation
                     tx.Commit();
                     paid++;
                     if (wasOnHold) resumed++;
+
+                    var text = $"A payout of {payout.NetAmount:N2} {payout.Currency} for booking #{payout.BookingId} was released to you.";
+                    if (payout.PenaltyDeductionAmount > 0)
+                        text += $" {payout.PenaltyDeductionAmount:N2} {payout.Currency} was deducted for open penalties.";
+
+                    await _notifications.Notify(payout.HostId, NotificationType.PayoutReleased,
+                        "Payout released", text, "/HostEarnings");
                 }
                 catch (Exception ex)
                 {

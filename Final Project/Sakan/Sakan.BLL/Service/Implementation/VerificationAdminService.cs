@@ -2,6 +2,7 @@ using Sakan.BLL.Helper;
 using Sakan.BLL.ModelVM;
 using Sakan.BLL.ModelVM.Accounts;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 using VStatus = Sakan.DAL.Enums.IdentityVerification.Status;
 
@@ -13,12 +14,15 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IIdentityVerificationRepo _verifications;
         private readonly IApplicationUserRepo _users;
         private readonly IAuditService _audit;
+        private readonly INotificationService _notifications;
 
-        public VerificationAdminService(IIdentityVerificationRepo verifications, IApplicationUserRepo users, IAuditService audit)
+        public VerificationAdminService(IIdentityVerificationRepo verifications, IApplicationUserRepo users, IAuditService audit,
+            INotificationService notifications)
         {
             _verifications = verifications;
             _users = users;
             _audit = audit;
+            _notifications = notifications;
         }
 
         public (bool Success, string Message, GetAllVerificationsVM Data) GetAll(string? status, int page)
@@ -100,6 +104,9 @@ namespace Sakan.BLL.Service.Implementation
             var result = _verifications.Update(v);
             if (!result.Success) return (false, "The user was verified but the request was not closed. Press Approve again. " + result.Message);
             _audit.Log(adminId, "ApproveVerification", "IdentityVerification", id.ToString(), user.Email);
+            Push(v.UserId, NotificationType.VerificationApproved,
+                "Identity verified",
+                "Your identity was verified. Your profile now shows the verified badge.");
             return (true, "Verification approved.");
         }
 
@@ -119,7 +126,16 @@ namespace Sakan.BLL.Service.Implementation
             var result = _verifications.Update(v);
             if (!result.Success) return (false, result.Message);
             _audit.Log(adminId, "RejectVerification", "IdentityVerification", vm.Id.ToString(), reason);
+            Push(v.UserId, NotificationType.VerificationRejected,
+                "Identity verification rejected",
+                $"Your verification request was rejected: {reason}. You can submit it again with corrected documents.");
             return (true, "Verification rejected.");
+        }
+
+        private void Push(string userId, NotificationType type, string title, string message)
+        {
+            try { _notifications.Notify(userId, type, title, message, "/Verification").GetAwaiter().GetResult(); }
+            catch (Exception) { /* Notifications are best effort. */ }
         }
     }
 }

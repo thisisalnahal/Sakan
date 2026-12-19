@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Enums.Booking;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -11,10 +12,12 @@ namespace Sakan.BLL.Service.Implementation
         private readonly ApplicationDbContext _db;
         private readonly ITransactionManager _transactions;
         private readonly BookingStateMachine _states;
+        private readonly INotificationService _notifications;
 
-        public CompleteStaysTask(ApplicationDbContext db, ITransactionManager transactions, BookingStateMachine states)
+        public CompleteStaysTask(ApplicationDbContext db, ITransactionManager transactions, BookingStateMachine states,
+            INotificationService notifications)
         {
-            _db = db; _transactions = transactions; _states = states;
+            _db = db; _transactions = transactions; _states = states; _notifications = notifications;
         }
 
         public string Name => "CompleteStays";
@@ -41,9 +44,36 @@ namespace Sakan.BLL.Service.Implementation
                 {
                     tx.Rollback();
                     failed++;
+                    continue;
                 }
+
+                NotifyCompleted(id);
             }
             return (failed == 0, $"Completed {processed} stay(s), {failed} failed.");
+        }
+
+        private void NotifyCompleted(int bookingId)
+        {
+            try
+            {
+                var parties = BookingParties.FindAsync(_db, bookingId).GetAwaiter().GetResult();
+                if (parties == null)
+                    return;
+
+                _notifications.Notify(parties.GuestId, NotificationType.StayCompleted,
+                    "Your stay is complete",
+                    $"Your stay at \"{parties.ListingTitle}\" has ended. Tell us how it went and rate your host.",
+                    $"/Trips/Details/{bookingId}").GetAwaiter().GetResult();
+
+                _notifications.Notify(parties.HostId, NotificationType.StayCompleted,
+                    "Stay completed",
+                    $"Booking #{bookingId} at \"{parties.ListingTitle}\" is complete. Your payout is released once the issue window closes.",
+                    $"/HostBookings/Details/{bookingId}").GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                // Notifications are best effort.
+            }
         }
     }
 }

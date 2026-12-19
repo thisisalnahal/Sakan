@@ -1,7 +1,9 @@
 ﻿using Sakan.BLL.ModelVM.Trust;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Dispute;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -14,6 +16,8 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IResolutionFinanceService _financeService;   
         private readonly IBlockService _blockService;                 
         private readonly IAuditService _auditService;                
+        private readonly INotificationService _notifications;
+        private readonly ApplicationDbContext _db;
 
         public ResolutionService(
             IDisputeService disputeService,
@@ -21,7 +25,9 @@ namespace Sakan.BLL.Service.Implementation
             IDisputeResolutionRepository resolutionRepo,
             IResolutionFinanceService financeService,
             IBlockService blockService,
-            IAuditService auditService)
+            IAuditService auditService,
+            INotificationService notifications,
+            ApplicationDbContext db)
         {
             _disputeService = disputeService;
             _disputeRepo = disputeRepo;
@@ -29,6 +35,8 @@ namespace Sakan.BLL.Service.Implementation
             _financeService = financeService;
             _blockService = blockService;
             _auditService = auditService;
+            _notifications = notifications;
+            _db = db;
         }
 
       
@@ -162,7 +170,45 @@ namespace Sakan.BLL.Service.Implementation
                 $"HostRelease={resolution.HostReleaseAmount}; DepositCaptured={resolution.DepositCapturedAmount}; " +
                 $"Block={(blockStart.HasValue ? "yes" : "no")}");
 
+            NotifyParties(details, resolution, newStatus);
+
             return (true, "Dispute resolved");
+        }
+
+        private void NotifyParties(DisputeDetailsViewModel details, DisputeResolution resolution, DisputeStatus status)
+        {
+            try
+            {
+                var parties = BookingParties.FindAsync(_db, details.BookingId).GetAwaiter().GetResult();
+                if (parties == null)
+                    return;
+
+                var outcome = status == DisputeStatus.Rejected ? "rejected" : "resolved";
+                var currency = details.Currency;
+                var link = $"/Reports/Details/{details.Id}";
+                var intro = $"Dispute #{details.Id} on booking #{details.BookingId} was {outcome} by an admin.";
+
+                var guestText = intro;
+                if (resolution.GuestRefundAmount > 0)
+                    guestText += $" A refund of {resolution.GuestRefundAmount:N2} {currency} was issued to you.";
+                if (resolution.DepositCapturedAmount > 0)
+                    guestText += $" {resolution.DepositCapturedAmount:N2} {currency} was taken from your security deposit.";
+
+                var hostText = intro;
+                if (resolution.HostReleaseAmount > 0)
+                    hostText += $" {resolution.HostReleaseAmount:N2} {currency} of the rent was released to you.";
+                if (resolution.DepositCapturedAmount > 0)
+                    hostText += $" {resolution.DepositCapturedAmount:N2} {currency} from the deposit was credited to you.";
+
+                _notifications.Notify(parties.GuestId, NotificationType.DisputeResolved,
+                    "Dispute " + outcome, guestText, link).GetAwaiter().GetResult();
+                _notifications.Notify(parties.HostId, NotificationType.DisputeResolved,
+                    "Dispute " + outcome, hostText, link).GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                // Notifications are best effort.
+            }
         }
 
         private static (bool Ok, string Message) ValidateDecision(DisputeDetailsViewModel details, ResolveViewModel model)

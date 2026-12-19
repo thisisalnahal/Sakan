@@ -5,6 +5,7 @@ using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Booking;
 using Sakan.DAL.Enums.Finance;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -22,6 +23,7 @@ namespace Sakan.BLL.Service.Implementation
         private readonly ITransactionManager _transactionManager;
         private readonly BookingStateMachine _stateMachine;
         private readonly IOptions<PlatformOptions> _options;
+        private readonly INotificationService _notifications;
 
         public BookingInstallmentService(
             IBookingInstallmentRepository installments,
@@ -33,7 +35,8 @@ namespace Sakan.BLL.Service.Implementation
             IFinancialTransactionRepository transactions,
             ITransactionManager transactionManager,
             BookingStateMachine stateMachine,
-            IOptions<PlatformOptions> options)
+            IOptions<PlatformOptions> options,
+            INotificationService notifications)
         {
             _installments = installments;
             _bookings = bookings;
@@ -45,6 +48,7 @@ namespace Sakan.BLL.Service.Implementation
             _transactionManager = transactionManager;
             _stateMachine = stateMachine;
             _options = options;
+            _notifications = notifications;
         }
 
         public async Task<(bool Success, string Message)> ProcessDueInstallmentsAsync()
@@ -92,6 +96,7 @@ namespace Sakan.BLL.Service.Implementation
 
                         tx.Commit();
                         cancelled++;
+                        await NotifyCancelledForNonPaymentAsync(installment);
                         continue;
                     }
 
@@ -110,14 +115,21 @@ namespace Sakan.BLL.Service.Implementation
                             await RecordInstallmentPaymentAsync(installment, authorization, now);
                             tx.Commit();
                             paid++;
+
+                            await _notifications.Notify(installment.Booking.GuestId, NotificationType.InstallmentPaid,
+                                "Installment paid",
+                                $"Installment {installment.Number} of booking #{installment.BookingId} was charged ({installment.Amount:N2} {installment.Booking.Currency}).",
+                                $"/Trips/Details/{installment.BookingId}");
                             continue;
                         }
                     }
 
+                    var newlyPastDue = false;
                     if (installment.Status == BookingInstallmentStatus.Pending)
                     {
                         installment.Status = BookingInstallmentStatus.PastDue;
                         installment.GraceEndsAt = now.AddHours(48);
+                        newlyPastDue = true;
                     }
 
                     if (installment.GraceEndsAt.HasValue && installment.GraceEndsAt.Value <= now)
@@ -132,12 +144,22 @@ namespace Sakan.BLL.Service.Implementation
 
                         tx.Commit();
                         cancelled++;
+                        await NotifyCancelledForNonPaymentAsync(installment);
                     }
                     else
                     {
                         await _installments.SaveChangesAsync();
                         tx.Commit();
                         pastDue++;
+
+                        if (newlyPastDue)
+                        {
+                            await _notifications.Notify(installment.Booking.GuestId, NotificationType.PaymentFailed,
+                                "Installment payment failed",
+                                $"We could not charge installment {installment.Number} ({installment.Amount:N2} {installment.Booking.Currency}) of booking #{installment.BookingId}. " +
+                                "Add funds or update your payment method within 48 hours, or the booking will be cancelled.",
+                                $"/Trips/Details/{installment.BookingId}");
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -174,6 +196,22 @@ namespace Sakan.BLL.Service.Implementation
                     : null,
                 GraceEndsAtUtc = installment.GraceEndsAt!.Value
             });
+        }
+
+        private async Task NotifyCancelledForNonPaymentAsync(BookingInstallment overdue)
+        {
+            var booking = overdue.Booking;
+            var hostId = booking.Listing.RentalUnit.Property.HostId;
+
+            await _notifications.Notify(booking.GuestId, NotificationType.BookingCancelled,
+                "Booking cancelled for non-payment",
+                $"Booking #{booking.Id} was cancelled because installment {overdue.Number} stayed unpaid after the 48-hour grace period.",
+                $"/Trips/Details/{booking.Id}");
+
+            await _notifications.Notify(hostId, NotificationType.BookingCancelled,
+                "Booking cancelled",
+                $"Booking #{booking.Id} was cancelled because the guest missed an installment. A deposit compensation may have been added to your earnings.",
+                $"/HostBookings/Details/{booking.Id}");
         }
 
         private async Task RecordInstallmentPaymentAsync(BookingInstallment installment,

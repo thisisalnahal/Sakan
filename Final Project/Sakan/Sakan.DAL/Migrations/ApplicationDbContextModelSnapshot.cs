@@ -1275,6 +1275,12 @@ namespace Sakan.DAL.Migrations
                     b.Property<int>("ListingId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("MaxUnits")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MinUnits")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");

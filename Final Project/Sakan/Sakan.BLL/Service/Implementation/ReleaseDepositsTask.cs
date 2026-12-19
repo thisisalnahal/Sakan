@@ -1,5 +1,6 @@
 ﻿using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Enums.Booking;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -10,11 +11,13 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IDisputeResolutionReadRepository _disputes;
         private readonly IDepositService _depositService;
         private readonly ITransactionManager _tm;
+        private readonly INotificationService _notifications;
 
         public ReleaseDepositsTask(ISecurityDepositRepository deposits, IDisputeResolutionReadRepository disputes,
-            IDepositService depositService, ITransactionManager tm)
+            IDepositService depositService, ITransactionManager tm, INotificationService notifications)
         {
             _deposits = deposits; _disputes = disputes; _depositService = depositService; _tm = tm;
+            _notifications = notifications;
         }
 
         public string Name => "ReleaseDeposits";
@@ -50,6 +53,14 @@ namespace Sakan.BLL.Service.Implementation
 
                     tx.Commit();
                     released++;
+
+                    if (item.Amount > 0)
+                    {
+                        await _notifications.Notify(item.Booking.GuestId, NotificationType.DepositReleased,
+                            "Security deposit returned",
+                            $"Your security deposit of {item.Amount:N2} {item.Booking.Currency} for booking #{item.BookingId} was returned to your payment method.",
+                            $"/Trips/Details/{item.BookingId}");
+                    }
                 }
                 catch (Exception ex)
                 {
