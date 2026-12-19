@@ -43,15 +43,7 @@
             <h3 class="h6">Building amenities</h3>
             <p class="text-muted">@string.Join(", ", Model.Amenities.Select(a => a.Name))</p>
         }
-        @if (Model.SharedSpaces.Any())
-        {
-            <h3 class="h6">Shared spaces</h3>
-            <ul>@foreach (var space in Model.SharedSpaces) {
-                <li>@space.Name (@space.SpaceType) @space.Description</li>
-            }
-        </ul>
-    }
-</div>
+    </div>
 </div>
 @if (!Model.Units.Any())
 {
@@ -98,7 +90,7 @@ else
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@unit.Id" />
                                 <input type="hidden" name="propertyId" value="@Model.Id" />
-                                <input type="hidden" name="isActive" value="@(!unit.IsActive)" />
+                                <input type="hidden" name="isActive" value="@(unit.IsActive ? "false" : "true")" />
                                 <button type="submit" class="btn btn-sm @(unit.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(unit.IsActive ? "Deactivate" : "Activate")</button>
                             </form>
                         </div>

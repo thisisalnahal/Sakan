@@ -32,7 +32,7 @@ else
                             <form asp-action="SetActive" method="post" data-sk-confirm="@(property.IsActive ? "Deactivate this property?" : "Activate this property?")">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@property.Id" />
-                                <input type="hidden" name="isActive" value="@(!property.IsActive)" />
+                                <input type="hidden" name="isActive" value="@(property.IsActive ? "false" : "true")" />
                                 <button type="submit" class="btn btn-sm @(property.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(property.IsActive ? "Deactivate" : "Activate")</button>
                             </form>
                         </div>

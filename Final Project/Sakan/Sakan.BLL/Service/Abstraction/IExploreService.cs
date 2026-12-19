@@ -7,5 +7,11 @@ namespace Sakan.BLL.Service.Abstraction
     {
         Task<(bool Success, string Message, ExploreVM? Data)> Search(ExploreFilterVM filter);
         Task<(bool Success, string Message, List<ListingCardVM>? Data)> GetFeatured(int count);
+
+        // The most recently published places, skipping the given listings (used by the home page).
+        Task<(bool Success, string Message, List<ListingCardVM>? Data)> GetLatest(int count, IEnumerable<int> excludeListingIds);
+
+        // Governorates that really have bookable places right now.
+        List<string> GetAvailableGovernorates();
     }
 }

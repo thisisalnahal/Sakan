@@ -249,6 +249,105 @@ namespace Sakan.BLL.Service.Implementation
             return (true, existing != null ? "Price updated." : "Price added.");
         }
 
+        // Saves every rental type of the form at once: offered rows are added or updated, rows the host
+        // switched off are removed. Nothing is written unless all offered rows are valid.
+        public (bool Success, string Message) SavePrices(int listingId, List<PriceInputVM> prices, string hostId)
+        {
+            var listing = _repo.GetOwnedListing(listingId, hostId);
+            if (listing == null)
+                return (false, "Listing not found.");
+
+            var errors = new List<string>();
+            var plan = new List<(PricingPeriod Period, decimal Price, int Min, int? Max)>();
+            var seen = new HashSet<PricingPeriod>();
+
+            foreach (var input in prices ?? new List<PriceInputVM>())
+            {
+                if (!Enum.TryParse<PricingPeriod>(input.Period, true, out var period) || !Enum.IsDefined(period))
+                {
+                    errors.Add("Unknown rental type.");
+                    continue;
+                }
+
+                if (!seen.Add(period) || !input.Offered)
+                    continue;
+
+                var error = ValidatePrice(period, input.Price, input.MinUnits, input.MaxUnits);
+                if (error != null)
+                {
+                    errors.Add($"{period}: {error}");
+                    continue;
+                }
+
+                plan.Add((period, input.Price!.Value, input.MinUnits ?? 1, input.MaxUnits));
+            }
+
+            if (errors.Any())
+                return (false, string.Join(" ", errors));
+
+            if (listing.Status == ListingStatus.Published && plan.Count == 0)
+                return (false, "A published listing needs at least one price. Unpublish it first.");
+
+            foreach (var item in plan)
+            {
+                var existing = listing.Prices.FirstOrDefault(p => p.PricingPeriod == item.Period);
+                if (existing != null)
+                {
+                    existing.Price = item.Price;
+                    existing.MinUnits = item.Min;
+                    existing.MaxUnits = item.Max;
+                }
+                else
+                    listing.Prices.Add(new ListingPrice { PricingPeriod = item.Period, Price = item.Price, MinUnits = item.Min, MaxUnits = item.Max });
+            }
+
+            // Only rental types that were on the form and switched off are removed.
+            var toRemove = listing.Prices
+                .Where(p => seen.Contains(p.PricingPeriod) && plan.All(x => x.Period != p.PricingPeriod))
+                .ToList();
+
+            listing.UpdatedAt = DateTime.UtcNow;
+
+            foreach (var price in toRemove)
+            {
+                var removed = _repo.RemovePrice(price);
+                if (removed.HasError)
+                    return (false, removed.Error ?? "Could not save the prices.");
+            }
+
+            var saved = _repo.Save();
+            if (saved.HasError)
+                return (false, saved.Error ?? "Could not save the prices.");
+
+            return (true, plan.Count == 0 ? "All rental types are off. Offer at least one to continue." : "Prices saved.");
+        }
+
+        private static string? ValidatePrice(PricingPeriod type, decimal? price, int? minUnits, int? maxUnits)
+        {
+            if (!price.HasValue || price.Value <= 0)
+                return "Enter a price greater than zero.";
+
+            var ceiling = RentalPlan.AbsoluteMaxUnits(type);
+            var min = minUnits ?? 1;
+
+            if (min < 1)
+                return "The minimum must be at least 1.";
+
+            if (min > ceiling)
+                return $"The minimum cannot exceed {ceiling} {RentalPlan.UnitLabel(type, ceiling)}.";
+
+            if (maxUnits.HasValue)
+            {
+                if (maxUnits.Value < min)
+                    return "The maximum cannot be lower than the minimum.";
+
+                if (maxUnits.Value > ceiling)
+                    return $"The maximum cannot exceed {ceiling} {RentalPlan.UnitLabel(type, ceiling)}.";
+            }
+
+            return null;
+        }
+
         public (bool Success, string Message) DeletePrice(int listingId, int priceId, string hostId)
         {
             var listing = _repo.GetOwnedListing(listingId, hostId);

@@ -14,6 +14,7 @@ namespace Sakan.BLL.Service.Abstraction
         (bool Success, string Message, HostListingPricesVM? Data) GetPrices(int listingId, string hostId);
         (bool Success, string Message) SavePrice(int listingId, string period, decimal price, int? minUnits, int? maxUnits, string hostId);
         (bool Success, string Message) DeletePrice(int listingId, int priceId, string hostId);
+        (bool Success, string Message) SavePrices(int listingId, List<PriceInputVM> prices, string hostId);
 
         
         (bool Success, string Message, HostListingImagesVM? Data) GetImages(int listingId, string hostId);

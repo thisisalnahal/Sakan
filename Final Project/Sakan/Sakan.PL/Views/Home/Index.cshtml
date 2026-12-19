@@ -7,6 +7,7 @@
     var today = EgyptTime.ToCairo(DateTime.UtcNow).ToString("yyyy-MM-dd");
     var featured = ViewData["FeaturedListings"] as List<ListingCardVM>;
     var more = ViewData["MoreListings"] as List<ListingCardVM>;
+    var areas = ViewData["HomeAreas"] as string ?? string.Empty;
 }
 
 <section class="sk-hero-full">
@@ -48,9 +49,9 @@
         <div class="sk-featured-panel">
             <div class="sk-section-heading">
                 <div>
-                    <span class="sk-section-kicker">Handpicked for you</span>
-                    <h2>Places worth the trip</h2>
-                    <p class="sk-section-sub">A short list of stays our hosts keep in good shape.</p>
+                    <span class="sk-section-kicker">Guest favorites</span>
+                    <h2>Popular places on Sakan</h2>
+                    <p class="sk-section-sub">The stays guests have reviewed the most.</p>
                 </div>
                 <a class="btn btn-outline-secondary" asp-controller="Explore" asp-action="Index">View all places <i class="bi bi-arrow-right"></i></a>
             </div>
@@ -75,21 +76,20 @@
     <div class="sk-trust-item"><i class="bi bi-credit-card-2-front"></i><div><strong>Secure payments</strong><span>Protected from booking to stay</span></div></div>
 </section>
 
-<section class="sk-home-section">
-    <div class="sk-section-heading">
-        <div>
-            <span class="sk-section-kicker">More to choose from</span>
-            <h2>Eight more places across Egypt</h2>
-            <p class="sk-section-sub">Apartments, private rooms and whole houses from Alexandria to Tanta.</p>
+@if (more != null && more.Count > 0)
+{
+    <section class="sk-home-section">
+        <div class="sk-section-heading">
+            <div>
+                <span class="sk-section-kicker">Just listed</span>
+                <h2>Recently added places</h2>
+                @if (!string.IsNullOrWhiteSpace(areas))
+                {
+                    <p class="sk-section-sub">The newest stays in @areas.</p>
+                }
+            </div>
         </div>
-    </div>
 
-    @if (more == null || more.Count == 0)
-    {
-        <partial name="_EmptyState" model="@("No more places are available yet.")" />
-    }
-    else
-    {
         <div class="sk-grid-8">
             @foreach (var listing in more)
             {
@@ -99,8 +99,8 @@
         <div class="sk-view-all">
             <a class="btn btn-outline-secondary btn-lg" asp-controller="Explore" asp-action="Index">View all places <i class="bi bi-arrow-right"></i></a>
         </div>
-    }
-</section>
+    </section>
+}
 
 <section class="sk-home-categories">
     <div class="sk-section-heading">

@@ -71,6 +71,27 @@ namespace Sakan.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public IActionResult SavePrices(int listingId, List<PriceInputVM>? prices)
+        {
+            var result = _listings.SavePrices(listingId, prices ?? new List<PriceInputVM>(), CurrentUserId);
+            if (result.Success)
+            {
+                TempData["Success"] = result.Message;
+                return RedirectToAction(nameof(Prices), new { listingId });
+            }
+
+            // Show the form again with what the host typed, so a mistake in one row loses nothing.
+            var page = _listings.GetPrices(listingId, CurrentUserId);
+            if (!page.Success || page.Data == null)
+                return ListingError(result.Message);
+
+            page.Data.Draft = prices;
+            TempData["Error"] = result.Message;
+            return View(nameof(Prices), page.Data);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult DeletePrice(int listingId, int priceId)
         {
             var result = _listings.DeletePrice(listingId, priceId, CurrentUserId);

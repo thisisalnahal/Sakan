@@ -49,7 +49,10 @@
                     <input class="form-control" value="@Model.RentalMode" disabled />
                     <div class="form-text">Locked: the property already has units.</div>
                 }
-                <div class="form-text">A hotel must be rented separate rooms.</div>
+                @if (Model.CanChangeRentalMode)
+                {
+                    <div class="form-text">A hotel must be rented as separate rooms.</div>
+                }
                 <span asp-validation-for="RentalMode" class="text-danger"></span>
             </div>
 
@@ -65,7 +68,7 @@
                 {
                     <input type="hidden" asp-for="GenderPreference" />
                     <input class="form-control" value="@(string.IsNullOrEmpty(Model.GenderPreference) ? "No preference" : Model.GenderPreference)" disabled />
-                    <div class="form-text">Locked: there active bookings.</div>
+                    <div class="form-text">Locked: there are active bookings.</div>
                 }
             </div>
         </div>
@@ -202,10 +205,31 @@
     <script src="~/js/host-location.js" asp-append-version="true" defer></script>
 }
 
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var mode = document.getElementById('RentalMode');
+        var title = document.getElementById('amenitiesTitle');
+        var help = document.getElementById('amenitiesHelp');
+        if (!mode || !title || !help) return;
+
+        function update() {
+            var rooms = mode.value === 'SeparateRooms';
+            title.textContent = rooms ? 'Shared amenities' : 'Property amenities';
+            help.textContent = rooms
+                ? 'Pick the amenities shared by every room (Wi-Fi, kitchen, laundry...). You can add room-specific extras when you create each room.'
+                : 'Pick what the property offers. Guests see exactly these amenities.';
+        }
+
+        mode.addEventListener('change', update);
+        update();
+    });
+</script>
+
 <div class="card">
-    <div class="card-header fw-semibold">Building amenities</div>
+    @{ var byRoom = Model.RentalMode == "SeparateRooms"; }
+    <div class="card-header fw-semibold" id="amenitiesTitle">@(byRoom ? "Shared amenities" : "Property amenities")</div>
     <div class="card-body">
-        <p class="text-muted small">Pick what the property offers. If you rent it as a whole, guests see exactly these amenities. If you rent it by room, they apply to every room and you can add room-specific extras later.</p>
+        <p class="text-muted small" id="amenitiesHelp">@(byRoom ? "Pick the amenities shared by every room (Wi-Fi, kitchen, laundry...). You can add room-specific extras when you create each room." : "Pick what the property offers. Guests see exactly these amenities.")</p>
 
         @foreach (var group in Model.Amenities.GroupBy(a => a.Category))
         {

@@ -13,89 +13,111 @@
 <div class="row g-4">
     <div class="col-lg-8">
         <p class="text-muted">
-            Choose how guests can rent this unit. For each rental type you offer, set the price and how long a guest can
-            stay, counted in that type's own unit (nights, weeks, months...). Guests pick a start date and a duration,
-            and pay the price of the type they chose multiplied by the duration.
+            Turn on the rental types you want to offer and set a price and stay limits for each, counted in that
+            type's own unit. Guests pay the price of the type they pick multiplied by the duration.
         </p>
 
-        @foreach (var period in Model.Periods)
-        {
-            var type = Enum.Parse<PricingPeriod>(period);
-            var existing = Model.Items.FirstOrDefault(i => i.Period == period);
-            var ceiling = RentalPlan.AbsoluteMaxUnits(type);
-            var singular = RentalPlan.UnitLabel(type, 1);
-            var plural = RentalPlan.UnitLabel(type, 2);
+        <form asp-action="SavePrices" method="post" id="pricesForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="listingId" value="@Model.ListingId" />
 
             <div class="card mb-3">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span class="fw-semibold">@period</span>
-                    @if (existing != null)
+                <div class="list-group list-group-flush">
+                    @for (var i = 0; i < Model.Periods.Count; i++)
                     {
-                        <span class="badge text-bg-success">Offered</span>
-                    }
-                    else
-                    {
-                        <span class="badge text-bg-light border">Not offered</span>
-                    }
-                </div>
-                <div class="card-body">
-                    <form asp-action="SavePrice" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="listingId" value="@Model.ListingId" />
-                        <input type="hidden" name="period" value="@period" />
+                        var period = Model.Periods[i];
+                        var type = Enum.Parse<PricingPeriod>(period);
+                        var existing = Model.Items.FirstOrDefault(r => r.Period == period);
+                        var draft = Model.Draft?.FirstOrDefault(d => string.Equals(d.Period, period, StringComparison.OrdinalIgnoreCase));
 
-                        <div class="row g-3">
-                            <div class="col-12 col-md-4">
-                                <label class="form-label" for="price-@period">Price per @singular (EGP)</label>
-                                <input id="price-@period" name="price" type="number" step="any" min="0.01" class="form-control"
-                                       value="@(existing != null ? existing.Amount.ToString("0.##", CultureInfo.InvariantCulture) : "")" required />
-                            </div>
+                        var offered = draft != null ? draft.Offered : existing != null;
+                        var priceValue = draft != null ? draft.Price : existing?.Amount;
+                        var minValue = draft != null ? draft.MinUnits : (existing?.MinUnits ?? 1);
+                        var maxValue = draft != null ? draft.MaxUnits : existing?.MaxUnits;
 
-                            <div class="col-6 col-md-4">
-                                <label class="form-label" for="min-@period">Minimum (@plural)</label>
-                                <input id="min-@period" name="minUnits" type="number" min="1" max="@ceiling" class="form-control"
-                                       value="@(existing?.MinUnits ?? 1)" required />
-                            </div>
+                        var ceiling = RentalPlan.AbsoluteMaxUnits(type);
+                        var singular = RentalPlan.UnitLabel(type, 1);
+                        var plural = RentalPlan.UnitLabel(type, 2);
+                        var dis = offered ? null : "disabled";
 
-                            <div class="col-6 col-md-4">
-                                <label class="form-label" for="max-@period">Maximum (@plural)</label>
-                                <input id="max-@period" name="maxUnits" type="number" min="1" max="@ceiling" class="form-control"
-                                       value="@existing?.MaxUnits" placeholder="Up to @ceiling" />
+                        <div class="list-group-item py-3" data-price-row>
+                            <input type="hidden" name="prices[@i].Period" value="@period" />
+                            <div class="row g-3 align-items-center">
+                                <div class="col-12 col-md-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="offer-@period"
+                                               name="prices[@i].Offered" value="true" checked="@(offered ? "checked" : null)" data-price-toggle />
+                                        <input type="hidden" name="prices[@i].Offered" value="false" />
+                                        <label class="form-check-label fw-semibold" for="offer-@period">@period</label>
+                                    </div>
+                                    <div class="form-text ms-4 ps-1">per @singular</div>
+                                </div>
+
+                                <div class="col-12 col-md-3">
+                                    <label class="form-label small mb-1" for="price-@period">Price (EGP)</label>
+                                    <input id="price-@period" name="prices[@i].Price" type="number" step="any" min="0.01"
+                                           class="form-control" data-price-field required disabled="@dis"
+                                           value="@(priceValue.HasValue ? priceValue.Value.ToString("0.##", CultureInfo.InvariantCulture) : "")" />
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small mb-1" for="min-@period">Minimum (@plural)</label>
+                                    <input id="min-@period" name="prices[@i].MinUnits" type="number" min="1" max="@ceiling"
+                                           class="form-control" data-price-field required disabled="@dis" value="@minValue" />
+                                </div>
+
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small mb-1" for="max-@period">Maximum (@plural)</label>
+                                    <input id="max-@period" name="prices[@i].MaxUnits" type="number" min="1" max="@ceiling"
+                                           class="form-control" data-price-field disabled="@dis" value="@maxValue" placeholder="Up to @ceiling" />
+                                </div>
                             </div>
                         </div>
-
-                        <button type="submit" class="btn btn-primary btn-sm mt-3">
-                            @(existing == null ? "Offer " + period.ToLowerInvariant() + " rentals" : "Save changes")
-                        </button>
-                    </form>
-
-                    @if (existing != null)
-                    {
-                        <form asp-action="DeletePrice" method="post" class="mt-2" data-sk-confirm="Stop offering @period rentals?">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="listingId" value="@Model.ListingId" />
-                            <input type="hidden" name="priceId" value="@existing.Id" />
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Stop offering @period.ToLowerInvariant() rentals</button>
-                        </form>
                     }
                 </div>
             </div>
-        }
 
-        <div class="mt-4">
-            @if (Model.Items.Any())
-            {
-                <a class="btn btn-primary" asp-action="Images" asp-route-listingId="@Model.ListingId">Next: Photos</a>
-            }
-            else
-            {
-                <button type="button" class="btn btn-primary" disabled>Next: Photos</button>
-                <span class="text-muted small ms-2">Offer at least one rental type to continue.</span>
-            }
-        </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="submit" class="btn btn-primary">Save prices</button>
+                @if (Model.Items.Any())
+                {
+                    <a class="btn btn-outline-primary" asp-action="Images" asp-route-listingId="@Model.ListingId">Next: Photos</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-primary" disabled>Next: Photos</button>
+                    <span class="text-muted small">Offer and save at least one rental type to continue.</span>
+                }
+            </div>
+        </form>
     </div>
 
     <div class="col-lg-4">
         <partial name="_CheckList" model="Model.Checklist" />
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            document.querySelectorAll('[data-price-row]').forEach(function (row) {
+                var toggle = row.querySelector('[data-price-toggle]');
+                var fields = row.querySelectorAll('[data-price-field]');
+                if (!toggle) return;
+
+                function sync() {
+                    fields.forEach(function (field) { field.disabled = !toggle.checked; });
+                }
+
+                toggle.addEventListener('change', function () {
+                    sync();
+                    if (toggle.checked) {
+                        var first = row.querySelector('[data-price-field]');
+                        if (first) first.focus();
+                    }
+                });
+                sync();
+            });
+        })();
+    </script>
+}
