@@ -22,6 +22,9 @@ namespace Sakan.BLL.Service.Implementation
         protected virtual (bool Success, string Message) AfterTransition(IServiceProvider services, int bookingId)
             => (true, "");
 
+        /// <summary>Runs after the booking's transaction has committed. Used for notifications; failures are ignored.</summary>
+        protected virtual void AfterCommit(IServiceProvider services, int bookingId) { }
+
         public (bool Success, string Message) Run()
         {
             List<int> ids;
@@ -66,6 +69,9 @@ namespace Sakan.BLL.Service.Implementation
 
                     tx.Commit();
                     updated++;
+
+                    try { AfterCommit(services, id); }
+                    catch (Exception) { /* a notification problem must not count as a failed booking update */ }
                 }
                 catch (Exception)
                 {

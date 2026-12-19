@@ -39,6 +39,7 @@ namespace Sakan.PL
             // Add services to the container.
             builder.Services.AddControllersWithViews();
             builder.Services.AddSignalR();
+            builder.Services.AddSingleton<Sakan.BLL.Service.Abstraction.INotificationPublisher, SignalRNotificationPublisher>();
             builder.Services.AddDataAccess(builder.Configuration);   // DbContext + Identity + repositories
             builder.Services.AddBusinessLogic();                  // BLL services
             builder.Services.Configure<PlatformOptions>(builder.Configuration.GetSection(PlatformOptions.SectionName));
@@ -100,6 +101,7 @@ namespace Sakan.PL
                 .WithStaticAssets();
 
             app.MapHub<ChatHub>("/chatHub");
+            app.MapHub<NotificationHub>("/notificationHub");
 
             app.Run();
         }

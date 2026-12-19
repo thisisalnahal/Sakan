@@ -76,6 +76,18 @@
                 }
             </div>
         }
+
+        <div class="mt-4">
+            @if (Model.Items.Any())
+            {
+                <a class="btn btn-primary" asp-action="Review" asp-route-listingId="@Model.ListingId">Next: Review and publish</a>
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary" disabled>Next: Review and publish</button>
+                <span class="text-muted small ms-2">Upload at least one photo to continue.</span>
+            }
+        </div>
     </div>
 
     <div class="col-lg-4">

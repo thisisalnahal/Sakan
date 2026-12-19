@@ -1,7 +1,8 @@
-﻿using Sakan.BLL.Service.Abstraction;
+using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.AvailabilityBlock;
 using Sakan.DAL.Enums.Booking;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -16,6 +17,7 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IHostPenaltyService _penalties;
         private readonly IConversationService _conversations;
         private readonly ITransactionManager _transactions;
+        private readonly INotificationService _notifications;
 
         public HostBookingCommandService(
             IBookingRepository bookings,
@@ -25,7 +27,8 @@ namespace Sakan.BLL.Service.Implementation
             IPaymentService payments,
             IHostPenaltyService penalties,
             IConversationService conversations,
-            ITransactionManager transactions)
+            ITransactionManager transactions,
+            INotificationService notifications)
         {
             _bookings = bookings;
             _listings = listings;
@@ -35,6 +38,7 @@ namespace Sakan.BLL.Service.Implementation
             _penalties = penalties;
             _conversations = conversations;
             _transactions = transactions;
+            _notifications = notifications;
         }
 
         public async Task<(bool Success, string Message)> Accept(string hostId, int bookingId)
@@ -105,6 +109,12 @@ namespace Sakan.BLL.Service.Implementation
                 }
 
                 tx.Commit();
+
+                await _notifications.Notify(booking.GuestId, NotificationType.BookingConfirmed,
+                    "Your booking was accepted",
+                    $"The host accepted booking #{bookingId}. Your payment has been processed.",
+                    $"/Trips/Details/{bookingId}");
+
                 return (true, "Booking accepted.");
             }
             catch (Exception ex)
@@ -114,12 +124,13 @@ namespace Sakan.BLL.Service.Implementation
             }
         }
 
-        public Task<(bool Success, string Message)> Reject(string hostId, int bookingId, string? reason)
+        public async Task<(bool Success, string Message)> Reject(string hostId, int bookingId, string? reason)
         {
             var owned = GetOwnedPendingBooking(hostId, bookingId);
             if (!owned.Success || owned.Data == null)
-                return Task.FromResult((false, owned.Message));
+                return (false, owned.Message);
 
+            var booking = owned.Data;
             var text = string.IsNullOrWhiteSpace(reason) ? "Rejected by host" : reason.Trim();
 
             using var tx = _transactions.Begin();
@@ -129,43 +140,49 @@ namespace Sakan.BLL.Service.Implementation
                 if (!transition.Success)
                 {
                     tx.Rollback();
-                    return Task.FromResult((false, transition.Message));
+                    return (false, transition.Message);
                 }
 
                 var release = _payments.ReleaseAuthorization(bookingId);
                 if (!release.Success)
                 {
                     tx.Rollback();
-                    return Task.FromResult((false, release.Message));
+                    return (false, release.Message);
                 }
 
                 tx.Commit();
-                return Task.FromResult((true, "Booking rejected."));
+
+                await _notifications.Notify(booking.GuestId, NotificationType.BookingRejected,
+                    "Your booking request was declined",
+                    $"The host declined booking #{bookingId}. Nothing was charged.",
+                    $"/Trips/Details/{bookingId}");
+
+                return (true, "Booking rejected.");
             }
             catch (Exception ex)
             {
                 tx.Rollback();
-                return Task.FromResult((false, "Could not reject the booking: " + ex.Message));
+                return (false, "Could not reject the booking: " + ex.Message);
             }
         }
 
-        public Task<(bool Success, string Message)> Cancel(string hostId, int bookingId)
+        public async Task<(bool Success, string Message)> Cancel(string hostId, int bookingId)
         {
             var owned = GetOwnedBooking(hostId, bookingId);
             if (!owned.Success || owned.Data == null)
-                return Task.FromResult((false, owned.Message));
+                return (false, owned.Message);
 
             var booking = owned.Data;
 
             if (booking.Status != BookingStatus.Confirmed)
-                return Task.FromResult((false, "Only confirmed bookings can be cancelled."));
+                return (false, "Only confirmed bookings can be cancelled.");
 
             if (booking.CheckIn <= DateTime.UtcNow)
-                return Task.FromResult((false, "This booking has already started."));
+                return (false, "This booking has already started.");
 
             var listing = _listings.GetById(booking.ListingId);
             if (!listing.Success || listing.Data == null)
-                return Task.FromResult((false, "Listing not found."));
+                return (false, "Listing not found.");
 
             var hoursBeforeCheckIn = (booking.CheckIn - DateTime.UtcNow).TotalHours;
 
@@ -176,21 +193,21 @@ namespace Sakan.BLL.Service.Implementation
                 if (!transition.Success)
                 {
                     tx.Rollback();
-                    return Task.FromResult((false, transition.Message));
+                    return (false, transition.Message);
                 }
 
                 var refund = _payments.RefundForCancellation(bookingId, 100m);
                 if (!refund.Success)
                 {
                     tx.Rollback();
-                    return Task.FromResult((false, refund.Message));
+                    return (false, refund.Message);
                 }
 
                 var penalty = _penalties.CreateForHostCancellation(bookingId, hoursBeforeCheckIn);
                 if (!penalty.Success)
                 {
                     tx.Rollback();
-                    return Task.FromResult((false, penalty.Message));
+                    return (false, penalty.Message);
                 }
 
                 var block = _blocks.Add(new AvailabilityBlock
@@ -207,20 +224,31 @@ namespace Sakan.BLL.Service.Implementation
                 if (!block.Success)
                 {
                     tx.Rollback();
-                    return Task.FromResult((false, block.Message));
+                    return (false, block.Message);
                 }
 
                 tx.Commit();
-                return Task.FromResult((true, "Booking cancelled. The guest was refunded in full."));
+
+                await _notifications.Notify(booking.GuestId, NotificationType.BookingCancelled,
+                    "The host cancelled your booking",
+                    $"Booking #{bookingId} was cancelled by the host. You are being refunded in full.",
+                    $"/Trips/Details/{bookingId}");
+
+                await _notifications.Notify(hostId, NotificationType.PenaltyIssued,
+                    "Cancellation recorded",
+                    $"You cancelled booking #{bookingId}. A cancellation penalty may apply to your earnings.",
+                    "/HostEarnings");
+
+                return (true, "Booking cancelled. The guest was refunded in full.");
             }
             catch (Exception ex)
             {
                 tx.Rollback();
-                return Task.FromResult((false, "Could not cancel the booking: " + ex.Message));
+                return (false, "Could not cancel the booking: " + ex.Message);
             }
         }
 
-       
+
         private (bool Success, string Message, Booking? Data) GetOwnedBooking(string hostId, int bookingId)
         {
             var result = _bookings.GetById(bookingId);

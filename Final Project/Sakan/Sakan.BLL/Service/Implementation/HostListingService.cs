@@ -1,4 +1,5 @@
-﻿using Sakan.BLL.ModelVM.Hosting;
+﻿using Sakan.BLL.Helper;
+using Sakan.BLL.ModelVM.Hosting;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Listing;
@@ -44,6 +45,7 @@ namespace Sakan.BLL.Service.Implementation
                 if (unit.Listing == null)
                 {
                     vm.RentalUnitId = unit.Id;
+                    vm.PropertyId = unit.PropertyId;
                     vm.UnitName = unit.Name;
                     vm.PropertyTitle = unit.Property.Title;
                     vm.Status = ListingStatus.Draft.ToString();
@@ -62,8 +64,6 @@ namespace Sakan.BLL.Service.Implementation
                 vm.Description = listing.Description;
                 vm.CancellationPolicyId = listing.CancellationPolicyId;
                 vm.SecurityDepositAmount = listing.SecurityDepositAmount;
-                vm.MinStayDays = listing.MinStayDays;
-                vm.MaxStayDays = listing.MaxStayDays;
                 vm.CheckInTime = listing.CheckInTime.ToString("HH:mm");
                 vm.CheckOutTime = listing.CheckOutTime.ToString("HH:mm");
                 vm.RequiresHostApproval = listing.RequiresHostApproval;
@@ -97,6 +97,7 @@ namespace Sakan.BLL.Service.Implementation
                 if (unit != null)
                 {
                     model.UnitName = unit.Name;
+                    model.PropertyId = unit.PropertyId;
                     model.PropertyTitle = unit.Property.Title;
                     model.Status = ListingStatus.Draft.ToString();
                 }
@@ -129,8 +130,6 @@ namespace Sakan.BLL.Service.Implementation
                     Description = model.Description.Trim(),
                     Currency = ListingCurrency,
                     SecurityDepositAmount = model.SecurityDepositAmount,
-                    MinStayDays = model.MinStayDays,
-                    MaxStayDays = model.MaxStayDays,
                     CheckInTime = checkIn,
                     CheckOutTime = checkOut,
                     RequiresHostApproval = model.RequiresHostApproval,
@@ -155,8 +154,6 @@ namespace Sakan.BLL.Service.Implementation
             existing.Title = model.Title.Trim();
             existing.Description = model.Description.Trim();
             existing.SecurityDepositAmount = model.SecurityDepositAmount;
-            existing.MinStayDays = model.MinStayDays;
-            existing.MaxStayDays = model.MaxStayDays;
             existing.CheckInTime = checkIn;
             existing.CheckOutTime = checkOut;
             existing.RequiresHostApproval = model.RequiresHostApproval;
@@ -187,7 +184,9 @@ namespace Sakan.BLL.Service.Implementation
                         {
                             Id = p.Id,
                             Period = p.PricingPeriod.ToString(),
-                            Amount = p.Price
+                            Amount = p.Price,
+                            MinUnits = p.MinUnits,
+                            MaxUnits = p.MaxUnits
                         })
                         .ToList()
                 };
@@ -201,7 +200,7 @@ namespace Sakan.BLL.Service.Implementation
             }
         }
 
-        public (bool Success, string Message) SavePrice(int listingId, string period, decimal price, string hostId)
+        public (bool Success, string Message) SavePrice(int listingId, string period, decimal price, int? minUnits, int? maxUnits, string hostId)
         {
             var listing = _repo.GetOwnedListing(listingId, hostId);
             if (listing == null)
@@ -213,11 +212,33 @@ namespace Sakan.BLL.Service.Implementation
             if (price <= 0)
                 return (false, "Enter a price greater than zero.");
 
+            var ceiling = RentalPlan.AbsoluteMaxUnits(parsed);
+            var min = minUnits ?? 1;
+
+            if (min < 1)
+                return (false, "The minimum must be at least 1.");
+
+            if (min > ceiling)
+                return (false, $"The minimum for {parsed} rentals cannot exceed {ceiling} {RentalPlan.UnitLabel(parsed, ceiling)}.");
+
+            if (maxUnits.HasValue)
+            {
+                if (maxUnits.Value < min)
+                    return (false, "The maximum cannot be lower than the minimum.");
+
+                if (maxUnits.Value > ceiling)
+                    return (false, $"The maximum for {parsed} rentals cannot exceed {ceiling} {RentalPlan.UnitLabel(parsed, ceiling)}.");
+            }
+
             var existing = listing.Prices.FirstOrDefault(p => p.PricingPeriod == parsed);
             if (existing != null)
+            {
                 existing.Price = price;
+                existing.MinUnits = min;
+                existing.MaxUnits = maxUnits;
+            }
             else
-                listing.Prices.Add(new ListingPrice { PricingPeriod = parsed, Price = price });
+                listing.Prices.Add(new ListingPrice { PricingPeriod = parsed, Price = price, MinUnits = min, MaxUnits = maxUnits });
 
             listing.UpdatedAt = DateTime.UtcNow;
 
@@ -504,6 +525,7 @@ namespace Sakan.BLL.Service.Implementation
         {
             page.ListingId = listing.Id;
             page.RentalUnitId = listing.RentalUnitId;
+            page.PropertyId = listing.RentalUnit.PropertyId;
             page.UnitName = listing.RentalUnit.Name;
             page.PropertyTitle = listing.RentalUnit.Property.Title;
             page.Status = listing.Status.ToString();
@@ -513,9 +535,7 @@ namespace Sakan.BLL.Service.Implementation
 
         private static ListingChecklistVM BuildChecklist(Listing l)
         {
-            var stayOk = (!l.MinStayDays.HasValue || l.MinStayDays.Value >= 1)
-                && (!l.MaxStayDays.HasValue || l.MaxStayDays.Value >= 1)
-                && (!l.MinStayDays.HasValue || !l.MaxStayDays.HasValue || l.MaxStayDays.Value >= l.MinStayDays.Value);
+            var stayOk = l.Prices.All(p => !p.MaxUnits.HasValue || p.MaxUnits.Value >= (p.MinUnits ?? 1));
 
             var items = new List<ChecklistItemVM>
             {
@@ -523,7 +543,7 @@ namespace Sakan.BLL.Service.Implementation
                 new() { Text = "The unit and the property are active", Done = l.RentalUnit.IsActive && l.RentalUnit.Property.IsActive },
                 new() { Text = "At least one price", Done = l.Prices.Any() },
                 new() { Text = "A main photo", Done = l.Images.Any(i => i.IsPrimary) },
-                new() { Text = "Valid minimum and maximum stay", Done = stayOk },
+                new() { Text = "Valid stay limits for every rental type", Done = stayOk },
                 new() { Text = "An active cancellation policy", Done = l.CancellationPolicy.IsActive }
             };
 
@@ -546,9 +566,6 @@ namespace Sakan.BLL.Service.Implementation
 
             if (!TimeOnly.TryParseExact(m.CheckOutTime, "HH:mm", out checkOut))
                 return "Enter a valid check-out time.";
-
-            if (m.MinStayDays.HasValue && m.MaxStayDays.HasValue && m.MaxStayDays.Value < m.MinStayDays.Value)
-                return "The maximum stay cannot be shorter than the minimum stay.";
 
             var policy = _policies.GetByIdWithRules(m.CancellationPolicyId);
             if (policy == null || !policy.IsActive)

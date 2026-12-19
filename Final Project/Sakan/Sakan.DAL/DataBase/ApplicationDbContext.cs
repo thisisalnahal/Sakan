@@ -66,6 +66,8 @@ namespace Sakan.DAL.DataBase
         // Wishlist (favorites)
         public DbSet<Wishlist> Wishlists => Set<Wishlist>();
         public DbSet<Favorite> Favorites => Set<Favorite>();
+        // Notifications
+        public DbSet<Notification> Notifications { get; set; }
     }
 } 
 

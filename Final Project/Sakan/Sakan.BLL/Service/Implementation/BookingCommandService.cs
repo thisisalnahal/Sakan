@@ -9,6 +9,7 @@ using Sakan.DAL.Enums.ApplicationUser;
 using Sakan.DAL.Enums.Booking;
 using Sakan.DAL.Enums.Property;
 using Sakan.DAL.Enums.Listing;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
@@ -25,6 +26,7 @@ namespace Sakan.BLL.Service.Implementation
         private readonly BookingStateMachine _stateMachine;
         private readonly ITransactionManager _transactions;
         private readonly IOptions<PlatformOptions> _options;
+        private readonly INotificationService _notifications;
 
         public BookingCommandService(
             IBookingRepository bookings,
@@ -36,7 +38,8 @@ namespace Sakan.BLL.Service.Implementation
             IConversationService conversations,
             BookingStateMachine stateMachine,
             ITransactionManager transactions,
-            IOptions<PlatformOptions> options)
+            IOptions<PlatformOptions> options,
+            INotificationService notifications)
         {
             _bookings = bookings;
             _listings = listings;
@@ -48,6 +51,7 @@ namespace Sakan.BLL.Service.Implementation
             _stateMachine = stateMachine;
             _transactions = transactions;
             _options = options;
+            _notifications = notifications;
         }
 
         public async Task<(bool Success, string Message, int? Data)> Create(string guestId, CreateBookingVM model)
@@ -208,6 +212,27 @@ namespace Sakan.BLL.Service.Implementation
                 }
 
                 tx.Commit();
+
+                // Only after the commit: a rolled-back booking must not notify anyone.
+                if (listing.RequiresHostApproval)
+                {
+                    await _notifications.Notify(host.Data, NotificationType.BookingRequested,
+                        "New booking request",
+                        $"Booking #{booking.Id} for \"{listing.Title}\" is waiting for your answer.",
+                        "/HostRequests");
+                }
+                else
+                {
+                    await _notifications.Notify(host.Data, NotificationType.BookingConfirmed,
+                        "New booking",
+                        $"\"{listing.Title}\" was booked (booking #{booking.Id}).",
+                        $"/HostBookings/Details/{booking.Id}");
+
+                    await _notifications.Notify(guestId, NotificationType.BookingConfirmed,
+                        "Booking confirmed",
+                        $"Your booking #{booking.Id} for \"{listing.Title}\" is confirmed.",
+                        $"/Trips/Details/{booking.Id}");
+                }
 
                 var message = listing.RequiresHostApproval
                     ? "Booking request sent. The host has 24 hours to respond."

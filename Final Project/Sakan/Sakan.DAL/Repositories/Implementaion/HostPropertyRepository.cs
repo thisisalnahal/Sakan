@@ -64,7 +64,9 @@ namespace Sakan.DAL.Repositories.Implementation
                 .Include(p => p.SharedSpaces)
                 .Include(p => p.PropertyAmenities).ThenInclude(pa => pa.Amenity)
                 .Include(p => p.RentalUnits).ThenInclude(u => u.UnitAmenities).ThenInclude(ua => ua.Amenity)
-                .FirstOrDefault(p => p.Id == propertyId && p.HostId == hostId); 
+                .Include(p => p.RentalUnits).ThenInclude(u => u.Listing).ThenInclude(l => l!.Prices)
+                .Include(p => p.RentalUnits).ThenInclude(u => u.Listing).ThenInclude(l => l!.Images)
+                .FirstOrDefault(p => p.Id == propertyId && p.HostId == hostId);
         }
 
         public bool HasActiveBookings(int propertyId)

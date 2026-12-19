@@ -6,6 +6,10 @@ namespace Sakan.BLL.ModelVM.Explore
     {
         public string Period { get; set; } = string.Empty;
         public decimal Amount { get; set; }
+
+        // Effective stay limits for this rental type, in units of the type.
+        public int MinUnits { get; set; } = 1;
+        public int MaxUnits { get; set; } = 1;
     }
 
     public class PolicyRuleLineVM

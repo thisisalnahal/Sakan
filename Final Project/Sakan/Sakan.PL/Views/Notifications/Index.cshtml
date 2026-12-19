@@ -1,0 +1,94 @@
+@model NotificationPageVM
+@{
+    ViewData["Title"] = "Notifications";
+
+    (string Icon, string Tone) IconFor(string type) => type switch
+    {
+        "BookingRequested" => ("bi-calendar-plus", ""),
+        "BookingConfirmed" => ("bi-calendar-check", "success"),
+        "BookingRejected" or "BookingCancelled" => ("bi-calendar-x", "danger"),
+        "BookingExpired" => ("bi-hourglass-bottom", "warning"),
+        "StayStarted" => ("bi-door-open", ""),
+        "StayCompleted" => ("bi-patch-check", "success"),
+        "PaymentCaptured" => ("bi-cash-coin", "success"),
+        "InstallmentDue" => ("bi-alarm", "warning"),
+        "InstallmentPaid" => ("bi-cash-stack", "success"),
+        "PaymentFailed" => ("bi-exclamation-octagon", "danger"),
+        "RefundIssued" => ("bi-arrow-counterclockwise", ""),
+        "PayoutReleased" => ("bi-bank", "success"),
+        "DepositReleased" => ("bi-shield-check", "success"),
+        "PenaltyIssued" => ("bi-exclamation-triangle", "danger"),
+        "DisputeOpened" => ("bi-flag", "warning"),
+        "DisputeResolved" => ("bi-hammer", ""),
+        "VerificationApproved" => ("bi-patch-check", "success"),
+        "VerificationRejected" => ("bi-patch-exclamation", "danger"),
+        "ReviewReceived" => ("bi-star", ""),
+        "NewMessage" => ("bi-chat-dots", ""),
+        _ => ("bi-bell", "")
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 mb-0">Notifications</h1>
+        <div class="small text-muted">@Model.UnreadCount unread · @Model.Total total</div>
+    </div>
+    @if (Model.UnreadCount > 0)
+    {
+        <form asp-controller="Notifications" asp-action="MarkAllRead" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Mark all as read</button>
+        </form>
+    }
+</div>
+
+<div id="newNotifBanner" class="alert alert-info d-none">
+    New notifications arrived. <a href="@Url.Action("Index", "Notifications")">Refresh the list</a>
+</div>
+
+@if (!Model.Items.Any())
+{
+    <partial name="_EmptyState" model='"No notifications yet. Booking, payment and account updates will show up here."' />
+}
+else
+{
+    <div class="card sk-notif-page overflow-hidden">
+        @foreach (var n in Model.Items)
+        {
+            var (icon, tone) = IconFor(n.Type);
+            <a class="sk-notif-item @(n.IsRead ? "" : "is-unread")" asp-controller="Notifications" asp-action="Open" asp-route-id="@n.Id">
+                <span class="sk-notif-icon @(tone == "" ? "" : "is-" + tone)"><i class="bi @icon"></i></span>
+                <span class="sk-notif-body">
+                    <span class="sk-notif-title">@n.Title</span>
+                    <span class="sk-notif-text">@n.Message</span>
+                    <span class="sk-notif-time">@EgyptTime.Format(n.CreatedAt)</span>
+                </span>
+            </a>
+        }
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="mt-3" aria-label="Notifications pages">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page - 1)">Previous</a>
+                </li>
+                <li class="page-item disabled"><span class="page-link">@Model.Page / @Model.TotalPages</span></li>
+                <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page + 1)">Next</a>
+                </li>
+            </ul>
+        </nav>
+    }
+}
+
+@section Scripts {
+    <script>
+        // A push arrived while this page is open: offer a refresh instead of moving the list under the reader.
+        document.addEventListener('sk:notification', function () {
+            var banner = document.getElementById('newNotifBanner');
+            if (banner) banner.classList.remove('d-none');
+        });
+    </script>
+}

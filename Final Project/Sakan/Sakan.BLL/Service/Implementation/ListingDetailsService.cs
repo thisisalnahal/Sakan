@@ -106,10 +106,17 @@ namespace Sakan.BLL.Service.Implementation
                         .ToList(),
                     Prices = listing.Prices
                         .OrderBy(p => Array.IndexOf(PeriodOrder, p.PricingPeriod))
-                        .Select(p => new PriceOptionVM
+                        .Select(p =>
                         {
-                            Period = p.PricingPeriod.ToString(),
-                            Amount = p.Price
+                            var cap = RentalPlan.AbsoluteMaxUnits(p.PricingPeriod);
+                            var min = Math.Max(1, p.MinUnits ?? 1);
+                            return new PriceOptionVM
+                            {
+                                Period = p.PricingPeriod.ToString(),
+                                Amount = p.Price,
+                                MinUnits = min,
+                                MaxUnits = Math.Max(min, Math.Min(cap, p.MaxUnits ?? cap))
+                            };
                         })
                         .ToList(),
                     BuildingAmenities = buildingAmenities,

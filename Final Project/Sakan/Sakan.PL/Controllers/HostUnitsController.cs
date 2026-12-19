@@ -28,7 +28,7 @@ namespace Sakan.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(HostUnitFormVM model)
+        public IActionResult Create(HostUnitFormVM model, string? next)
         {
             if (!ModelState.IsValid)
             {
@@ -45,7 +45,11 @@ namespace Sakan.PL.Controllers
             }
 
             TempData["Success"] = result.Message;
-            return RedirectToAction("Details", "HostProperties", new { id = model.PropertyId });
+
+            if (next == "another")
+                return RedirectToAction(nameof(Create), new { propertyId = model.PropertyId });
+
+            return RedirectToAction("Edit", "HostListings", new { unitId = result.Data });
         }
 
         [HttpGet]

@@ -58,7 +58,12 @@ namespace Sakan.PL.Controllers
             }
 
             TempData["Success"] = result.Message;
-            return RedirectToAction(nameof(Details), new { id = result.Data });
+
+            // Whole-property rentals already have their unit: go straight to the listing.
+            // Room-by-room properties continue with the first room.
+            return result.UnitId.HasValue
+                ? RedirectToAction("Edit", "HostListings", new { unitId = result.UnitId.Value })
+                : RedirectToAction("Create", "HostUnits", new { propertyId = result.Data });
         }
 
         [HttpGet]

@@ -1,5 +1,6 @@
 @model Sakan.BLL.ModelVM.Explore.ListingDetailsVM
 @using Sakan.BLL.Helper
+@using Sakan.DAL.Enums.ListingPrice
 
 @{
     ViewData["Title"] = Model.Title;
@@ -10,6 +11,8 @@
     var lowestPrice = Model.Prices.OrderBy(p => p.Amount).FirstOrDefault()?.Amount ?? 0m;
 
     var priceMap = Model.Prices.GroupBy(p => p.Period).ToDictionary(g => g.Key, g => g.First().Amount);
+    var priceInfo = Model.Prices.GroupBy(p => p.Period)
+        .ToDictionary(g => g.Key, g => new { amount = g.First().Amount, min = g.First().MinUnits, max = g.First().MaxUnits });
     var hasDates = Model.CheckIn.HasValue && Model.CheckOut.HasValue;
     var defaultPeriod = Model.SelectedPeriod != null && priceMap.ContainsKey(Model.SelectedPeriod) ? Model.SelectedPeriod
         : hasDates && priceMap.ContainsKey("Daily") ? "Daily"
@@ -98,8 +101,6 @@
                 <span class="sk-section-kicker">Stay details</span>
                 <dl class="sk-kv sk-kv--grid mt-3">
                     <dt>Unit</dt><dd>@(string.IsNullOrWhiteSpace(Model.UnitName) ? "-" : Model.UnitName)</dd>
-                    <dt>Minimum stay</dt><dd>@(Model.MinStayDays.HasValue ? Model.MinStayDays + " nights" : "Flexible")</dd>
-                    <dt>Maximum stay</dt><dd>@(Model.MaxStayDays.HasValue ? Model.MaxStayDays + " nights" : "Flexible")</dd>
                     <dt>Approval</dt><dd>@(Model.RequiresHostApproval ? "Host approval required" : "Instant booking")</dd>
                     <dt>Cancellation policy</dt><dd>@(string.IsNullOrWhiteSpace(Model.PolicyName) ? "-" : Model.PolicyName)</dd>
                 </dl>
@@ -184,6 +185,10 @@
                                 <div class="sk-detail-price sk-detail-price--pill">
                                     <span>@price.Period</span>
                                     <strong>@MoneyFormat.Egp(price.Amount, Model.Currency)</strong>
+                                    <small class="sk-muted d-block">
+                                        @{ var priceType = Enum.Parse<PricingPeriod>(price.Period); }
+                                        Stay: @price.MinUnits to @price.MaxUnits @RentalPlan.UnitLabel(priceType, price.MaxUnits)
+                                    </small>
                                 </div>
                             </div>
                         }
@@ -202,7 +207,9 @@
                 </div>
 
                                <form id="bookingForm" asp-controller="Book" asp-action="Create" method="get"
-                      data-blocked="@System.Text.Json.JsonSerializer.Serialize(Model.BlockedNights)">
+                      data-blocked="@System.Text.Json.JsonSerializer.Serialize(Model.BlockedNights)"
+                      data-prices="@System.Text.Json.JsonSerializer.Serialize(priceInfo)"
+                      data-currency="@Model.Currency">
                     <input type="hidden" name="listingId" value="@Model.Id" />
                     <input type="hidden" name="period" id="period" value="@defaultPeriod" />
                     <input type="hidden" name="units" id="units" value="@initialUnits" />
@@ -222,8 +229,20 @@
 
                     <div class="mb-3" id="dailyEnd">
                         <label class="form-label" for="checkOut">Check-out</label>
-                        <input id="checkOut" name="checkOut" type="text" autocomplete="off" placeholder="yyyy-mm-dd" value="@Model.CheckOut?.ToString("yyyy-MM-dd")" class="form-control" required />
+                        <input id="checkOut" type="text" autocomplete="off" placeholder="yyyy-mm-dd" value="@Model.CheckOut?.ToString("yyyy-MM-dd")" class="form-control" />
                     </div>
+
+                    <div class="mb-3" id="stepper" hidden>
+                        <label class="form-label" for="unitsView">Duration</label>
+                        <div class="input-group">
+                            <button type="button" class="btn btn-outline-secondary" id="unitsMinus" aria-label="Shorter">-</button>
+                            <input type="text" id="unitsView" class="form-control text-center" readonly />
+                            <button type="button" class="btn btn-outline-secondary" id="unitsPlus" aria-label="Longer">+</button>
+                        </div>
+                    </div>
+
+                    <div class="form-text mb-2" id="limitsHint"></div>
+                    <div class="small sk-muted mb-3" id="summary" aria-live="polite"></div>
 
                     <div class="mb-4">
                         <label class="form-label" for="guests">Guests</label>
