@@ -22,6 +22,7 @@ public class PropertyAddressConfiguration : IEntityTypeConfiguration<PropertyAdd
         b.Property(x => x.PostalCode).HasMaxLength(20);
         b.Property(x => x.ApartmentNumber).HasMaxLength(20);
         b.Property(x => x.AdditionalDetails).HasMaxLength(500);
+        b.Property(x => x.PlaceId).HasMaxLength(300);
         b.Property(x => x.Latitude).HasPrecision(9, 6);
         b.Property(x => x.Longitude).HasPrecision(9, 6);
     }

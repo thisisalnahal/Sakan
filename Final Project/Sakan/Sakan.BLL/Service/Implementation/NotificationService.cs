@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using Sakan.BLL.ModelVM;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.Constants;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
 using Sakan.DAL.Enums.Notifications;
@@ -62,6 +63,28 @@ namespace Sakan.BLL.Service.Implementation
 
             // Stored. Pushing is best effort: the user also sees it the next time they open the bell.
             await PushAsync(userId, entity);
+        }
+
+        public async Task NotifyAdmins(NotificationType type, string title, string message, string? link = null)
+        {
+            List<string> adminIds;
+            try
+            {
+                adminIds = await (from userRole in _context.UserRoles
+                                  join role in _context.Roles on userRole.RoleId equals role.Id
+                                  where role.Name == Roles.Admin
+                                  select userRole.UserId)
+                    .Distinct()
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not look up the admins to notify about a {Type} notification", type);
+                return;
+            }
+
+            foreach (var adminId in adminIds)
+                await Notify(adminId, type, title, message, link);
         }
 
         public async Task NotifyOrRefresh(string? userId, NotificationType type, string title, string message, string? link = null)

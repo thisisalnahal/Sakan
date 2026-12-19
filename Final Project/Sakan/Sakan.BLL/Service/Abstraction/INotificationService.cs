@@ -12,6 +12,9 @@ namespace Sakan.BLL.Service.Abstraction
         /// </summary>
         Task Notify(string? userId, NotificationType type, string title, string message, string? link = null);
 
+        /// <summary>Sends the same notification to every user in the Admin role.</summary>
+        Task NotifyAdmins(NotificationType type, string title, string message, string? link = null);
+
         /// <summary>
         /// Stores a notification that stands for a whole conversation: while an unread notification of
         /// this type already points at the same link, it is refreshed (latest title, text and time)

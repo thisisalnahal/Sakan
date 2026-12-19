@@ -18,7 +18,9 @@ namespace Sakan.BLL.Helper
         {
             new(@"!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)", RegexOptions.Compiled),
             new(@"@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)", RegexOptions.Compiled),
-            new(@"[?&](?:q|ll|query|destination)=(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)", RegexOptions.Compiled | RegexOptions.IgnoreCase),
+            new(@"[?&](?:q|ll|query|destination)=(-?\d+(?:\.\d+)?)(?:,|%2C)[+\s]*(-?\d+(?:\.\d+)?)", RegexOptions.Compiled | RegexOptions.IgnoreCase),
+            // Path form used by shared links: /maps/search/29.99,+31.16/ and /maps/place/29.99,31.16/
+            new(@"/maps/(?:search|place|dir)/(-?\d+(?:\.\d+)?),[+\s]*(-?\d+(?:\.\d+)?)", RegexOptions.Compiled | RegexOptions.IgnoreCase),
             new(@"^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$", RegexOptions.Compiled)
         };
 

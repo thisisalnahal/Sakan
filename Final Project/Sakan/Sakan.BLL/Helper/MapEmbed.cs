@@ -32,7 +32,8 @@ namespace Sakan.BLL.Helper
             if (!HasCoordinates((decimal)latitude, (decimal)longitude))
                 return null;
 
-            var keyed = !string.IsNullOrWhiteSpace(options.EmbedApiKey);
+            var key = options.EffectiveEmbedKey;
+            var keyed = !string.IsNullOrWhiteSpace(key);
             var template = keyed ? options.KeyedEmbedUrlTemplate : options.EmbedUrlTemplate;
             if (string.IsNullOrWhiteSpace(template))
                 return null;
@@ -42,7 +43,7 @@ namespace Sakan.BLL.Helper
                 .Replace("{lng}", Number(longitude), StringComparison.Ordinal)
                 .Replace("{zoom}", Math.Clamp(zoom, 1, 21).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
                 .Replace("{language}", Uri.EscapeDataString(options.Language ?? "en"), StringComparison.Ordinal)
-                .Replace("{key}", Uri.EscapeDataString(options.EmbedApiKey ?? string.Empty), StringComparison.Ordinal);
+                .Replace("{key}", Uri.EscapeDataString(key ?? string.Empty), StringComparison.Ordinal);
         }
 
         // A point on the map, for the "open in Google Maps" link.

@@ -31,6 +31,10 @@
         VerificationApproved: ['bi-patch-check', 'success'],
         VerificationRejected: ['bi-patch-exclamation', 'danger'],
         ReviewReceived: ['bi-star', 'info'],
+        VerificationRequested: ['bi-person-vcard', 'warning'],
+        PropertyPendingApproval: ['bi-building-check', 'warning'],
+        PropertyApproved: ['bi-building-check', 'success'],
+        PropertyRejected: ['bi-building-x', 'danger'],
         NewMessage: ['bi-chat-dots', 'info'],
         General: ['bi-bell', 'info']
     };

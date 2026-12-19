@@ -3,6 +3,7 @@ using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.ViewModels.Properties;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Enums.Property;
 using Sakan.DAL.Repositories.Abstraction;
 
@@ -13,11 +14,13 @@ namespace Sakan.BLL.Service.Implementation
         private const int PageSize = 10;
         private readonly IPropertyRepository _repo;
         private readonly IAuditService _audit;
+        private readonly INotificationService _notifications;
 
-        public PropertyService(IPropertyRepository repo, IAuditService audit)
+        public PropertyService(IPropertyRepository repo, IAuditService audit, INotificationService notifications)
         {
             _repo = repo;
             _audit = audit;
+            _notifications = notifications;
         }
 
         // MODIFIED: new optional parameter approvalStatus at the end
@@ -188,6 +191,22 @@ namespace Sakan.BLL.Service.Implementation
 
             _audit.Log(adminId, approve ? "ApproveProperty" : "RejectProperty",
                 nameof(Property), id.ToString(), $"Title={property.Title}");
+
+            try
+            {
+                _notifications.Notify(property.HostId,
+                    approve ? NotificationType.PropertyApproved : NotificationType.PropertyRejected,
+                    approve ? "Your property was approved" : "Your property was rejected",
+                    approve
+                        ? $"\"{property.Title}\" was approved. Its listings can now appear in Explore."
+                        : $"\"{property.Title}\" was rejected by an admin. Edit it and it will be sent for review again.",
+                    $"/HostProperties/Details/{id}").GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                // Notifications are best effort.
+            }
+
             return (true, approve
                 ? "Property approved. Its listings can now appear in Explore."
                 : "Property rejected. It will not appear in Explore.");

@@ -99,6 +99,10 @@ namespace Sakan.BLL.Service.Implementation
                     $"/Reports/Details/{dispute.Id}");
             }
 
+            PushAdmins("New check-in issue to review",
+                $"A guest reported an issue on booking #{vm.BookingId}. It needs an admin review.",
+                $"/AdminDisputes/Details/{dispute.Id}");
+
             return (true, "Check-in issue reported.");
         }
 
@@ -152,6 +156,10 @@ namespace Sakan.BLL.Service.Implementation
                 "The host filed a damage claim",
                 $"A damage claim of {vm.ClaimedAmount:N2} {booking.Currency} was filed against the security deposit of booking #{vm.BookingId}. Open it to respond.",
                 $"/Reports/Details/{dispute.Id}");
+
+            PushAdmins("New damage claim to review",
+                $"A host claimed {vm.ClaimedAmount:N2} {booking.Currency} from the deposit of booking #{vm.BookingId}. It needs an admin review.",
+                $"/AdminDisputes/Details/{dispute.Id}");
 
             return (true, "Damage claim submitted.");
         }
@@ -241,6 +249,12 @@ namespace Sakan.BLL.Service.Implementation
         private void Push(string? userId, NotificationType type, string title, string message, string link)
         {
             try { _notifications.Notify(userId, type, title, message, link).GetAwaiter().GetResult(); }
+            catch (Exception) { /* Notifications are best effort. */ }
+        }
+
+        private void PushAdmins(string title, string message, string link)
+        {
+            try { _notifications.NotifyAdmins(NotificationType.DisputeOpened, title, message, link).GetAwaiter().GetResult(); }
             catch (Exception) { /* Notifications are best effort. */ }
         }
 

@@ -1,6 +1,15 @@
 ﻿@*  *@
 @using Sakan.BLL.ModelVM.Hosting
+@using System.Globalization
+@using Microsoft.Extensions.Options
+@using Sakan.BLL.Options
+@inject IOptions<MapOptions> MapOptionsAccessor
 @model HostPropertyFormVM
+@{
+    var mapOptions = MapOptionsAccessor.Value;
+    var hasMapKey = !string.IsNullOrWhiteSpace(mapOptions.BrowserApiKey);
+    var hasSavedLocation = Model.Latitude != 0 || Model.Longitude != 0;
+}
 
 <div class="card mb-4">
     <div class="card-header fw-semibold">Basics</div>
@@ -120,28 +129,65 @@
 </div>
 
 <div class="card mb-4 sk-location-form">
-    <div class="card-header fw-semibold">Location link</div>
+    <div class="card-header fw-semibold">Location</div>
     <div class="card-body">
-        <div class="row g-3">
-            <div class="col-12">
-                @* the saved location is kept here (hidden) so it is not lost if the form is shown again *@
-                <input type="hidden" asp-for="Latitude" />
-                <input type="hidden" asp-for="Longitude" />
+        @* the saved location is kept here (hidden) so it is not lost if the form is shown again *@
+        <input type="hidden" asp-for="Latitude" />
+        <input type="hidden" asp-for="Longitude" />
+        <input type="hidden" asp-for="PlaceId" />
 
-                <label asp-for="MapLink" class="form-label">Google Maps link (optional)</label>
-                <input asp-for="MapLink" class="form-control" placeholder="https://maps.app.goo.gl/..." />
-                <span asp-validation-for="MapLink" class="text-danger"></span>
-                <div class="form-text">
-                    Open your property in Google Maps, press Share, copy the link and paste it here.
-                    Guests see the exact location only after their booking is confirmed.
-                </div>
-                @if (Model.Latitude != 0 || Model.Longitude != 0)
-                {
-                    <div class="form-text text-success">
-                        A location is already saved. Paste a new link only if you want to change it.
+        <div class="row g-3">
+            @if (hasMapKey)
+            {
+                <div class="col-12">
+                    <div id="hostLocation"
+                         data-key="@mapOptions.BrowserApiKey"
+                         data-map-id="@mapOptions.MapId"
+                         data-language="@mapOptions.Language"
+                         data-lat="@Model.Latitude.ToString(CultureInfo.InvariantCulture)"
+                         data-lng="@Model.Longitude.ToString(CultureInfo.InvariantCulture)">
+                        <span class="form-label d-block">Search for the property's address</span>
+                        <div id="placeSearch" class="mb-3"></div>
+                        <div id="hostMap" style="height: 340px; border-radius: .5rem;" role="application"
+                             aria-label="Map. Drag the pin to the exact entrance of the property."></div>
+                        <div id="hostLocationStatus" class="form-text mt-2" aria-live="polite">
+                            @(hasSavedLocation
+                                ? "A location is saved. Search again or drag the pin to change it."
+                                : "Search for the address, then drag the pin to the exact entrance.")
+                            Guests see the exact location only after their booking is confirmed.
+                        </div>
+                        <span asp-validation-for="Latitude" class="text-danger"></span>
                     </div>
-                }
-            </div>
+                </div>
+
+                <div class="col-12">
+                    <details id="mapLinkFallback">
+                        <summary class="small">Use a Google Maps link instead</summary>
+                        <label asp-for="MapLink" class="form-label mt-2">Google Maps link</label>
+                        <input asp-for="MapLink" class="form-control" placeholder="https://maps.app.goo.gl/..." />
+                        <span asp-validation-for="MapLink" class="text-danger"></span>
+                        <div class="form-text">Press Share in Google Maps, copy the link and paste it here.</div>
+                    </details>
+                </div>
+            }
+            else
+            {
+                <div class="col-12">
+                    <label asp-for="MapLink" class="form-label">Google Maps link (optional)</label>
+                    <input asp-for="MapLink" class="form-control" placeholder="https://maps.app.goo.gl/..." />
+                    <span asp-validation-for="MapLink" class="text-danger"></span>
+                    <div class="form-text">
+                        Open your property in Google Maps, press Share, copy the link and paste it here.
+                        Guests see the exact location only after their booking is confirmed.
+                    </div>
+                    @if (hasSavedLocation)
+                    {
+                        <div class="form-text text-success">
+                            A location is already saved. Paste a new link only if you want to change it.
+                        </div>
+                    }
+                </div>
+            }
 
             <div class="col-12">
                 <label asp-for="AdditionalDetails" class="form-label">Additional details</label>
@@ -150,6 +196,11 @@
         </div>
     </div>
 </div>
+
+@if (hasMapKey)
+{
+    <script src="~/js/host-location.js" asp-append-version="true" defer></script>
+}
 
 <div class="card">
     <div class="card-header fw-semibold">Building amenities</div>

@@ -1,10 +1,13 @@
+using Microsoft.Extensions.Options;
 using Sakan.BLL.ModelVM;
 using Sakan.BLL.ModelVM.Hosting;
 using Sakan.BLL.ModelVM.Properties;
+using Sakan.BLL.Options;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
 using Sakan.BLL.Helper;
 using Sakan.DAL.Enums.Listing;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Enums.Property;
 using Sakan.DAL.Enums.RentalUnit;
 using Sakan.DAL.Repositories.Abstraction;
@@ -16,11 +19,22 @@ namespace Sakan.BLL.Service.Implementation
         private const int PageSize = 10;
         private readonly IHostPropertyRepository _repo;
         private readonly IAmenityRepository _amenities;
+        private readonly IGeocodingService _geocoding;
+        private readonly IOptions<MapOptions> _map;
+        private readonly INotificationService _notifications;
 
-        public HostPropertyService(IHostPropertyRepository repo, IAmenityRepository amenities)
+        public HostPropertyService(
+            IHostPropertyRepository repo,
+            IAmenityRepository amenities,
+            IGeocodingService geocoding,
+            IOptions<MapOptions> map,
+            INotificationService notifications)
         {
             _repo = repo;
             _amenities = amenities;
+            _geocoding = geocoding;
+            _map = map;
+            _notifications = notifications;
         }
 
 
@@ -166,6 +180,7 @@ namespace Sakan.BLL.Service.Implementation
                     FloorNumber = a?.FloorNumber,
                     Latitude = a?.Latitude ?? 0m,
                     Longitude = a?.Longitude ?? 0m,
+                    PlaceId = a?.PlaceId,
                     AdditionalDetails = a?.AdditionalDetails,
                     AmenityIds = p.PropertyAmenities.Select(pa => pa.AmenityId).ToList(),
                     CanChangeRentalMode = !p.RentalUnits.Any(),
@@ -202,6 +217,10 @@ namespace Sakan.BLL.Service.Implementation
             var error = Validate(model, out var type, out var mode, out var gender);
             if (error != null)
                 return (false, error, 0, null);
+
+            var locationError = ValidateLocation(model, null);
+            if (locationError != null)
+                return (false, locationError, 0, null);
 
             // A property rented as a whole has exactly one unit, so it is created together with the property.
             RentalUnit? unit = null;
@@ -241,6 +260,8 @@ namespace Sakan.BLL.Service.Implementation
             if (result.HasError)
                 return (false, result.Error ?? "Could not save the property.", 0, null);
 
+            NotifyAdminsAboutProperty(property.Id, property.Title, resubmitted: false);
+
             var message = unit != null
                 ? "Property saved and sent for admin approval. Now describe your listing."
                 : "Property saved and sent for admin approval. Now add your first room.";
@@ -257,6 +278,10 @@ namespace Sakan.BLL.Service.Implementation
             var error = Validate(model, out var type, out var mode, out var gender);
             if (error != null)
                 return (false, error);
+
+            var locationError = ValidateLocation(model, property.PropertyAddress);
+            if (locationError != null)
+                return (false, locationError);
 
 
             if (mode != property.RentalMode && property.RentalUnits.Any())
@@ -276,12 +301,16 @@ namespace Sakan.BLL.Service.Implementation
             property.PropertyAddress ??= new PropertyAddress { PropertyId = property.Id };
             ApplyAddress(property.PropertyAddress, model);
 
-            if (property.ApprovalStatus == PropertyApprovalStatus.Rejected)
+            var resubmitted = property.ApprovalStatus == PropertyApprovalStatus.Rejected;
+            if (resubmitted)
                 property.ApprovalStatus = PropertyApprovalStatus.Pending;
 
             var result = _repo.SaveProperty(property, ValidAmenityIds(model.AmenityIds));
             if (result.HasError)
                 return (false, result.Error ?? "Could not save the property.");
+
+            if (resubmitted)
+                NotifyAdminsAboutProperty(property.Id, property.Title, resubmitted: true);
 
             return (true, "Property updated.");
         }
@@ -302,6 +331,23 @@ namespace Sakan.BLL.Service.Implementation
             return (true, isActive ? "Property activated." : "Property deactivated.");
         }
 
+
+        private void NotifyAdminsAboutProperty(int propertyId, string title, bool resubmitted)
+        {
+            try
+            {
+                _notifications.NotifyAdmins(NotificationType.PropertyPendingApproval,
+                    resubmitted ? "Property sent for approval again" : "New property awaiting approval",
+                    resubmitted
+                        ? $"\"{title}\" was edited after a rejection and is waiting for a new review."
+                        : $"\"{title}\" was submitted by a host and is waiting for approval.",
+                    $"/AdminProperties/Details/{propertyId}").GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                // Notifications are best effort.
+            }
+        }
 
         private static HostUnitRowVM ToUnitRow(RentalUnit u)
         {
@@ -401,9 +447,37 @@ namespace Sakan.BLL.Service.Implementation
 
                 m.Latitude = map.Latitude;
                 m.Longitude = map.Longitude;
+
+                // A pasted link has no place ID, so a place ID picked earlier no longer matches.
+                m.PlaceId = null;
             }
 
             return null;
+        }
+
+        // Checks the location the form carries. The browser is not trusted: the point is
+        // re-verified on the server whenever it differs from the saved one.
+        private string? ValidateLocation(HostPropertyFormVM m, PropertyAddress? existing)
+        {
+            m.Latitude = Math.Round(m.Latitude, 6);
+            m.Longitude = Math.Round(m.Longitude, 6);
+
+            if (!MapEmbed.HasCoordinates(m.Latitude, m.Longitude))
+            {
+                // With a map key configured the host picks the place on the map, so it is required.
+                return string.IsNullOrWhiteSpace(_map.Value.BrowserApiKey)
+                    ? null
+                    : "Pick the property's location on the map.";
+            }
+
+            var unchanged = existing != null
+                && existing.Latitude == m.Latitude
+                && existing.Longitude == m.Longitude;
+            if (unchanged)
+                return null;
+
+            var check = _geocoding.VerifyInEgypt(m.Latitude, m.Longitude);
+            return check.Success ? null : check.Message;
         }
 
         private static void ApplyAddress(PropertyAddress a, HostPropertyFormVM m)
@@ -418,12 +492,10 @@ namespace Sakan.BLL.Service.Implementation
             a.ApartmentNumber = Clean(m.ApartmentNumber);
             a.FloorNumber = m.FloorNumber;
 
-            // Only change the saved location when the host pasted a new link.
-            if (!string.IsNullOrWhiteSpace(m.MapLink))
-            {
-                a.Latitude = m.Latitude;
-                a.Longitude = m.Longitude;
-            }
+            // The form always carries the current location: the saved one, or the one just picked on the map.
+            a.Latitude = m.Latitude;
+            a.Longitude = m.Longitude;
+            a.PlaceId = Clean(m.PlaceId);
 
             a.AdditionalDetails = Clean(m.AdditionalDetails);
         }

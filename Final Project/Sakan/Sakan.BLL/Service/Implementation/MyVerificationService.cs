@@ -2,6 +2,7 @@ using Sakan.BLL.Helper;
 using Sakan.BLL.ModelVM.Accounts;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Notifications;
 using Sakan.DAL.Repositories.Abstraction;
 using VDocType = Sakan.DAL.Enums.IdentityVerification.DocumentType;
 using VStatus = Sakan.DAL.Enums.IdentityVerification.Status;
@@ -13,15 +14,18 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IIdentityVerificationRepo _verifications;
         private readonly IApplicationUserRepo _users;
         private readonly IFileStorageService _files;
+        private readonly INotificationService _notifications;
 
         public MyVerificationService(
             IIdentityVerificationRepo verifications,
             IApplicationUserRepo users,
-            IFileStorageService files)
+            IFileStorageService files,
+            INotificationService notifications)
         {
             _verifications = verifications;
             _users = users;
             _files = files;
+            _notifications = notifications;
         }
 
         public (bool Success, string Message, MyVerificationVM Data) GetStatus(string userId)
@@ -122,6 +126,19 @@ namespace Sakan.BLL.Service.Implementation
                     _files.Delete(backKey);
 
                 return result;
+            }
+
+            try
+            {
+                var who = string.IsNullOrWhiteSpace(user.FullName) ? "A user" : user.FullName;
+                _notifications.NotifyAdmins(NotificationType.VerificationRequested,
+                    "New identity verification request",
+                    $"{who} submitted identity documents and is waiting for a review.",
+                    $"/AdminVerifications/Review/{request.Id}").GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                // Notifications are best effort.
             }
 
             return (true, "Your documents were sent. We will review them soon.");

@@ -2,6 +2,12 @@
 @{
     ViewData["Title"] = "Notifications";
 
+    // Admins live in the admin shell, so the page keeps their sidebar.
+    if (User.IsInRole(Sakan.DAL.Constants.Roles.Admin))
+    {
+        Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    }
+
     (string Icon, string Tone) IconFor(string type) => type switch
     {
         "BookingRequested" => ("bi-calendar-plus", ""),
@@ -23,6 +29,9 @@
         "VerificationApproved" => ("bi-patch-check", "success"),
         "VerificationRejected" => ("bi-patch-exclamation", "danger"),
         "ReviewReceived" => ("bi-star", ""),
+        "VerificationRequested" or "PropertyPendingApproval" => ("bi-hourglass-split", "warning"),
+        "PropertyApproved" => ("bi-building-check", "success"),
+        "PropertyRejected" => ("bi-building-x", "danger"),
         "NewMessage" => ("bi-chat-dots", ""),
         _ => ("bi-bell", "")
     };

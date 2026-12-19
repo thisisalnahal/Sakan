@@ -83,6 +83,11 @@ namespace Sakan.BLL.ModelVM.Hosting
 
         [Range(typeof(decimal), "-180", "180")]
         public decimal Longitude { get; set; }
+
+        // Set by the map on the host form. The server re-checks the point, it never trusts it.
+        [StringLength(300), RegularExpression(@"^[A-Za-z0-9_\-]*$", ErrorMessage = "Invalid place ID.")]
+        public string? PlaceId { get; set; }
+
         [StringLength(500)]
         public string? MapLink { get; set; }
 

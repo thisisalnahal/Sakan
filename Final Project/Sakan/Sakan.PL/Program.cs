@@ -3,6 +3,8 @@ using Sakan.BLL;
 using Sakan.BLL.Options;
 using Sakan.PL.Services;
 using Sakan.PL.Hubs;
+using System.Globalization;
+using Microsoft.AspNetCore.Localization;
 
 namespace Sakan.PL
 {
@@ -90,6 +92,17 @@ namespace Sakan.PL
 
 
             app.UseHttpsRedirection();
+
+            // One culture for every request, so decimals such as map coordinates (30.044419) bind
+            // the same way whatever the server's or the browser's regional settings are.
+            var appCulture = new CultureInfo("en-US");
+            app.UseRequestLocalization(new RequestLocalizationOptions
+            {
+                DefaultRequestCulture = new RequestCulture(appCulture),
+                SupportedCultures = new List<CultureInfo> { appCulture },
+                SupportedUICultures = new List<CultureInfo> { appCulture }
+            });
+
             app.UseRouting();
 
             app.UseAuthentication();   // must come before UseAuthorization

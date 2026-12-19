@@ -55,6 +55,11 @@
 .sk-toast.is-visible { opacity: 1; transform: none; }
 .sk-toast:hover { color: inherit; }
 
+/* Admin shell: a slim bar above the page content, bell on the right */
+.sk-admin-bell { display: flex; justify-content: flex-end; padding: .9rem 1.5rem 0; }
+.sk-admin-bell .navbar-nav { flex-direction: row; }
+.sk-admin-bell .dropdown-menu { position: absolute; }
+
 /* Full page */
 .sk-notif-page .sk-notif-item { padding: 1rem 1.25rem; }
 .sk-notif-page .sk-notif-title { font-size: .95rem; }

@@ -32,6 +32,7 @@ namespace Sakan.BLL
             services.AddScoped<IPropertiesStatsService, PropertiesStatsService>();
             services.AddScoped<IRefundRuleService, RefundRuleService>();
             services.AddScoped<IAddressService, AddressService>();
+            services.AddScoped<IGeocodingService, GeocodingService>();
             services.AddScoped<IExploreService, ExploreService>();
             services.AddScoped<IListingDetailsService, ListingDetailsService>();
             services.AddScoped<IListingImageService, ListingImageService>();
@@ -64,6 +65,8 @@ namespace Sakan.BLL
             services.AddScoped<IMaintenanceTask, StartStaysTask>();
             services.AddScoped<CompleteStaysTask>();
             services.AddScoped<IMaintenanceTask, CompleteStaysTask>();
+            services.AddScoped<InstallmentRemindersTask>();
+            services.AddScoped<IMaintenanceTask, InstallmentRemindersTask>();
             services.AddScoped<IHostBookingCommandService, HostBookingCommandService>();
             services.AddScoped<IHostRequestsService, HostRequestsService>();
             services.AddScoped<IHostBookingsService, HostBookingsService>();

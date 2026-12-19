@@ -30,6 +30,12 @@ namespace Sakan.DAL.Enums.Notifications
         VerificationRejected = 43,
         ReviewReceived = 44,
 
+        // Admin work queue
+        VerificationRequested = 45,
+        PropertyPendingApproval = 46,
+        PropertyApproved = 47,
+        PropertyRejected = 48,
+
         // Chat
         NewMessage = 60
     }
