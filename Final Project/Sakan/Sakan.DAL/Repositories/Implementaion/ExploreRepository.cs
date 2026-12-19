@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Explore;
 using Sakan.DAL.Enums.Listing;
 using Sakan.DAL.Enums.ListingPrice;
 using Sakan.DAL.Repositories.Abstraction;
@@ -35,23 +36,23 @@ namespace Sakan.DAL.Repositories.Implementaion
         {
             var q = Filtered(filter);
             var total = q.Count();
-            var rows = ToRows(Ordered(q).Skip(skip).Take(take));
+            var rows = ToRows(Ordered(q, filter.Sort, filter.Period).Skip(skip).Take(take), filter.Period);
             return (rows, total);
         }
 
         public List<ExploreRow> SearchTop(ExploreFilter filter, int take)
         {
-            return ToRows(Ordered(Filtered(filter)).Take(take));
+            return ToRows(Ordered(Filtered(filter), filter.Sort, filter.Period).Take(take), filter.Period);
         }
 
         public List<ExploreRow> GetFeatured(int count)
         {
             
-            var rows = Ordered(Filtered(new ExploreFilter()))
+            var rows = Ordered(Filtered(new ExploreFilter()), ExploreSort.Recommended, null)
                 .OrderByDescending(c => Db.ListingReviews.Count(r => r.Booking.ListingId == c.L.Id))
                 .Take(count);
 
-            return ToRows(rows);
+            return ToRows(rows, null);
         }
 
         public ImageAccessRow? GetImageAccess(int imageId)
@@ -97,13 +98,16 @@ namespace Sakan.DAL.Repositories.Implementaion
                 q = q.Where(x => x.A.City != null && x.A.City.ToLower().Contains(city));
             }
 
+            // The keyword box searches the listing title and the area the guest would name:
+            // district and city. The governorate has its own dropdown, so it is not searched
+            // here as well, and the term is folded to lower case like the two filters above.
             if (!string.IsNullOrWhiteSpace(f.Location))
             {
-                var location = f.Location.Trim();
+                var location = f.Location.Trim().ToLower();
                 q = q.Where(x =>
-                    (x.A.City != null && x.A.City.Contains(location))
-                    || (x.A.Governorate != null && x.A.Governorate.Contains(location))
-                    || (x.A.District != null && x.A.District.Contains(location)));
+                    x.L.Title.ToLower().Contains(location)
+                    || (x.A.District != null && x.A.District.ToLower().Contains(location))
+                    || (x.A.City != null && x.A.City.ToLower().Contains(location)));
             }
 
             if (f.PropertyType.HasValue)
@@ -149,12 +153,61 @@ namespace Sakan.DAL.Repositories.Implementaion
             return q;
         }
 
-        private static IOrderedQueryable<Candidate> Ordered(IQueryable<Candidate> q)
+        // A rating is pulled toward a prior of 4.0 worth 5 reviews, so one 5-star review does
+        // not outrank 4.8 from two hundred guests.
+        private const double RatingPriorMean = 4.0;
+        private const double RatingPriorWeight = 5.0;
+
+        // Recommended keeps the newest published listing first.
+        //
+        // The price orders compare the price of ONE period: the one picked in the filter, Daily
+        // when none is picked (which is also the price the card shows first). A nightly and a
+        // monthly price cannot be compared, so a listing with no price in that period comes
+        // last in both directions. Ordering on "has a price" first also avoids a sentinel such
+        // as decimal.MaxValue inside the SQL.
+        //
+        // Rating: listings with no review yet come last, the rest by the weighted average above.
+        private IOrderedQueryable<Candidate> Ordered(IQueryable<Candidate> q, ExploreSort sort, PricingPeriod? preferred)
         {
-            return q.OrderByDescending(x => x.L.PublishedAt).ThenBy(x => x.L.Id);
+            var period = preferred ?? PricingPeriod.Daily;
+
+            switch (sort)
+            {
+                case ExploreSort.PriceLowToHigh:
+                    return q
+                        .OrderBy(x => Db.ListingPrices.Any(lp => lp.ListingId == x.L.Id && lp.PricingPeriod == period) ? 0 : 1)
+                        .ThenBy(x => Db.ListingPrices
+                            .Where(lp => lp.ListingId == x.L.Id && lp.PricingPeriod == period)
+                            .Min(lp => (decimal?)lp.Price))
+                        .ThenBy(x => x.L.Id);
+
+                case ExploreSort.PriceHighToLow:
+                    return q
+                        .OrderBy(x => Db.ListingPrices.Any(lp => lp.ListingId == x.L.Id && lp.PricingPeriod == period) ? 0 : 1)
+                        .ThenByDescending(x => Db.ListingPrices
+                            .Where(lp => lp.ListingId == x.L.Id && lp.PricingPeriod == period)
+                            .Max(lp => (decimal?)lp.Price))
+                        .ThenBy(x => x.L.Id);
+
+                case ExploreSort.Rating:
+                    return q
+                        .OrderByDescending(x => Db.ListingReviews.Any(r => r.Booking.ListingId == x.L.Id))
+                        .ThenByDescending(x =>
+                            ((Db.ListingReviews
+                                .Where(r => r.Booking.ListingId == x.L.Id)
+                                .Sum(r => (double?)r.Rating) ?? 0d) + RatingPriorMean * RatingPriorWeight)
+                            / (Db.ListingReviews.Count(r => r.Booking.ListingId == x.L.Id) + RatingPriorWeight))
+                        .ThenByDescending(x => x.L.PublishedAt)
+                        .ThenBy(x => x.L.Id);
+
+                default:
+                    return q.OrderByDescending(x => x.L.PublishedAt).ThenBy(x => x.L.Id);
+            }
         }
 
-        private List<ExploreRow> ToRows(IQueryable<Candidate> q)
+        // preferred is the pricing period the guest filtered by. The card shows that period's
+        // price when the listing has one, otherwise the first priced period (Daily first).
+        private List<ExploreRow> ToRows(IQueryable<Candidate> q, PricingPeriod? preferred)
         {
             var rows = q.Select(x => new ExploreRow
             {
@@ -165,15 +218,17 @@ namespace Sakan.DAL.Repositories.Implementaion
                 Governorate = x.A.Governorate,
                 District = x.A.District,
                 PropertyType = x.P.PropertyType,
+                UnitType = x.U.UnitType,
+                MaxGuests = x.U.MaxGuests,
                 GenderPreference = x.P.GenderPreference,
                 Currency = x.L.Currency
             }).ToList();
 
-            FillPriceAndImage(rows);
+            FillPriceAndImage(rows, preferred);
             return rows;
         }
 
-        private void FillPriceAndImage(List<ExploreRow> rows)
+        private void FillPriceAndImage(List<ExploreRow> rows, PricingPeriod? preferred)
         {
             if (rows.Count == 0) return;
 
@@ -192,10 +247,18 @@ namespace Sakan.DAL.Repositories.Implementaion
             foreach (var row in rows)
             {
 
-                var best = prices
-                    .Where(p => p.ListingId == row.ListingId)
+                var forListing = prices.Where(p => p.ListingId == row.ListingId).ToList();
+
+                var best = forListing
                     .OrderBy(p => Array.IndexOf(PeriodOrder, p.PricingPeriod))
                     .FirstOrDefault();
+
+                if (preferred.HasValue)
+                {
+                    var wanted = forListing.FirstOrDefault(p => p.PricingPeriod == preferred.Value);
+                    if (wanted != null) best = wanted;
+                }
+
                 row.FromPrice = best?.Price;
                 row.FromPeriod = best?.PricingPeriod;
 

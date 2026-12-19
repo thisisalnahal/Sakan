@@ -1,8 +1,122 @@
-﻿@*  *@
+@using System.Globalization
 @using Sakan.BLL.ModelVM.Explore
 @model ExploreVM
 @{
     ViewData["Title"] = "Explore";
+    ViewData["Subtitle"] = "Rooms, apartments and villas across Egypt. Nightly or monthly.";
+
+    var filter = Model.Filter;
+    var sort = string.IsNullOrWhiteSpace(filter.Sort) ? "Recommended" : filter.Sort!;
+    var page = Model.Paging;
+    var hasResults = Model.Items.Any();
+    var place = !string.IsNullOrWhiteSpace(filter.City) ? filter.City
+        : !string.IsNullOrWhiteSpace(filter.Governorate) ? filter.Governorate
+        : "Across Egypt";
+
+    // Dates are written and read in the invariant culture: the value of a date input is always
+    // yyyy-MM-dd Gregorian, whatever calendar the visitor's culture would use.
+    var invariant = CultureInfo.InvariantCulture;
+    var today = EgyptTime.ToCairo(DateTime.UtcNow).Date;
+    var todayText = today.ToString("yyyy-MM-dd", invariant);
+    var earliestCheckout = (filter.CheckIn.HasValue && filter.CheckIn.Value.Date >= today ? filter.CheckIn.Value.Date : today)
+        .AddDays(1).ToString("yyyy-MM-dd", invariant);
+
+    // The price rate. Nothing picked means nightly, which is what a range has always applied to
+    // and what the cards show first, so "Night" is the one option rather than an empty option
+    // sitting next to a second "Daily".
+    var selectedPeriod = string.IsNullOrWhiteSpace(filter.Period) ? "Daily" : filter.Period!;
+
+    string PeriodLabel(string periodName) => periodName switch
+    {
+        "Daily" => "Night",
+        "Weekly" => "Week",
+        "Monthly" => "Month",
+        "Quarterly" => "Quarter",
+        "Yearly" => "Year",
+        _ => periodName
+    };
+
+    // Chips remove one filter at a time and keep everything else, including the sort order,
+    // so the links work with no script at all.
+    string UrlWithout(params string[] keys)
+    {
+        var keep = new List<string>();
+        foreach (var pair in Context.Request.Query)
+        {
+            if (keys.Any(k => string.Equals(k, pair.Key, StringComparison.OrdinalIgnoreCase))) continue;
+            if (string.Equals(pair.Key, "page", StringComparison.OrdinalIgnoreCase)) continue;
+            foreach (var value in pair.Value)
+                keep.Add(Uri.EscapeDataString(pair.Key) + "=" + Uri.EscapeDataString(value ?? string.Empty));
+        }
+
+        return Url.Action("Index", "Explore") + (keep.Count > 0 ? "?" + string.Join("&", keep) : string.Empty);
+    }
+
+    // Amenities arrive as one repeated key, so removing one value has to rebuild the rest.
+    string UrlWithoutAmenity(int amenityId)
+    {
+        var keep = new List<string>();
+        foreach (var pair in Context.Request.Query)
+        {
+            if (string.Equals(pair.Key, "page", StringComparison.OrdinalIgnoreCase)) continue;
+            foreach (var value in pair.Value)
+            {
+                if (string.Equals(pair.Key, "AmenityIds", StringComparison.OrdinalIgnoreCase) && value == amenityId.ToString()) continue;
+                keep.Add(Uri.EscapeDataString(pair.Key) + "=" + Uri.EscapeDataString(value ?? string.Empty));
+            }
+        }
+
+        return Url.Action("Index", "Explore") + (keep.Count > 0 ? "?" + string.Join("&", keep) : string.Empty);
+    }
+
+    var chips = new List<(string Label, string Url)>();
+    var hasPrice = filter.MinPrice.HasValue || filter.MaxPrice.HasValue;
+
+    if (!string.IsNullOrWhiteSpace(filter.Governorate))
+        chips.Add((filter.Governorate!, UrlWithout("Governorate", "City")));
+    if (!string.IsNullOrWhiteSpace(filter.City))
+        chips.Add((filter.City!, UrlWithout("City")));
+    if (!string.IsNullOrWhiteSpace(filter.Location))
+        chips.Add(("\"" + filter.Location + "\"", UrlWithout("Location")));
+    if (filter.CheckIn.HasValue && filter.Checkout.HasValue)
+        chips.Add((filter.CheckIn.Value.ToString("d MMM", invariant) + " – " + filter.Checkout.Value.ToString("d MMM", invariant),
+                   UrlWithout("CheckIn", "Checkout")));
+    if (filter.Guests.HasValue && filter.Guests.Value > 0)
+        chips.Add((filter.Guests.Value + (filter.Guests.Value == 1 ? " guest" : " guests"), UrlWithout("Guests")));
+    if (hasPrice)
+    {
+        var price = filter.MinPrice.HasValue && filter.MaxPrice.HasValue
+            ? MoneyFormat.Egp(filter.MinPrice.Value) + " – " + MoneyFormat.Egp(filter.MaxPrice.Value)
+            : filter.MaxPrice.HasValue
+                ? "Up to " + MoneyFormat.Egp(filter.MaxPrice.Value)
+                : "From " + MoneyFormat.Egp(filter.MinPrice!.Value);
+        chips.Add((price + " / " + PeriodLabel(selectedPeriod).ToLowerInvariant(), UrlWithout("MinPrice", "MaxPrice")));
+    }
+    else if (!string.Equals(selectedPeriod, "Daily", StringComparison.OrdinalIgnoreCase))
+    {
+        // No range to attach the rate to, but it still decides which price the cards show.
+        chips.Add(("Priced per " + PeriodLabel(selectedPeriod).ToLowerInvariant(), UrlWithout("Period")));
+    }
+    if (!string.IsNullOrWhiteSpace(filter.PropertyType))
+        chips.Add((filter.PropertyType!, UrlWithout("PropertyType")));
+    if (!string.IsNullOrWhiteSpace(filter.UnitType))
+        chips.Add((filter.UnitType!, UrlWithout("UnitType")));
+    if (!string.IsNullOrWhiteSpace(filter.Gender))
+        chips.Add((filter.Gender == "FemaleOnly" ? "Women only" : "Men only", UrlWithout("Gender")));
+    foreach (var amenity in Model.Amenities.Where(a => filter.AmenityIds.Contains(a.Id)))
+        chips.Add((amenity.Name, UrlWithoutAmenity(amenity.Id)));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/explore.css" asp-append-version="true" />
+    @* Below 992px the filters live in a sheet that only the script opens. With no script, show
+       the filter panel in the page instead of leaving the phone with no filters at all. *@
+    <noscript>
+        <style>
+            .sk-explore > .sk-filter-rail { display: block !important; }
+            .sk-filters-toggle, .sk-rail__close { display: none !important; }
+        </style>
+    </noscript>
 }
 
 <partial name="_PageHeader" model="@("Explore places to stay")" />
@@ -12,142 +126,298 @@
     <div class="alert alert-warning">@Model.Notice</div>
 }
 
-<div class="sk-explore">
+<div class="sk-explore" id="skExplore">
 
-    <form method="get" class="card card-body sk-filter-rail">
+    <form method="get" asp-controller="Explore" asp-action="Index" id="exploreFilters"
+          class="card card-body sk-filter-rail" data-loading-target="exploreResults">
+
+        @* Applying filters must not reset the order the guest chose. *@
+        @if (!string.Equals(sort, "Recommended", StringComparison.OrdinalIgnoreCase))
+        {
+            <input type="hidden" name="Sort" value="@sort" />
+        }
+
         <div class="sk-filter-rail__head">
             <span class="sk-section-kicker">Filters</span>
+            <div class="sk-rail__head-actions">
+                <a class="sk-rail__reset" asp-controller="Explore" asp-action="Index">Reset</a>
+                <button type="button" class="sk-rail__close" data-rail-close aria-label="Close filters">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
 
-        <div class="row g-3">
-            <div class="col-6">
-                <label class="form-label" for="Governorate">Governorate</label>
-                <select id="Governorate" name="Governorate" class="form-select">
-                    <option value="">All</option>
-                    @foreach (var g in Model.Governorates)
-                    {
-                        <option value="@g" selected="@(Model.Filter.Governorate == g)">@g</option>
-                    }
-                </select>
-            </div>
-
-            <div class="col-6">
-                <label class="form-label" for="City">City</label>
-                <input id="City" name="City" value="@Model.Filter.City" class="form-control" />
-            </div>
-
-            <div class="col-12">
-                <label class="form-label" for="Location">Location</label>
-                <input id="Location" name="Location" type="search" value="@Model.Filter.Location"
-                       placeholder="City, district or governorate" class="form-control" />
-            </div>
-
-            <div class="col-6">
-                <label class="form-label" for="PropertyType">Property type</label>
-                <select id="PropertyType" name="PropertyType" class="form-select">
-                    <option value="">All</option>
-                    @foreach (var t in Model.PropertyTypes)
-                    {
-                        <option value="@t" selected="@(Model.Filter.PropertyType == t)">@t</option>
-                    }
-                </select>
-            </div>
-
-            <div class="col-6">
-                <label class="form-label" for="UnitType">Unit type</label>
-                <select id="UnitType" name="UnitType" class="form-select">
-                    <option value="">All</option>
-                    @foreach (var t in Model.UnitTypes)
-                    {
-                        <option value="@t" selected="@(Model.Filter.UnitType == t)">@t</option>
-                    }
-                </select>
-            </div>
-
-            <div class="col-6">
-                <label class="form-label" for="CheckIn">Check-in</label>
-                <input id="CheckIn" name="CheckIn" type="date" value="@Model.Filter.CheckIn?.ToString("yyyy-MM-dd")" class="form-control" />
-            </div>
-
-            <div class="col-6">
-                <label class="form-label" for="Checkout">Check-out</label>
-                <input id="Checkout" name="Checkout" type="date" value="@Model.Filter.Checkout?.ToString("yyyy-MM-dd")" class="form-control" />
-            </div>
-
-            <div class="col-6">
-                <label class="form-label" for="Guests">Guests</label>
-                <input id="Guests" name="Guests" type="number" min="1" value="@Model.Filter.Guests" class="form-control" />
-            </div>
-
-            <div class="col-6">
-                <label class="form-label" for="Gender">Gender</label>
-                <select id="Gender" name="Gender" class="form-select">
-                    <option value="">Any</option>
-                    @foreach (var g in Model.Genders)
-                    {
-                        <option value="@g" selected="@(Model.Filter.Gender == g)">@(g == "FemaleOnly" ? "Women only" : "Men only")</option>
-                    }
-                </select>
-            </div>
-
-            <div class="col-6">
-                <label class="form-label" for="Period">Price per</label>
-                <select id="Period" name="Period" class="form-select">
-                    <option value="">Any</option>
-                    @foreach (var p in Model.Periods)
-                    {
-                        <option value="@p" selected="@(Model.Filter.Period == p)">@p</option>
-                    }
-                </select>
-            </div>
-
-            <div class="col-6">
-                <label class="form-label" for="MinPrice">Min price</label>
-                <input id="MinPrice" name="MinPrice" type="number" min="0" step="0.01" value="@Model.Filter.MinPrice" class="form-control" />
-            </div>
-
-            <div class="col-6">
-                <label class="form-label" for="MaxPrice">Max price</label>
-                <input id="MaxPrice" name="MaxPrice" type="number" min="0" step="0.01" value="@Model.Filter.MaxPrice" class="form-control" />
-            </div>
-
-            <div class="col-12">
-                <div class="form-text">A price range with no "Price per" applies to the nightly price.</div>
-            </div>
-
-            <div class="col-12">
-                <details class="sk-filter-amenities">
-                    <summary class="fw-semibold">Amenities</summary>
-                    <div class="row g-2 mt-1">
-                        @foreach (var a in Model.Amenities)
+        <div class="sk-rail__group">
+            <p class="sk-rail__group-title">Where</p>
+            <div class="row g-2">
+                <div class="col-12">
+                    <label class="form-label" for="Governorate">Governorate</label>
+                    <select id="Governorate" name="Governorate" class="form-select">
+                        <option value="">All governorates</option>
+                        @foreach (var governorate in Model.Governorates)
                         {
-                            <div class="col-6">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="AmenityIds" value="@a.Id" id="am-@a.Id"
-                                           checked="@Model.Filter.AmenityIds.Contains(a.Id)" />
-                                    <label class="form-check-label" for="am-@a.Id">@a.Name</label>
-                                </div>
-                            </div>
+                            <option value="@governorate" selected="@string.Equals(filter.Governorate, governorate, StringComparison.OrdinalIgnoreCase)">@governorate</option>
                         }
-                    </div>
-                </details>
-            </div>
+                    </select>
+                </div>
 
-            <div class="col-12 d-flex gap-2">
-                <button type="submit" class="btn btn-primary flex-grow-1">Search</button>
-                <a class="btn btn-outline-secondary" asp-action="Index">Reset</a>
+                <div class="col-12">
+                    <label class="form-label" for="City">City</label>
+                    <select id="City" name="City" class="form-select" disabled="@(string.IsNullOrWhiteSpace(filter.Governorate))">
+                        <option value="">All cities</option>
+                        @foreach (var city in Model.Cities)
+                        {
+                            <option value="@city" selected="@string.Equals(filter.City, city, StringComparison.OrdinalIgnoreCase)">@city</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label" for="Location">Keyword</label>
+                    <input id="Location" name="Location" type="search" value="@filter.Location"
+                           placeholder="Title, district or city" class="form-control" />
+                </div>
             </div>
+        </div>
+
+        <div class="sk-rail__group">
+            <p class="sk-rail__group-title">When and who</p>
+            <div class="row g-2">
+                <div class="col-6">
+                    <label class="form-label" for="CheckIn">Check-in</label>
+                    <input id="CheckIn" name="CheckIn" type="date" min="@todayText"
+                           value="@filter.CheckIn?.ToString("yyyy-MM-dd", invariant)" class="form-control" />
+                </div>
+                <div class="col-6">
+                    <label class="form-label" for="Checkout">Check-out</label>
+                    <input id="Checkout" name="Checkout" type="date" min="@earliestCheckout"
+                           value="@filter.Checkout?.ToString("yyyy-MM-dd", invariant)" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="Guests">Guests</label>
+                    <select id="Guests" name="Guests" class="form-select">
+                        <option value="">Any number of guests</option>
+                        @for (var guests = 1; guests <= Math.Max(8, filter.Guests ?? 0); guests++)
+                        {
+                            <option value="@guests" selected="@(filter.Guests == guests)">@guests @(guests == 1 ? "guest" : "guests")</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="sk-rail__group">
+            <p class="sk-rail__group-title">Price</p>
+            <div class="row g-2">
+                <div class="col-12">
+                    <label class="form-label" for="Period">Price per</label>
+                    <select id="Period" name="Period" class="form-select">
+                        @foreach (var period in Model.Periods)
+                        {
+                            <option value="@period" selected="@string.Equals(selectedPeriod, period, StringComparison.OrdinalIgnoreCase)">@PeriodLabel(period)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label" for="MinPrice">Min, EGP</label>
+                    <input id="MinPrice" name="MinPrice" type="number" min="0" step="1" value="@filter.MinPrice" class="form-control" />
+                </div>
+                <div class="col-6">
+                    <label class="form-label" for="MaxPrice">Max, EGP</label>
+                    <input id="MaxPrice" name="MaxPrice" type="number" min="0" step="1" value="@filter.MaxPrice" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <p class="form-text mb-0">The range, the price sort and the price on each card use this rate. A place without it shows its lowest rate and comes last when sorting by price.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="sk-rail__group">
+            <p class="sk-rail__group-title">Place</p>
+            <div class="row g-2">
+                <div class="col-12">
+                    <label class="form-label" for="PropertyType">Property type</label>
+                    <select id="PropertyType" name="PropertyType" class="form-select">
+                        <option value="">All types</option>
+                        @foreach (var type in Model.PropertyTypes)
+                        {
+                            <option value="@type" selected="@(filter.PropertyType == type)">@type</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="UnitType">Unit type</label>
+                    <select id="UnitType" name="UnitType" class="form-select">
+                        <option value="">All units</option>
+                        @foreach (var type in Model.UnitTypes)
+                        {
+                            <option value="@type" selected="@(filter.UnitType == type)">
+                                @(type == "EntireProperty" ? "Entire place" : type == "PrivateRoom" ? "Private room" : "Hotel room")
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="Gender">Guest policy</label>
+                    <select id="Gender" name="Gender" class="form-select">
+                        <option value="">Anyone</option>
+                        @foreach (var gender in Model.Genders)
+                        {
+                            <option value="@gender" selected="@(filter.Gender == gender)">
+                                @(gender == "FemaleOnly" ? "Women only" : "Men only")
+                            </option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="sk-rail__group">
+            <details class="sk-filter-amenities" open="@(filter.AmenityIds.Any())">
+                <summary>@(filter.AmenityIds.Any() ? $"Amenities ({filter.AmenityIds.Count} selected)" : "Amenities")</summary>
+                <div class="sk-rail__amenities">
+                    @foreach (var amenity in Model.Amenities)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="AmenityIds" value="@amenity.Id" id="am-@amenity.Id"
+                                   checked="@filter.AmenityIds.Contains(amenity.Id)" />
+                            <label class="form-check-label" for="am-@amenity.Id">@amenity.Name</label>
+                        </div>
+                    }
+                </div>
+            </details>
+        </div>
+
+        <div class="sk-rail__footer">
+            @* The count on the page is for the filters already applied, not the ones being edited,
+               so the button does not promise a number. *@
+            <button type="submit" class="btn btn-primary w-100">Apply filters</button>
         </div>
     </form>
 
-    <div class="sk-explore__results">
-        @if (!Model.Items.Any())
+    <div class="sk-explore__results sk-results" id="exploreResults">
+
+        <div class="sk-results__bar">
+            <div>
+                <p class="sk-results__count">@(page.TotalCount == 1 ? "1 stay" : $"{page.TotalCount} stays")</p>
+                <p class="sk-results__sub">
+                    @(place + (page.TotalPages > 1 ? $" · page {page.Page} of {page.TotalPages}" : string.Empty))
+                </p>
+                <p class="visually-hidden" role="status">@(page.TotalCount == 1 ? "1 stay found" : $"{page.TotalCount} stays found")</p>
+            </div>
+
+            <div class="sk-results__actions">
+                <button type="button" class="btn btn-outline-secondary sk-filters-toggle"
+                        data-rail-toggle aria-controls="exploreFilters" aria-expanded="false">
+                    <i class="bi bi-sliders" aria-hidden="true"></i> Filters
+                    @if (chips.Count > 0)
+                    {
+                        <span class="sk-filters-toggle__count">@chips.Count</span>
+                    }
+                </button>
+
+                <form method="get" asp-controller="Explore" asp-action="Index" class="sk-sort" data-loading-target="exploreResults">
+                    @* Only what is actually set, so the sorted URL stays readable. *@
+                    @if (!string.IsNullOrWhiteSpace(filter.Governorate))
+                    {
+                        <input type="hidden" name="Governorate" value="@filter.Governorate" />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(filter.City))
+                    {
+                        <input type="hidden" name="City" value="@filter.City" />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(filter.Location))
+                    {
+                        <input type="hidden" name="Location" value="@filter.Location" />
+                    }
+                    @if (filter.CheckIn.HasValue)
+                    {
+                        <input type="hidden" name="CheckIn" value="@filter.CheckIn.Value.ToString("yyyy-MM-dd", invariant)" />
+                    }
+                    @if (filter.Checkout.HasValue)
+                    {
+                        <input type="hidden" name="Checkout" value="@filter.Checkout.Value.ToString("yyyy-MM-dd", invariant)" />
+                    }
+                    @if (filter.Guests.HasValue)
+                    {
+                        <input type="hidden" name="Guests" value="@filter.Guests" />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(filter.Period))
+                    {
+                        <input type="hidden" name="Period" value="@filter.Period" />
+                    }
+                    @if (filter.MinPrice.HasValue)
+                    {
+                        <input type="hidden" name="MinPrice" value="@filter.MinPrice" />
+                    }
+                    @if (filter.MaxPrice.HasValue)
+                    {
+                        <input type="hidden" name="MaxPrice" value="@filter.MaxPrice" />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(filter.PropertyType))
+                    {
+                        <input type="hidden" name="PropertyType" value="@filter.PropertyType" />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(filter.UnitType))
+                    {
+                        <input type="hidden" name="UnitType" value="@filter.UnitType" />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(filter.Gender))
+                    {
+                        <input type="hidden" name="Gender" value="@filter.Gender" />
+                    }
+                    @foreach (var amenityId in filter.AmenityIds)
+                    {
+                        <input type="hidden" name="AmenityIds" value="@amenityId" />
+                    }
+                    <label class="sk-sort__label" for="Sort">Sort</label>
+                    <select id="Sort" name="Sort" class="form-select" data-autosubmit>
+                        <option value="Recommended" selected="@(sort == "Recommended")">Recommended</option>
+                        <option value="PriceLowToHigh" selected="@(sort == "PriceLowToHigh")">Price: low to high</option>
+                        <option value="PriceHighToLow" selected="@(sort == "PriceHighToLow")">Price: high to low</option>
+                        <option value="Rating" selected="@(sort == "Rating")">Rating</option>
+                    </select>
+                    <noscript><button type="submit" class="btn btn-outline-secondary btn-sm">Apply</button></noscript>
+                </form>
+            </div>
+        </div>
+
+        @if (chips.Count > 0)
         {
-            <partial name="_EmptyState" model="@("No places match your search.")" />
+            <ul class="sk-chips">
+                @foreach (var chip in chips)
+                {
+                    <li>
+                        <a class="btn sk-chip" href="@chip.Url" rel="nofollow">
+                            <span>@chip.Label</span>
+                            <span class="sk-chip__x" aria-hidden="true">&times;</span>
+                            <span class="visually-hidden">Remove this filter</span>
+                        </a>
+                    </li>
+                }
+                <li>
+                    <a class="btn sk-chip sk-chip--clear" asp-controller="Explore" asp-action="Index">Clear all</a>
+                </li>
+            </ul>
+        }
+
+        @if (!hasResults)
+        {
+            <div class="sk-results__empty">
+                <partial name="_EmptyState" model="@("No places match these filters.")" />
+                <div class="sk-results__empty-actions">
+                    <a class="btn btn-primary" asp-controller="Explore" asp-action="Index">Clear all filters</a>
+                    @if (!string.IsNullOrWhiteSpace(filter.Governorate))
+                    {
+                        <a class="btn btn-outline-secondary" asp-controller="Explore" asp-action="Index"
+                           asp-route-Governorate="@filter.Governorate">Keep @filter.Governorate</a>
+                    }
+                </div>
+            </div>
         }
         else
         {
-            <div class="row g-4">
+            <div class="row g-4 sk-results__grid">
                 @foreach (var item in Model.Items)
                 {
                     <div class="col-12 col-sm-6 col-xl-4">
@@ -157,8 +427,28 @@
             </div>
 
             <div class="mt-4">
-                <partial name="_Pagination" model="Model.Paging" />
+                <partial name="_Pagination" model="page" />
             </div>
         }
+
+        <div class="sk-results__skeleton" aria-hidden="true">
+            @for (var i = 0; i < 6; i++)
+            {
+                <div class="sk-skel">
+                    <div class="sk-skel__media"></div>
+                    <div class="sk-skel__body">
+                        <span class="sk-skel__line sk-skel__line--short"></span>
+                        <span class="sk-skel__line"></span>
+                        <span class="sk-skel__line sk-skel__line--price"></span>
+                    </div>
+                </div>
+            }
+        </div>
     </div>
 </div>
+
+<script type="application/json" id="sk-city-map">@Html.Raw(Json.Serialize(Model.CitiesByGovernorate))</script>
+
+@section Scripts {
+    <script src="~/js/explore.js" asp-append-version="true"></script>
+}

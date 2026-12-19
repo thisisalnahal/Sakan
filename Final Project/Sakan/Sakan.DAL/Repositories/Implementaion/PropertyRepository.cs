@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sakan.DAL.DataBase;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Listing;
 using Sakan.DAL.Enums.Property;
 using Sakan.DAL.Repositories.Abstraction;
 
@@ -73,20 +74,60 @@ namespace Sakan.DAL.Repositories.Implementaion
                 .ToList();
         }
 
-        // The governorate filter on Explore only offers places a guest can actually reach:
-        // an active property an admin has approved. GetGovernorates above stays unfiltered
-        // because the admin and host property lists also need governorates that only have
-        // pending or inactive properties.
+        // The addresses a guest can actually reach on Explore: the property is active and
+        // admin-approved, the unit is active and it has a published listing. This is the same
+        // predicate ExploreRepository.Filtered applies, so a governorate or a city offered in
+        // the dropdowns can never lead to an empty result for that reason.
+        private IQueryable<PropertyAddress> ReachableAddresses()
+        {
+            return from l in _db.Listings.AsNoTracking()
+                   join u in _db.RentalUnits on l.RentalUnitId equals u.Id
+                   join p in _db.Properties on u.PropertyId equals p.Id
+                   join a in _db.Set<PropertyAddress>() on p.Id equals a.PropertyId
+                   where l.Status == ListingStatus.Published && u.IsActive && p.IsActive
+                         && p.ApprovalStatus == PropertyApprovalStatus.Approved
+                   select a;
+        }
+
+        // The governorate filter on Explore only offers places a guest can reach (see
+        // ReachableAddresses). GetGovernorates above stays unfiltered because the admin and
+        // host property lists also need governorates that only have pending or inactive
+        // properties.
         public List<string> GetExploreGovernorates()
         {
-            return _db.Set<PropertyAddress>()
-                .Where(a => a.Governorate != null
-                            && a.Property.IsActive
-                            && a.Property.ApprovalStatus == PropertyApprovalStatus.Approved)
+            return ReachableAddresses()
+                .Where(a => a.Governorate != null)
                 .Select(a => a.Governorate!)
                 .Distinct()
                 .OrderBy(g => g)
                 .ToList();
+        }
+
+        // The city dropdown on Explore only lists cities of the chosen governorate, and only
+        // those that can return something (same predicate as GetExploreGovernorates). One query
+        // for the whole map, so the page can repopulate the city list without a round trip when
+        // the guest changes governorate. Governorate and city are free text, so the map is keyed
+        // case-insensitively.
+        public Dictionary<string, List<string>> GetExploreCitiesByGovernorate()
+        {
+            var pairs = ReachableAddresses()
+                .Where(a => a.Governorate != null)
+                .Select(a => new { Governorate = a.Governorate!, a.City })
+                .Distinct()
+                .ToList();
+
+            return pairs
+                .GroupBy(p => p.Governorate, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(p => p.City)
+                          .Where(c => !string.IsNullOrWhiteSpace(c))
+                          .Select(c => c!.Trim())
+                          .Distinct(StringComparer.OrdinalIgnoreCase)
+                          .OrderBy(c => c, StringComparer.OrdinalIgnoreCase)
+                          .ToList(),
+                    StringComparer.OrdinalIgnoreCase);
         }
 
         public int Count(bool? isActive = null)

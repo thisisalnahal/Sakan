@@ -3,12 +3,14 @@
 @model Sakan.BLL.ModelVM.Listings.ListingCardVM
 
 <div class="sk-listing-card-wrap">
-<a asp-controller="Explore" asp-action="Details" asp-route-id="@Model.Id" class="sk-listing-link">
+<a asp-controller="Explore" asp-action="Details" asp-route-id="@Model.Id"
+   asp-route-checkIn="@Model.CheckIn" asp-route-checkOut="@Model.CheckOut"
+   asp-route-guests="@Model.Guests" asp-route-period="@Model.Period" class="sk-listing-link">
     <article class="sk-listing-card">
         <div class="sk-listing-card__media">
             @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
             {
-                <img src="@Model.ImageUrl" alt="@Model.Title" class="sk-listing-card__image" />
+                <img src="@Model.ImageUrl" alt="@Model.Title" class="sk-listing-card__image" loading="lazy" decoding="async" />
             }
             else
             {
@@ -25,6 +27,10 @@
                 <p class="sk-listing-card__location"><i class="bi bi-geo-alt"></i>@Model.Location</p>
             }
             <h2>@Model.Title</h2>
+            @if (!string.IsNullOrWhiteSpace(Model.Meta))
+            {
+                <p class="sk-listing-card__meta">@Model.Meta</p>
+            }
             <div class="sk-listing-card__footer">
                 <div>
                     <span class="sk-listing-card__price-label">From</span>

@@ -17,6 +17,7 @@ namespace Sakan.BLL.ModelVM.Explore
         public string? Period { get; set; } 
         public decimal? MinPrice { get; set; }
         public decimal? MaxPrice { get; set; }
+        public string? Sort { get; set; }
         public DateTime? CheckIn { get; set; } 
         public DateTime? Checkout { get; set; }
         public int Page { get; set; } = 1;
@@ -39,6 +40,11 @@ namespace Sakan.BLL.ModelVM.Explore
 
         
         public List<string> Governorates { get; set; } = new();
+        // Cities of the chosen governorate. Empty until a governorate is picked.
+        public List<string> Cities { get; set; } = new();
+        // The whole governorate -> cities map, so the city dropdown can follow the governorate
+        // without another request.
+        public Dictionary<string, List<string>> CitiesByGovernorate { get; set; } = new();
         public List<string> PropertyTypes { get; set; } = new();
         public List<string> UnitTypes { get; set; } = new();
         public List<string> Genders { get; set; } = new();

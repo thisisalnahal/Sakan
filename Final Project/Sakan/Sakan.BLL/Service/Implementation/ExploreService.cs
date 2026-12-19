@@ -6,6 +6,7 @@ using Sakan.BLL.ModelVM.Explore;
 using Sakan.BLL.ModelVM.Listings;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.Explore;
 using Sakan.DAL.Enums.ListingPrice;
 using Sakan.DAL.Enums.Property;
 using Sakan.DAL.Enums.RentalUnit;
@@ -56,6 +57,8 @@ namespace Sakan.BLL.Service.Implementation
                     && filter.CheckIn.Value.Date >= EgyptTime.ToCairo(DateTime.UtcNow).Date;
                 if (bothDates && !validDates)
                     notice = "Choose a future check-in and a check-out after it, so the dates were ignored.";
+                else if (filter.CheckIn.HasValue != filter.Checkout.HasValue)
+                    notice = "Choose both a check-in and a check-out date to filter by availability.";
 
                 if (validDates)
                 {
@@ -63,7 +66,8 @@ namespace Sakan.BLL.Service.Implementation
                     var toUtc = EgyptTime.ToUtc(filter.Checkout!.Value.Date);
                     var available = new List<ExploreRow>();
                     var couldNotVerify = false;
-                    foreach (var row in _repo.SearchTop(criteria, DateModeLimit))
+                    var candidates = _repo.SearchTop(criteria, DateModeLimit);
+                    foreach (var row in candidates)
                     {
                         var check = await _availability.IsAvailable(row.RentalUnitId, fromUtc, toUtc);
                         if (!check.Success)
@@ -79,6 +83,14 @@ namespace Sakan.BLL.Service.Implementation
                     if (couldNotVerify)
                         notice = "Availability could not be verified for every result, so only confirmed matches are shown.";
 
+                    // Availability is only checked for the first DateModeLimit matches. Say so
+                    // instead of silently showing a shorter list and a total that is too low.
+                    if (candidates.Count >= DateModeLimit)
+                    {
+                        var capped = $"Availability was checked for the first {DateModeLimit} matches only. Narrow the filters to see the rest.";
+                        notice = notice == null ? capped : notice + " " + capped;
+                    }
+
                     total = available.Count;
                     rows = available.Skip((page - 1) * PageSize).Take(PageSize).ToList();
                 }
@@ -91,9 +103,10 @@ namespace Sakan.BLL.Service.Implementation
                 {
                     Filter = filter,
                     Notice = notice,
-                    Items = await ToCards(rows),
+                    Items = await ToCards(rows, filter, validDates),
                     Paging = new PagingInfo { Page = page, PageSize = PageSize, TotalCount = total },
                     Governorates = _properties.GetExploreGovernorates(),
+                    CitiesByGovernorate = _properties.GetExploreCitiesByGovernorate(),
                     PropertyTypes = Enum.GetNames<PropertyType>().ToList(),
                     UnitTypes = Enum.GetNames<UnitType>().ToList(),
                     Genders = Enum.GetNames<GenderPreference>().ToList(),
@@ -107,6 +120,8 @@ namespace Sakan.BLL.Service.Implementation
                             Icon = a.Icon
                         }).ToList()
                 };
+
+                vm.Cities = CitiesFor(vm.CitiesByGovernorate, filter.Governorate);
 
                 return (true, string.Empty, vm);
             }
@@ -123,7 +138,7 @@ namespace Sakan.BLL.Service.Implementation
             {
                 if (count < 1) count = 6;
                 var rows = _repo.GetFeatured(count);
-                return (true, string.Empty, await ToCards(rows));
+                return (true, string.Empty, await ToCards(rows, null, false));
             }
             catch (Exception ex)
             {
@@ -142,7 +157,7 @@ namespace Sakan.BLL.Service.Implementation
                     .Where(r => !exclude.Contains(r.ListingId))
                     .Take(count)
                     .ToList();
-                return (true, string.Empty, await ToCards(rows));
+                return (true, string.Empty, await ToCards(rows, null, false));
             }
             catch (Exception ex)
             {
@@ -174,6 +189,19 @@ namespace Sakan.BLL.Service.Implementation
             _ => string.Empty
         };
 
+        // The city dropdown only has something to say once a governorate is chosen: the same
+        // place can sit in Cairo and in Giza, so an unfiltered list of every city would offer
+        // pairs that make no sense. The governorate value comes from the dropdown, but a hand
+        // written URL can arrive in any case, so the lookup ignores case.
+        private static List<string> CitiesFor(Dictionary<string, List<string>> map, string? governorate)
+        {
+            if (string.IsNullOrWhiteSpace(governorate))
+                return new List<string>();
+
+            var key = map.Keys.FirstOrDefault(k => string.Equals(k, governorate.Trim(), StringComparison.OrdinalIgnoreCase));
+            return key != null ? map[key] : new List<string>();
+        }
+
         private static ExploreFilter ToCriteria(ExploreFilterVM f)
         {
             return new ExploreFilter
@@ -188,7 +216,8 @@ namespace Sakan.BLL.Service.Implementation
                 Gender = ParseEnum<GenderPreference>(f.Gender),
                 Period = ParseEnum<PricingPeriod>(f.Period),
                 MinPrice = f.MinPrice,
-                MaxPrice = f.MaxPrice
+                MaxPrice = f.MaxPrice,
+                Sort = ParseEnum<ExploreSort>(f.Sort) ?? ExploreSort.Recommended
             };
         }
 
@@ -204,9 +233,19 @@ namespace Sakan.BLL.Service.Implementation
             return null;
         }
 
-        private async Task<List<ListingCardVM>> ToCards(List<ExploreRow> rows)
+        // search is the guest's Explore search, or null for the featured cards on the home page.
+        // With a search, each card also carries the property/unit line and the dates, guests and
+        // pricing period, which the link to the Details page passes on. Dates are only passed
+        // when they were valid, i.e. when they were actually used to filter.
+        private async Task<List<ListingCardVM>> ToCards(List<ExploreRow> rows, ExploreFilterVM? search, bool validDates)
         {
             var cards = new List<ListingCardVM>();
+            var withMeta = search != null;
+            var invariant = System.Globalization.CultureInfo.InvariantCulture;
+            string? checkIn = search != null && validDates ? search.CheckIn!.Value.ToString("yyyy-MM-dd", invariant) : null;
+            string? checkOut = search != null && validDates ? search.Checkout!.Value.ToString("yyyy-MM-dd", invariant) : null;
+            int? guests = search != null && search.Guests > 0 ? search.Guests : (int?)null;
+            string? period = search != null ? ParseEnum<PricingPeriod>(search.Period)?.ToString() : null;
             foreach (var row in rows)
             {
                 var rating = await _reviews.GetListingRating(row.ListingId);
@@ -219,12 +258,30 @@ namespace Sakan.BLL.Service.Implementation
                     Price = row.FromPrice ?? 0m,
                     PriceUnit = PriceUnitFor(row.FromPeriod),
                     Currency = row.Currency,
+                    // The meta line is part of the Explore card; the featured cards on the home
+                    // page keep their shorter layout, so they are built without it.
+                    PropertyType = withMeta ? row.PropertyType.ToString() : string.Empty,
+                    UnitType = withMeta ? UnitTypeLabel(row.UnitType) : string.Empty,
+                    MaxGuests = withMeta ? row.MaxGuests : 0,
+                    CheckIn = checkIn,
+                    CheckOut = checkOut,
+                    Guests = guests,
+                    Period = period,
                     Rating = rating.Data ?? new RatingVM()
                 });
             }
 
             return cards;
         }
+
+        // "EntireProperty" is the database's word for it; the card says what a guest says.
+        private static string UnitTypeLabel(UnitType unitType) => unitType switch
+        {
+            UnitType.EntireProperty => "Entire place",
+            UnitType.PrivateRoom => "Private room",
+            UnitType.HotelRoom => "Hotel room",
+            _ => unitType.ToString()
+        };
 
         // Area only (district, city, governorate) never the street, building or apartment.
         private static string BuildLocation(ExploreRow row)

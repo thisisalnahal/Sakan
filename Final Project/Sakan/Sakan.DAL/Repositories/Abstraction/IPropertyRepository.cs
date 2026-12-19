@@ -9,6 +9,8 @@ namespace Sakan.DAL.Repositories.Abstraction
         Property? GetDetails(int id);
         List<string> GetGovernorates();
         List<string> GetExploreGovernorates();
+        // Cities of each governorate that has something to show, for the dependent city dropdown.
+        Dictionary<string, List<string>> GetExploreCitiesByGovernorate();
         int Count(bool? isActive = null);
         int CountUnits();
 
