@@ -1,4 +1,4 @@
-﻿@using Sakan.BLL.Helper
+@using Sakan.BLL.Helper
 @using Sakan.BLL.ModelVM.Listings
 @using Sakan.DAL.Constants
 
@@ -6,15 +6,19 @@
     ViewData["Title"] = "Home";
     var today = EgyptTime.ToCairo(DateTime.UtcNow).ToString("yyyy-MM-dd");
     var featured = ViewData["FeaturedListings"] as List<ListingCardVM>;
+    var more = ViewData["MoreListings"] as List<ListingCardVM>;
 }
 
-<section class="sk-home-hero">
-    <div class="sk-home-hero__copy">
-        <span class="sk-eyebrow"><i class="bi bi-geo-alt-fill"></i> Homes across Egypt</span>
-        <h1>Stay somewhere that feels right.</h1>
-        <p>Find apartments and private rooms for short stays, student housing, and everything in between.</p>
+<section class="sk-hero-full">
+    <div class="sk-hero-full__media" role="img" aria-label="A villa terrace at sunset: a pool, a fire pit and a seating area looking out over the sea"></div>
+    <div class="sk-hero-full__scrim" aria-hidden="true"></div>
 
-        <form asp-controller="Explore" asp-action="Index" method="get" class="sk-home-search">
+    <div class="sk-hero-full__inner">
+        <span class="sk-eyebrow sk-eyebrow--light"><i class="bi bi-geo-alt-fill"></i> Homes across Egypt</span>
+        <h1>Stay somewhere<br />that feels right.</h1>
+        <p>Apartments and private rooms for short stays, student housing, and everything in between.</p>
+
+        <form asp-controller="Explore" asp-action="Index" method="get" class="sk-home-search sk-home-search--float">
             <div class="sk-home-search__field sk-home-search__location">
                 <label for="location"><i class="bi bi-geo-alt"></i> Where</label>
                 <input id="location" name="location" type="text" placeholder="City or governorate" autocomplete="off" />
@@ -36,14 +40,34 @@
             </button>
         </form>
     </div>
-
-    <div class="sk-home-hero__visual" role="img" aria-label="A welcoming apartment interior">
-        <div class="sk-home-hero__badge">
-            <span class="sk-home-hero__badge-icon"><i class="bi bi-shield-check"></i></span>
-            <div><strong>Verified stays</strong><small>Clear rules. Protected booking.</small></div>
-        </div>
-    </div>
 </section>
+
+@if (featured != null && featured.Count > 0)
+{
+    <section class="sk-featured-panel-wrap" aria-label="Featured places">
+        <div class="sk-featured-panel">
+            <div class="sk-section-heading">
+                <div>
+                    <span class="sk-section-kicker">Handpicked for you</span>
+                    <h2>Places worth the trip</h2>
+                    <p class="sk-section-sub">A short list of stays our hosts keep in good shape.</p>
+                </div>
+                <a class="btn btn-outline-secondary" asp-controller="Explore" asp-action="Index">View all places <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="sk-featured-overlap__grid">
+                @foreach (var listing in featured)
+                {
+                    <div class="sk-featured-overlap__item">
+                        <partial name="_ListingCard" model="listing" />
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+
+
+}
 
 <section class="sk-trust-strip" aria-label="Sakan benefits">
     <div class="sk-trust-item"><i class="bi bi-calendar2-week"></i><div><strong>Flexible stays</strong><span>Days, months or semesters</span></div></div>
@@ -54,25 +78,26 @@
 <section class="sk-home-section">
     <div class="sk-section-heading">
         <div>
-            <span class="sk-section-kicker">Handpicked for you</span>
-            <h2>Featured places</h2>
+            <span class="sk-section-kicker">More to choose from</span>
+            <h2>Eight more places across Egypt</h2>
+            <p class="sk-section-sub">Apartments, private rooms and whole houses from Alexandria to Tanta.</p>
         </div>
-        <a class="btn btn-outline-secondary" asp-controller="Explore" asp-action="Index">View all places <i class="bi bi-arrow-right"></i></a>
     </div>
 
-    @if (featured == null || featured.Count == 0)
+    @if (more == null || more.Count == 0)
     {
-        <partial name="_EmptyState" model="@("No featured places are available yet.")" />
+        <partial name="_EmptyState" model="@("No more places are available yet.")" />
     }
     else
     {
-        <div class="row g-4">
-            @foreach (var listing in featured)
+        <div class="sk-grid-8">
+            @foreach (var listing in more)
             {
-                <div class="col-sm-6 col-xl-4">
-                    <partial name="_ListingCard" model="listing" />
-                </div>
+                <partial name="_ListingCard" model="listing" />
             }
+        </div>
+        <div class="sk-view-all">
+            <a class="btn btn-outline-secondary btn-lg" asp-controller="Explore" asp-action="Index">View all places <i class="bi bi-arrow-right"></i></a>
         </div>
     }
 </section>
@@ -82,10 +107,13 @@
         <div><span class="sk-section-kicker">Find your way to stay</span><h2>Explore by stay type</h2></div>
     </div>
     <div class="row g-3">
-        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index"><i class="bi bi-building"></i><span><strong>Apartments</strong><small>Comfortable everyday living</small></span><i class="bi bi-arrow-up-right"></i></a></div>
-        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index"><i class="bi bi-door-open"></i><span><strong>Private rooms</strong><small>Your own space, shared home</small></span><i class="bi bi-arrow-up-right"></i></a></div>
-        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index"><i class="bi bi-mortarboard"></i><span><strong>Student stays</strong><small>Near campus and daily life</small></span><i class="bi bi-arrow-up-right"></i></a></div>
-        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index"><i class="bi bi-houses"></i><span><strong>Long stays</strong><small>More room to settle in</small></span><i class="bi bi-arrow-up-right"></i></a></div>
+        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index" asp-route-PropertyType="Apartment"><i class="bi bi-building"></i><span><strong>Apartments</strong><small>Comfortable everyday living</small></span><i class="bi bi-arrow-up-right"></i></a></div>
+        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index" asp-route-UnitType="PrivateRoom"><i class="bi bi-door-open"></i><span><strong>Private rooms</strong><small>Your own space, shared home</small></span><i class="bi bi-arrow-up-right"></i></a></div>
+        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index" asp-route-UnitType="PrivateRoom" asp-route-Period="Daily" asp-route-MaxPrice="900"><i class="bi bi-mortarboard"></i><span><strong>Student stays</strong><small>Near campus and daily life</small></span><i class="bi bi-arrow-up-right"></i></a></div>
+        <div class="col-sm-6 col-lg-3"><a class="sk-category-card" asp-controller="Explore" asp-action="Index" asp-route-Period="Monthly" asp-route-MinPrice="12000"><i class="bi bi-houses"></i><span><strong>Long stays</strong><small>More room to settle in</small></span><i class="bi bi-arrow-up-right"></i></a></div>
+
+
+
     </div>
 </section>
 
@@ -110,4 +138,3 @@
         }
     </section>
 }
-

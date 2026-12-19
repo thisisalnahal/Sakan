@@ -7,7 +7,7 @@
     ViewData["Title"] = "My profile";
 }
 
-<div class="card mb-4">
+<div class="card mb-4 sk-profile-hero">
     <div class="card-body">
         <div class="sk-profile-head">
             @if (Model.HasPhoto)
@@ -43,9 +43,9 @@
     </div>
 </div>
 
-<div class="row g-4">
+<div class="row g-4 sk-profile-grid">
     <div class="col-lg-7">
-        <div class="card h-100">
+        <div class="card h-100 sk-profile-panel">
             <div class="card-header">Your details</div>
             <div class="card-body">
                 <dl class="sk-kv">
@@ -68,7 +68,7 @@
     </div>
 
     <div class="col-lg-5">
-        <div class="card mb-4">
+        <div class="card mb-4 sk-profile-panel">
             <div class="card-header">Identity verification</div>
             <div class="card-body">
                 @if (Model.IsVerified)
@@ -84,7 +84,7 @@
             </div>
         </div>
 
-        <div class="card">
+        <div class="card sk-profile-panel">
             <div class="card-header">Hosting</div>
             <div class="card-body">
                 @if (User.IsInRole(Roles.Host))

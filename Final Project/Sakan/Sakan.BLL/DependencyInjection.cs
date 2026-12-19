@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.BLL.Service.Implementation;
 
@@ -38,6 +38,9 @@ namespace Sakan.BLL
             services.AddScoped<IHostPropertyService, HostPropertyService>();
             services.AddScoped<IHostUnitService, HostUnitService>();
             services.AddScoped<IHostListingService, HostListingService>();
+
+            // ----- Wishlist -----
+            services.AddScoped<IFavoriteService, FavoriteService>();
             
 
 

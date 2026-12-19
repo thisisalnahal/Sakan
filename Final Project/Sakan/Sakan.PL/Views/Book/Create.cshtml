@@ -18,12 +18,12 @@
     });
 }
 
-<div class="container py-4">
+<div class="container py-4 sk-book">
     <div class="row justify-content-center">
         <div class="col-12 col-md-8 col-lg-7">
             <partial name="_PageHeader" model='"Review and book"' />
 
-            <div class="card mb-3">
+            <div class="card mb-3 sk-book-card">
                 <div class="card-body">
                     <h2 class="h5 mb-2">@Model.ListingTitle</h2>
                     <div class="sk-muted">
@@ -40,26 +40,26 @@
             }
             else if (Model.Quote != null)
             {
-                <div class="card mb-3">
+                <div class="card mb-3 sk-book-card">
                     <div class="card-body">
                         <h3 class="h6 mb-3">Price details</h3>
-                        <div class="d-flex justify-content-between mb-2">
+                        <div class="d-flex justify-content-between mb-2 sk-book-line">
                             <span>Total rental (@durationLabel)</span>
                             <partial name="_Price" model="Model.Quote.BaseAmount" />
                         </div>
                         @if (Model.InstallmentCount > 1)
                         {
-                            <div class="d-flex justify-content-between mb-2">
+                            <div class="d-flex justify-content-between mb-2 sk-book-line">
                                 <span>Monthly rental installment (@Model.InstallmentCount payments)</span>
                                 <partial name="_Price" model="Model.InitialRentalInstallment" />
                             </div>
                         }
-                        <div class="d-flex justify-content-between mb-2">
+                        <div class="d-flex justify-content-between mb-2 sk-book-line">
                             <span>Security deposit (refundable)</span>
                             <partial name="_Price" model="Model.Quote.SecurityDepositAmount" />
                         </div>
                         <hr />
-                        <div class="d-flex justify-content-between">
+                        <div class="d-flex justify-content-between sk-book-total">
                             <strong>Due now (installment + full deposit)</strong>
                             <partial name="_Price" model="Model.AmountDueNow" />
                         </div>
@@ -91,7 +91,7 @@
                         <a asp-controller="PaymentMethods" asp-action="Create"
                            asp-route-returnUrl="@listingReturnUrl"
                            class="btn btn-outline-primary w-100 mb-3">Add payment method</a>
-                        <button type="submit" class="btn btn-dark w-100" disabled>Confirm booking</button>
+                        <button type="submit" class="btn btn-primary w-100 sk-book-cta" disabled>Confirm booking</button>
                     }
                     else if (Model.Quote != null && !Model.PaymentMethods.Any(method => method.Balance >= Model.AmountDueNow))
                     {
@@ -116,7 +116,7 @@
                                 }
                             </select>
                         </div>
-                        <button type="submit" class="btn btn-dark w-100">Confirm booking</button>
+                        <button type="submit" class="btn btn-primary w-100 sk-book-cta">Confirm booking</button>
                     }
                 </form>
             }

@@ -2,6 +2,7 @@
 @using Sakan.BLL.ModelVM
 @model Sakan.BLL.ModelVM.Listings.ListingCardVM
 
+<div class="sk-listing-card-wrap">
 <a asp-controller="Explore" asp-action="Details" asp-route-id="@Model.Id" class="sk-listing-link">
     <article class="sk-listing-card">
         <div class="sk-listing-card__media">
@@ -27,10 +28,12 @@
             <div class="sk-listing-card__footer">
                 <div>
                     <span class="sk-listing-card__price-label">From</span>
-                    <partial name="_Price" model="@Model.Price" />
+                    <partial name="_Price" model="@Model.Price" />@if (!string.IsNullOrWhiteSpace(Model.PriceUnit)){<span class="sk-listing-card__unit">@Model.PriceUnit</span>}
                 </div>
                 <span class="sk-listing-card__arrow"><i class="bi bi-arrow-up-right"></i></span>
             </div>
         </div>
     </article>
 </a>
+@await Component.InvokeAsync("FavoriteButton", new { listingId = Model.Id })
+</div>

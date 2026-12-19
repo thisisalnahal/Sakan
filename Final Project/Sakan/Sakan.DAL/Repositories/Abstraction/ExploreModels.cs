@@ -35,6 +35,8 @@ public class ExploreRow
     public GenderPreference? GenderPreference { get; set; }
     public string Currency { get; set; } = "EGP";
     public decimal? FromPrice { get; set; }
+
+        public PricingPeriod? FromPeriod { get; set; }
     public int? PrimaryImageId { get; set; }
 }
 

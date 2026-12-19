@@ -1,4 +1,4 @@
-﻿using Sakan.DAL.Enums.Listing;
+using Sakan.DAL.Enums.Listing;
 
 namespace Sakan.DAL.Entities
 {
@@ -28,5 +28,6 @@ namespace Sakan.DAL.Entities
         public ICollection<ListingImage> Images { get; set; } = new List<ListingImage>();
         public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
         public ICollection<ListingReview> Reviews { get; set; } = new List<ListingReview>();
+        public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
     }
 }

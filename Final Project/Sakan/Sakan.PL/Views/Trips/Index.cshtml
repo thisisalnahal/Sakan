@@ -15,21 +15,26 @@
             }
             else
             {
-                foreach (var t in Model)
-                {
-                    <a class="card mb-3 text-decoration-none text-reset" asp-action="Details" asp-route-id="@t.Id">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start mb-1">
-                                <h2 class="h6 mb-0">@t.ListingTitle</h2>
-                                <partial name="_StatusBadge" model="t.Status.ToString()" />
+                <div class="sk-trips">
+                    @foreach (var t in Model)
+                    {
+                        <a class="sk-trip" asp-action="Details" asp-route-id="@t.Id">
+                            <div class="sk-trip__main">
+                                <div class="sk-trip__top">
+                                    <h2 class="sk-trip__title">@t.ListingTitle</h2>
+                                    <partial name="_StatusBadge" model="t.Status.ToString()" />
+                                </div>
+                                <div class="sk-trip__meta">
+                                    <span><i class="bi bi-calendar3"></i>@EgyptTime.Format(t.CheckIn) &rarr; @EgyptTime.Format(t.CheckOut)</span>
+                                </div>
                             </div>
-                            <div class="sk-muted small">
-                                @EgyptTime.Format(t.CheckIn) &rarr; @EgyptTime.Format(t.CheckOut)
+                            <div class="sk-trip__side">
+                                <span class="sk-trip__amount">@MoneyFormat.Egp(t.TotalAmount, t.Currency)</span>
+                                <i class="bi bi-chevron-right sk-trip__chev"></i>
                             </div>
-                            <div class="mt-2"><strong>@MoneyFormat.Egp(t.TotalAmount, t.Currency)</strong></div>
-                        </div>
-                    </a>
-                }
+                        </a>
+                    }
+                </div>
             }
         </div>
     </div>
